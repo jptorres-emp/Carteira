@@ -42,6 +42,10 @@ data class Dados(
     val cambioMensal: Map<String, Double> = emptyMap(),
     /** O património por tipo de ativo, com as contas mistas repartidas (tab Investimentos, ponte v7). */
     val patrimonioPorTipo: PatrimonioPorTipo? = null,
+    /** As ações sozinhas mês a mês (tab Ações Histórico, ponte v8). */
+    val serieAcoes: SerieAcoes? = null,
+    /** A alocação ideal do património, a reserva e o teste de queda (tab Investimentos, ponte v8). */
+    val alocacao: Alocacao? = null,
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }
@@ -135,6 +139,87 @@ data class TipoPatrimonio(
     val investidoEur: Double?,
     val valorEur: Double,
     val rendimentoAnualEur: Double?,
+)
+
+/**
+ * As ações sozinhas mês a mês (tab Ações Histórico, ponte v8), sem os ETFs e sem dividendos: o valor de cada fim de mês
+ * e o dinheiro que entrou ou saiu, com a rentabilidade de cada mês calculada pela ponte. Os meses fechados só têm valor
+ * depois de fixados na folha (a fórmula usa o GOOGLEFINANCE histórico, que a ponte não consegue ler); o último mês é o
+ * mês em curso, com o total das ações da Carteira.
+ */
+data class SerieAcoes(
+    val meses: List<MesAcoes>,
+    /** Os meses fechados que ainda têm a fórmula na folha (sem valor aqui). */
+    val porFixar: Int,
+    /** As células a passar a valor, como "C11:C61"; null se não faltar nenhuma. */
+    val celulasPorFixar: String?,
+    val carteiraUsd: Double?,
+) {
+    /**
+     * Os meses fechados parecem estar ao preço de compra: quase sem volatilidade (menos de 6% por ano). É o que fica se
+     * forem colados em valor antes de o GOOGLEFINANCE carregar, porque a fórmula cai no preço de compra.
+     */
+    val pareceCusto: Boolean
+        get() = RentabilidadeMensal.volatilidade(meses.dropLast(1))?.let { it < VOLATILIDADE_MINIMA } ?: false
+
+    /** Todos os meses com valor e com ar de cotações a sério: só assim a app mostra a série. */
+    val confiavel: Boolean get() = meses.size >= 2 && porFixar == 0 && meses.all { it.valorUsd != null } && !pareceCusto
+
+    companion object {
+        const val VOLATILIDADE_MINIMA = 0.06
+    }
+}
+
+/**
+ * Um mês das ações sozinhas: o valor no fim do mês (null se ainda não está fixado na folha), o dinheiro que entrou (+)
+ * ou saiu (−) e a rentabilidade do mês.
+ */
+data class MesAcoes(val mes: String, val valorUsd: Double?, val fluxoUsd: Double?, val ror: Double?)
+
+/**
+ * A alocação ideal do património (tab Investimentos, ponte v8): cada classe com o ideal e o de hoje, a reserva mínima e
+ * o teste de queda num crash como o de 2008 (com a alocação ideal e com a de hoje) contra a queda que aceitas.
+ */
+data class Alocacao(
+    val totalEur: Double?,
+    val classes: List<ClasseAlocacao>,
+    /** As ações dentro da carteira (ações + ETFs): o alvo e o de hoje. */
+    val acoesNaCarteiraAlvo: Double?,
+    val acoesNaCarteiraHoje: Double?,
+    val despesasMensaisEur: Double?,
+    val mesesFundo: Double?,
+    val reservaMinima: Double?,
+    val quedaMaxima: Double?,
+    val quedaIdeal: Double?,
+    val quedaHoje: Double?,
+    val quedaEstado: String?,
+) {
+    /** A reserva (o dinheiro, os certificados e os depósitos) em % do património, hoje. */
+    val reservaHoje: Double? get() = somaDaReserva { it.hojePct }
+
+    /** A reserva na alocação ideal. */
+    val reservaIdeal: Double? get() = somaDaReserva { it.idealPct }
+
+    private fun somaDaReserva(valor: (ClasseAlocacao) -> Double?): Double? =
+        classes.filter { !it.parte && naReserva(it.classe) }.mapNotNull(valor).takeIf { it.isNotEmpty() }?.sum()
+
+    companion object {
+        /** Cash, saldos, certificados e depósitos: o dinheiro que não cai num crash. */
+        fun naReserva(classe: String): Boolean = Regex("""(?i)\b(cash|certificado|dep[óo]sito)""").containsMatchIn(classe)
+    }
+}
+
+/** Uma classe da alocação ideal. [parte]: uma parte da classe de cima (as ações e os ETFs da carteira). */
+data class ClasseAlocacao(
+    val classe: String,
+    val parte: Boolean,
+    val idealPct: Double?,
+    val idealEur: Double?,
+    val hojeEur: Double?,
+    val hojePct: Double?,
+    /** Hoje − ideal, em euros (positivo: acima do ideal). */
+    val diferencaEur: Double?,
+    val regra: String?,
 )
 
 /** A carteira contra o mesmo dinheiro no índice (tab Validação S&P 500). */

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.Dados
@@ -34,6 +35,8 @@ import app.carteira.dados.Objetivo
 import app.carteira.dados.Obrigacoes
 import app.carteira.dados.Parte
 import app.carteira.dados.Rentabilidade
+import app.carteira.dados.RentabilidadeMensal
+import app.carteira.dados.SerieAcoes
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.max
@@ -72,6 +75,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
         if (parte == Parte.ACOES) {
             val tens = p.contraIndice.filter { it.aberta }
             if (tens.size >= 2) item { CartaoMelhoresPiores(tens, vm) }
+            d.serieAcoes?.let { serie -> item { CartaoMesAMesAcoes(d, serie) } }
         }
         if (parte == Parte.ETFS) des.obrigacoes?.let { o -> item { CartaoObrigacoes(o) } }
         item { EntradaContraIndice(p) { vm.irPara(Ecra.Indice) } }
@@ -314,6 +318,114 @@ private fun ColunaVs(titulo: String, lista: List<Rentabilidade>, modifier: Modif
                 )
             }
         }
+    }
+}
+
+// ───────────────────────────── Mês a mês, só ações ─────────────────────────────
+
+/**
+ * As ações sozinhas mês a mês contra o S&P 500 (tab Ações Histórico, ponte v8), num período à escolha, e o risco delas
+ * ao lado do da carteira. Se a tab ainda estiver a carregar cotações (o controlo não bate com a Carteira), diz isso.
+ */
+@Composable
+private fun CartaoMesAMesAcoes(d: Dados, s: SerieAcoes) {
+    val dica = "Da tab Ações Histórico: as ações que tinhas no fim de cada mês × o fecho desse dia, em dólares, sem os ETFs " +
+        "e sem dividendos; cada mês sem o dinheiro que entrou ou saiu, encadeado, como o YTD da carteira. O S&P 500 é o da " +
+        "tab Evolução Patrimonial (só o preço). O mês em curso usa o total das ações da Carteira, ao vivo.\n\nOs meses " +
+        "fechados ficam em valor na folha: a Google não deixa a ponte ler as cotações antigas do GOOGLEFINANCE. A ponte " +
+        "fixa cada fim de mês com o valor que vê nos últimos 7 dias do mês (quando abres a app ou os alertas correm).\n\n" +
+        "O risco das ações sozinhas ao lado do da carteira (Dashboard da folha): a maior queda, de um máximo até ao mínimo " +
+        "a seguir; a volatilidade por ano; e o beta contra o S&P 500 (1 = mexe como ele)."
+    Cartao("Mês a mês, só ações", dica = dica) {
+        if (!s.confiavel) {
+            ComoFixarSerieAcoes(s)
+            return@Cartao
+        }
+        var periodo by rememberSaveable { mutableStateOf("Tudo") }
+        val sp = remember(d) { RentabilidadeMensal.sp500Mensal(d.evolucao) }
+        val periodos = RentabilidadeMensal.PERIODOS.filter { RentabilidadeMensal.base(s.meses, it) != null }
+        val escolhido = periodo.takeIf { it in periodos } ?: periodos.lastOrNull() ?: return@Cartao
+        val base = RentabilidadeMensal.base(s.meses, escolhido) ?: return@Cartao
+        val pontos = remember(s, sp, base) { RentabilidadeMensal.acumulada(s.meses, sp, base) }
+        Filtros(periodos, escolhido, compacto = true) { periodo = it }
+        GraficoAcumulado(pontos, "Ações", inicio = if (escolhido == "YTD") "fim de ${base.take(4)}" else "fim de ${mesCurto(base)}")
+        HorizontalDivider(color = corBordaCartao())
+        LinhaRisco("Desde ${mesCurto(s.meses.first().mes)}", "Ações", "Carteira", cabecalho = true)
+        LinhaRisco(
+            "Maior queda",
+            Formatos.pctSinal(RentabilidadeMensal.maiorQueda(s.meses)),
+            Formatos.pctSinal(d.indicador("Máximo Drawdown")?.valor),
+        )
+        LinhaRisco(
+            "Volatilidade por ano",
+            Formatos.pct(RentabilidadeMensal.volatilidade(s.meses)),
+            Formatos.pct(d.indicador("Volatilidade Anualizada")?.valor),
+        )
+        LinhaRisco(
+            "Beta vs S&P 500",
+            Formatos.numero(RentabilidadeMensal.beta(s.meses, sp), 2),
+            Formatos.numero(d.indicador("Beta vs S&P500")?.valor, 2),
+        )
+    }
+}
+
+/**
+ * Porque é que a série não aparece e como a pôr a funcionar: os meses fechados por passar a valor na folha (uma vez, no
+ * computador) ou colados com os preços de compra (com o GOOGLEFINANCE por carregar).
+ */
+@Composable
+private fun ComoFixarSerieAcoes(s: SerieAcoes) {
+    val celulas = s.celulasPorFixar ?: "a coluna do valor dos meses fechados"
+    when {
+        s.porFixar > 0 -> {
+            Text(
+                "Falta${if (s.porFixar == 1) "" else "m"} ${s.porFixar} ${if (s.porFixar == 1) "mês" else "meses"} em valor na tab Ações Histórico",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            TextoPequeno(
+                "A Google não deixa a ponte ler as cotações antigas do GOOGLEFINANCE: os meses fechados têm de ficar em " +
+                    "valor na folha. Faz-se uma vez, no computador:",
+            )
+            TextoPequeno("1. Abre a tab Ações Histórico e espera que a «Diferença», no fim da tab, fique perto de 0%.")
+            TextoPequeno("2. Copia $celulas e cola só os valores (Ctrl+Shift+V).")
+            TextoPequeno("Daí para a frente, a ponte fixa sozinha cada fim de mês.")
+        }
+        s.pareceCusto -> {
+            Text(
+                "Os meses em valor parecem estar ao preço de compra",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+            TextoPequeno(
+                "Quase não mexem (${Formatos.pct(RentabilidadeMensal.volatilidade(s.meses.dropLast(1)))} por ano): foram " +
+                    "colados antes de o GOOGLEFINANCE carregar. Repõe a fórmula nessas células (copia a da linha do mês em " +
+                    "curso) e cola outra vez só os valores, com a «Diferença» do fim da tab perto de 0%.",
+            )
+        }
+        else -> TextoPequeno("Ainda não há meses que cheguem para o gráfico.")
+    }
+}
+
+/** Uma linha da tabela do risco: o rótulo e os valores das ações e da carteira, alinhados à direita. */
+@Composable
+private fun LinhaRisco(rotulo: String, acoes: String, carteira: String, cabecalho: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val estilo = if (cabecalho) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium.numeros()
+        Text(
+            rotulo,
+            Modifier.weight(1.4f),
+            style = if (cabecalho) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            acoes,
+            Modifier.weight(1f),
+            style = estilo,
+            fontWeight = if (cabecalho) FontWeight.Normal else FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+        )
+        Text(carteira, Modifier.weight(1f), style = estilo, textAlign = TextAlign.End)
     }
 }
 

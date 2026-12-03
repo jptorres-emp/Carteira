@@ -101,7 +101,7 @@ class EcrasTest {
     }
 
     /** escalaLetra: como o tamanho do texto nas definições do telemóvel (1,3 = letra grande). */
-    private fun abrir(configurado: Boolean = true, escalaLetra: Float = 1f): FonteFalsa {
+    private fun abrir(configurado: Boolean = true, escalaLetra: Float = 1f, dados: String = amostra): FonteFalsa {
         val preferencias = app.getSharedPreferences("carteira", Context.MODE_PRIVATE)
         if (configurado) {
             preferencias.edit()
@@ -112,7 +112,7 @@ class EcrasTest {
             preferencias.edit().clear().commit()
             File(app.filesDir, "dados.json").delete()
         }
-        val fonte = FonteFalsa(amostra)
+        val fonte = FonteFalsa(dados)
         vm = CarteiraViewModel(app) { _, _ -> fonte }
         // Relógio à mão: os indicadores de progresso são animações sem fim.
         compose.mainClock.autoAdvance = false
@@ -319,7 +319,8 @@ class EcrasTest {
                     esperar("▲ ${Formatos.eurSinal(1_119.0)}")
                     esperar("▼ ${Formatos.eurSinal(-937.0)}")
                     esperar("▲ ${Formatos.eurSinal(182.0)}")
-                    esperar("Este ano, a carteira:")
+                    // Este ano, em dólares: as ações sozinhas (tab Ações Histórico), a carteira e o S&P 500.
+                    esperar("em dólares): ações ")
                     foto("01d-hoje-contra-indice")
                 }
                 5 -> foto("01e-hoje-dia")
@@ -434,17 +435,17 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         val marcas = listOf("Património total", "Acima da meta base", "Registo na folha", "Mês a mês", "Face ao plano",
-            "Onde o plano te leva (dez/30)", "Marcos", "Próximo marco", "Ano a ano", "Composição hoje", "Rendimentos por ano",
-            "Rendimentos no futuro")
+            "Onde o plano te leva (dez/30)", "Marcos", "Próximo marco", "Ano a ano", "Composição hoje", "Alocação ideal vs hoje",
+            "Rendimentos por ano", "Rendimentos no futuro")
         val vistas = mutableSetOf<String>()
         registar(marcas, vistas)
         // O topo diz quanto o património rende por ano.
         esperar("por ano (")
         esperar("dividendos e juros")
         foto("11-patrimonio")
-        // Itens: 0 topo, 1 registo, 2 gráfico, 3 plano, 4 marcos, 5 ano a ano, 6 composição, 7 rendimentos,
-        // 8 rendimentos no futuro (as notas de rodapé passaram para os ⓘ dos cartões).
-        for (k in 1..8) {
+        // Itens: 0 topo, 1 registo, 2 gráfico, 3 plano, 4 marcos, 5 ano a ano, 6 composição, 7 alocação ideal,
+        // 8 rendimentos, 9 rendimentos no futuro (as notas de rodapé passaram para os ⓘ dos cartões).
+        for (k in 1..9) {
             deslizarPara(k)
             registar(marcas, vistas)
             when (k) {
@@ -459,6 +460,17 @@ class EcrasTest {
                 5 -> foto("11g-patrimonio-anos")
                 6 -> foto("11h-patrimonio-composicao")
                 7 -> {
+                    // A alocação ideal (tab Investimentos): a reserva (cash e certificados, 34,3%) acima do mínimo e a
+                    // queda num crash como o de 2008 (−27%) dentro da que aceitas (−40%).
+                    esperar("Reserva (cash e certificados)")
+                    esperar("34,3% · mínimo 20%")
+                    esperar("−27,0% · aceitas −40%")
+                    esperar("faltam ${Formatos.eur(2_837.0, 0)} para o ideal")
+                    foto("11h2-patrimonio-alocacao")
+                    tocar("PPR ▾")
+                    esperar("Reforço só no fim do ano.")
+                }
+                8 -> {
                     foto("11i-patrimonio-rendimentos")
                     // Os ETFs estão a 0% na folha: contam pelo que o EMRG pagou nos últimos 12 meses.
                     esperar("ETFs 61")
@@ -467,7 +479,7 @@ class EcrasTest {
                     esperar("351")
                     esperar("depois dos 28% de IRS")
                 }
-                8 -> {
+                9 -> {
                     foto("11j-patrimonio-futuro")
                     // Monte Carlo (2 000 simulações) com o teu reforço real (446 €, a média dos últimos 12 meses
                     // fechados), a taxa base do plano (6,5%), a volatilidade da carteira (14,3%) e euros de hoje.
@@ -572,7 +584,7 @@ class EcrasTest {
         esperar(Formatos.eurSinal(663.0))
         esperar("à frente 5,2%")
         foto("15-desempenho-acoes")
-        // Itens: 0 partes, 1 resposta, 2 mosaicos, 3 por camada, 4 das que tens, 5 cada posição, 6 vendas.
+        // Itens: 0 partes, 1 resposta, 2 mosaicos, 3 por camada, 4 das que tens, 5 mês a mês, 6 cada posição, 7 vendas.
         deslizarPara(3)
         esperar("Contra o S&P 500, por camada")
         esperar("Core A · 3 ▾")
@@ -588,10 +600,20 @@ class EcrasTest {
         esperar("Das ações que tens")
         esperar("Mais à frente")
         foto("15d-desempenho-das-que-tens")
+        // As ações sozinhas mês a mês (tab Ações Histórico): o gráfico contra o S&P 500 e o risco ao lado do da carteira.
         deslizarPara(5)
+        esperar("Mês a mês, só ações")
+        esperar("Maior queda")
+        esperar("Volatilidade por ano")
+        esperar("Beta vs S&P 500")
+        foto("15e-desempenho-mes-a-mes")
+        tocar("YTD")
+        esperar("Desde o fim de 2025, as ações estão")
+        foto("15f-desempenho-mes-a-mes-ytd")
+        deslizarPara(6)
         esperar("4 de 13 ações à frente do VUAA")
         esperar("Vendas e mais-valias")
-        foto("15e-desempenho-entradas")
+        foto("15g-desempenho-entradas")
 
         // Só os ETFs: as obrigações contra os certificados e depósitos que tens.
         deslizarPara(0)
@@ -823,9 +845,9 @@ class EcrasTest {
         esperar("Mais-valias das vendas")
         foto("07b2-posicao-rentabilidade")
         tocarDescricao("Voltar")
-        // As vendas estão no Desempenho (itens das ações: … 5 cada posição, 6 vendas).
+        // As vendas estão no Desempenho (itens das ações: … 6 cada posição, 7 vendas).
         tocarSeparador("Desempenho")
-        deslizarPara(6)
+        deslizarPara(7)
         tocar("Vendas e mais-valias")
         esperar("Mais-valias em 2026")
         foto("07c-vendas")
@@ -951,9 +973,9 @@ class EcrasTest {
         esperar("Peso na carteira")
         foto("30e-simular-sugestao")
         tocarDescricao("Voltar")
-        // A lista de todas, a partir do Desempenho (itens das ações: … 5 cada posição).
+        // A lista de todas, a partir do Desempenho (itens das ações: … 6 cada posição).
         tocarSeparador("Desempenho")
-        deslizarPara(5)
+        deslizarPara(6)
         tocar("Cada posição contra o S&P 500")
         esperar("4 de 13 ações à frente do VUAA")
         esperar("Tab Validação S&P 500")
@@ -1006,6 +1028,9 @@ class EcrasTest {
         esperar("Património total")
         percorrer("31-escuro-patrimonio", maximo = 4)
         deslizarPara(7)
+        esperar("Alocação ideal vs hoje")
+        foto("31a-escuro-alocacao")
+        deslizarPara(8)
         esperar("Rendimentos por ano")
         foto("31b-escuro-rendimentos")
         // A caixa de um ⓘ no tema escuro tem de se distinguir dos cartões.
@@ -1416,6 +1441,38 @@ class EcrasTest {
         esperar("Investe 916,56")
         esperar("o teu valor habitual")
         foto("44-reforco-1000")
+    }
+
+    /**
+     * A tab Ações Histórico ainda com a fórmula nos meses fechados (a ponte não lê o GOOGLEFINANCE histórico): o
+     * Desempenho explica como os passar a valor e o Hoje deixa as ações sozinhas de fora.
+     */
+    @Test
+    fun mesAMesDasAcoesPorFixar() {
+        abrir(dados = comSeriePorFixar(amostra))
+        esperar("Fazer agora")
+        deslizarPara(4)
+        esperar("em dólares): carteira ")
+        tocarSeparador("Desempenho")
+        deslizarPara(5)
+        esperar("Faltam 50 meses em valor na tab Ações Histórico")
+        esperar("2. Copia C11:C60 e cola só os valores (Ctrl+Shift+V).")
+        esperar("Daí para a frente, a ponte fixa sozinha cada fim de mês.")
+        foto("15h-desempenho-mes-a-mes-por-fixar")
+    }
+
+    /** A série das ações como chega de uma folha onde só o mês em curso tem valor (os outros ainda têm a fórmula). */
+    private fun comSeriePorFixar(json: String): String {
+        val raiz = JSONObject(json)
+        val s = raiz.getJSONObject("dados").getJSONObject("serieAcoes")
+        val meses = s.getJSONArray("meses")
+        for (k in 0 until meses.length() - 1) {
+            meses.getJSONObject(k).put("valorUsd", JSONObject.NULL).put("ror", JSONObject.NULL)
+        }
+        meses.getJSONObject(meses.length() - 1).put("ror", JSONObject.NULL)
+        s.put("porFixar", meses.length() - 1)
+        s.put("celulasPorFixar", "C11:C60")
+        return raiz.toString()
     }
 
     private fun comMudancas(json: String): String {

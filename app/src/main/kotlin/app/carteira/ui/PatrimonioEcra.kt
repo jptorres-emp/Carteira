@@ -1,6 +1,7 @@
 package app.carteira.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.carteira.dados.Alocacao
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.AnoPatrimonio
 import app.carteira.dados.ClassePatrimonio
@@ -413,6 +415,94 @@ internal fun CartaoComposicao(p: Patrimonio, porTipo: PatrimonioPorTipo? = null)
                     textAlign = TextAlign.End,
                     maxLines = 1,
                 )
+            }
+        }
+    }
+}
+
+// ───────────────────────────── Alocação ideal ─────────────────────────────
+
+/**
+ * A alocação ideal do património contra a de hoje (tab Investimentos, ponte v8): cada classe numa barra com o traço no
+ * ideal e a diferença em euros (tocar mostra a regra da folha); a reserva contra o mínimo; e a queda estimada num crash
+ * como o de 2008 contra a que aceitas.
+ */
+@Composable
+internal fun CartaoAlocacaoIdeal(a: Alocacao) {
+    var abertas by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val escala = a.classes.maxOf { max(it.hojePct ?: 0.0, it.idealPct ?: 0.0) }.coerceAtLeast(0.01) * 1.05
+    Cartao(
+        "Alocação ideal vs hoje",
+        dica = "Da tab Investimentos: a barra é o peso de hoje no património e o traço o ideal. As linhas recuadas são " +
+            "partes da de cima (as ações e os ETFs da carteira). Toca numa classe para ver a regra da folha.",
+    ) {
+        a.classes.forEach { c ->
+            val aberta = c.classe in abertas
+            val hoje = c.hojePct ?: 0.0
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = c.regra != null, onClickLabel = if (aberta) "Esconder a regra" else "Ver a regra") {
+                        abertas = if (aberta) abertas - c.classe else abertas + c.classe
+                    }
+                    .padding(start = if (c.parte) 16.dp else 0.dp, top = 3.dp, bottom = 3.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        c.classe + if (c.regra != null) (if (aberta) " ▴" else " ▾") else "",
+                        Modifier.weight(1f),
+                        style = if (c.parte) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        Formatos.pct(hoje) + (c.idealPct?.let { " · ideal ${Formatos.pct(it)}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall.numeros(),
+                    )
+                }
+                BarraComMarca(hoje, c.idealPct, escala, if (c.parte) Paleta.categoria(1) else Paleta.categoria(0), altura = 8.dp)
+                val dif = c.diferencaEur
+                if (dif != null && kotlin.math.abs(dif) >= 50) {
+                    TextoPequeno(if (dif > 0) "${Formatos.eur(dif, 0)} acima do ideal" else "faltam ${Formatos.eur(-dif, 0)} para o ideal")
+                }
+                if (aberta) c.regra?.let { TextoPequeno(it) }
+            }
+        }
+        val reserva = a.reservaHoje
+        val minimo = a.reservaMinima
+        val queda = a.quedaHoje
+        val maximo = a.quedaMaxima
+        if (reserva != null || queda != null) HorizontalDivider(color = corBordaCartao())
+        if (reserva != null) {
+            LinhaValor(
+                "Reserva (cash e certificados)",
+                Formatos.pct(reserva) + (minimo?.let { " · mínimo ${Formatos.pct(it, 0)}" } ?: ""),
+                cor = when {
+                    minimo == null -> Color.Unspecified
+                    reserva >= minimo -> Paleta.verde
+                    else -> Paleta.vermelho
+                },
+            )
+        }
+        if (queda != null) {
+            LinhaValor(
+                "Num crash como o de 2008",
+                "−${Formatos.pct(queda)}" + (maximo?.let { " · aceitas −${Formatos.pct(it, 0)}" } ?: ""),
+                cor = when {
+                    maximo == null -> Color.Unspecified
+                    queda <= maximo -> Paleta.verde
+                    else -> Paleta.vermelho
+                },
+            )
+            val extra = listOfNotNull(
+                a.quedaIdeal?.let { "Com a alocação ideal: −${Formatos.pct(it)}." },
+                a.acoesNaCarteiraHoje?.let { h -> "Ações na carteira: ${Formatos.pct(h)}" + (a.acoesNaCarteiraAlvo?.let { " (alvo ${Formatos.pct(it, 0)})" } ?: "") + "." },
+            ).joinToString(" ")
+            val estado = a.quedaEstado
+            if (estado != null) {
+                TextoComDica(extra.ifEmpty { "Pressupostos da queda" }, dica = estado, tituloDica = "Teste de queda")
+            } else if (extra.isNotEmpty()) {
+                TextoPequeno(extra)
             }
         }
     }

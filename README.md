@@ -10,7 +10,7 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 7): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 8): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab
@@ -18,19 +18,28 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   do S&P 500 (VUAA e SPY) em cada compra e venda, os dividendos de cada empresa mês a mês e o câmbio de cada
   mês; e, desde a versão 6, a rentabilidade de cada mês da carteira e do S&P 500 da tab Evolução
   Patrimonial; e, desde a versão 7, o património por tipo de ativo da tab Investimentos, com as contas que têm
-  várias coisas — cripto, ETFs, ações e dinheiro na mesma corretora — repartidas); `GET ?acao=alertas` devolve só preços e sinais,
+  várias coisas — cripto, ETFs, ações e dinheiro na mesma corretora — repartidas; e, desde a versão 8, as ações
+  sozinhas mês a mês da tab Ações Histórico e a alocação ideal do património da tab Investimentos, com a reserva e
+  o teste de queda); `GET ?acao=alertas` devolve só preços e sinais,
   para os alertas; `POST` regista uma transação (tab Transações), um dividendo (tab Dividendos Mensais) ou o
   património de um mês (coluna Net Worth (€) da tab Evolução Patrimonial).
   Todos os pedidos levam uma chave secreta. Se uma tab mudar de forma, a resposta traz o resto e um aviso.
   A Google não deixa ler o GOOGLEFINANCE histórico fora do browser (dá #N/A), por isso as colunas «Preço SPY
   na Data» e «Preço VUAA na Data» da tab Transações estão em valores; a ponte guarda o preço de cada dia
-  (nas propriedades do script) e, a partir do dia seguinte, passa a valor o preço das transações novas.
+  (nas propriedades do script) e, a partir do dia seguinte, passa a valor o preço das transações novas. Pela
+  mesma razão, os meses fechados da tab Ações Histórico (o valor só das ações no fim de cada mês, reconstruído
+  com os fechos do GOOGLEFINANCE) só contam em valor: passam-se a valor uma vez, no computador (copiar e colar
+  só os valores, com a «Diferença» do fim da tab perto de 0%), e depois a ponte guarda o valor das ações de cada
+  dia (o total da Carteira, ao vivo) e fixa cada fim de mês com o dos últimos 7 dias do mês, depois da última
+  compra ou venda de ações desse mês.
 - **App** (Kotlin + Jetpack Compose): cinco separadores, cada um com uma pergunta. **Hoje** (o que faço hoje?):
   o património, o dia e o mês, «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
   (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos ou Camadas. **Desempenho** (como
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total mês a mês face
-  ao plano da folha, o registo do mês, os marcos, o ano a ano, a composição e os rendimentos. **Mais**: Dividendos,
+  ao plano da folha, o registo do mês, os marcos, o ano a ano, a composição, a alocação ideal face à de hoje
+  (com a reserva contra o mínimo e a queda num crash como o de 2008 contra a que aceitas, da tab Investimentos)
+  e os rendimentos. **Mais**: Dividendos,
   Watchlist, Regras (todas as verificações da tab Regras da Carteira), Alertas e Definições. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
@@ -55,8 +64,11 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   frente e mais atrás; e as obrigações contra o dinheiro sem risco (os certificados e depósitos da tab
   Investimentos, pelo que rendem hoje), porque estão lá para amortecer as quedas e não para bater o S&P 500. Os
   dividendos que a folha não liga a nenhuma empresa contam nas ações, como na tab Validação S&P 500, por isso a
-  diferença da carteira para o VUAA é a da folha. Na carteira toda, também o mês a mês face ao S&P 500, o risco,
-  os objetivos e os últimos movimentos.
+  diferença da carteira para o VUAA é a da folha. Nas ações, com a ponte v8, também as ações sozinhas mês a mês
+  face ao S&P 500 (YTD, 1A, 3A, Tudo) e o risco delas ao lado do da carteira (a maior queda, a volatilidade e o
+  beta); enquanto houver meses por passar a valor na folha (ou se parecerem colados com os preços de compra), o
+  cartão diz como os fixar. Na carteira toda, também o mês a mês face ao S&P 500, o risco, os objetivos e os
+  últimos movimentos.
   O gráfico mês a mês do Desempenho tem a opção YTD, como no Google Finance: este ano a partir de 0%
   no fim de dezembro, mês a mês, sem contar o dinheiro que entrou ou saiu (a rentabilidade de cada mês da
   folha, encadeada, como a tabela por ano dela; em dólares e sem dividendos).

@@ -22,7 +22,10 @@ const CHAVE = '__CHAVE__';
 // v6: a rentabilidade de cada mês da carteira e do S&P 500 (tab Evolução Patrimonial), para o YTD na app.
 // v7: o património por tipo de ativo (tab Investimentos), com as contas mistas repartidas (cripto, ETFs, ações
 //     e dinheiro de uma corretora em linhas separadas), para a Composição e os Pesos da app.
-const VERSAO_PONTE = 7;
+// v8: as ações sozinhas mês a mês (tab Ações Histórico, com cada fim de mês fixado em valor pela ponte) e a
+//     alocação ideal do património, com a reserva e o teste de queda (tab Investimentos), para o Desempenho e o
+//     Património da app.
+const VERSAO_PONTE = 8;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -39,10 +42,12 @@ function doGet(e) {
     }
     if (acao === 'dados') {
       const indice = prepararIndice_(true);
+      indice.avisos = indice.avisos.concat(prepararAcoes_(true));
       return { ok: true, versaoPonte: VERSAO_PONTE, dados: lerTudo_(indice) };
     }
     if (acao === 'alertas') {
       prepararIndice_(false);
+      prepararAcoes_(false);
       return { ok: true, versaoPonte: VERSAO_PONTE, alertas: lerParaAlertas_() };
     }
     throw new Error('Ação desconhecida: ' + acao);
@@ -207,6 +212,9 @@ function lerTudo_(indice) {
   // Ponte v5: cada ação contra o S&P 500 e a rentabilidade por ano.
   const dividendosPorMes = opcional_(avisos, 'Dividendos Mensais (por empresa e mês)', lerDividendosPorMes_, []);
   const cambioMensal = opcional_(avisos, 'Validação S&P 500 (câmbio de cada mês)', lerCambioMensal_, {});
+  // Ponte v8: as ações sozinhas mês a mês e a alocação ideal do património.
+  const serieAcoes = opcional_(avisos, 'Ações Histórico', lerSerieAcoes_, null);
+  const alocacao = opcional_(avisos, 'Investimentos (alocação ideal)', lerAlocacao_, null);
   return {
     meta: {
       folha: ss.getName(),
@@ -238,7 +246,9 @@ function lerTudo_(indice) {
     analiseVendas: analiseVendas,
     indice: indice.hoje,
     dividendosPorMes: dividendosPorMes,
-    cambioMensal: cambioMensal
+    cambioMensal: cambioMensal,
+    serieAcoes: serieAcoes,
+    alocacao: alocacao
   };
 }
 
@@ -751,6 +761,140 @@ function lerPatrimonioPorTipo_() {
   return { totalEur: total, tipos: tipos };
 }
 
+/**
+ * A alocação ideal do património (tab Investimentos, ponte v8): cada classe com o ideal e o de hoje, em % e em euros,
+ * a diferença e a regra (as linhas recuadas são partes da de cima: as ações e os ETFs da carteira); e, por baixo, as
+ * ações dentro da carteira (alvo e hoje), a reserva mínima, a queda máxima que aceitas e a queda estimada num crash
+ * como o de 2008 (com a alocação ideal e com a de hoje).
+ */
+function lerAlocacao_() {
+  const d = grelha_(folha_('Investimentos'), 80).valores;
+  const h = acharLinha_(d, ['Classe', 'Ideal (% do património)', 'Hoje (%)']);
+  if (h < 0) throw new Error('não encontrei a alocação ideal do património');
+  const m = indice_(d[h]);
+  const iClasse = m[norm_('Classe')];
+  const classes = [];
+  let total = null;
+  let r = h + 1;
+  for (; r < d.length; r++) {
+    const bruto = d[r][iClasse];
+    const classe = norm_(bruto);
+    if (!classe) break;
+    if (classe.toUpperCase().indexOf('TOTAL') === 0) { total = num_(campo_(d[r], m, 'Hoje (€)')); break; }
+    const ideal = num_(campo_(d[r], m, 'Ideal (% do património)'));
+    const hoje = num_(campo_(d[r], m, 'Hoje (€)'));
+    if (ideal === null && hoje === null) continue;
+    classes.push({
+      classe: classe,
+      parte: /^\s/.test(String(bruto)),
+      idealPct: ideal,
+      idealEur: num_(campo_(d[r], m, 'Ideal (€)')),
+      hojeEur: hoje,
+      hojePct: num_(campo_(d[r], m, 'Hoje (%)')),
+      diferencaEur: num_(campo_(d[r], m, 'Diferença (€)')),
+      regra: campo_(d[r], m, 'Regra')
+    });
+  }
+  if (!classes.length) throw new Error('a alocação ideal está vazia');
+  // Os parâmetros e o teste de queda: pelo início do texto da 1.ª coluna, nas linhas a seguir à tabela.
+  const linha = function (texto) {
+    for (let k = r; k < Math.min(d.length, r + 25); k++) if (norm_(d[k][iClasse]).indexOf(texto) === 0) return d[k];
+    return null;
+  };
+  const ideal = function (l) { return l ? num_(campo_(l, m, 'Ideal (% do património)')) : null; };
+  const hojeDe = function (l) { return l ? num_(campo_(l, m, 'Hoje (%)')) : null; };
+  const acoes = linha('Ações dentro da carteira');
+  const queda = linha('Queda estimada');
+  return {
+    totalEur: total,
+    classes: classes,
+    acoesNaCarteiraAlvo: ideal(acoes),
+    acoesNaCarteiraHoje: hojeDe(acoes),
+    despesasMensaisEur: ideal(linha('Despesas mensais')),
+    mesesFundo: ideal(linha('Meses de fundo')),
+    reservaMinima: ideal(linha('Reserva mínima')),
+    quedaMaxima: ideal(linha('Queda máxima')),
+    quedaIdeal: ideal(queda),
+    quedaHoje: hojeDe(queda),
+    quedaEstado: queda ? campo_(queda, m, 'Regra') : null
+  };
+}
+
+/**
+ * As ações sozinhas mês a mês (tab Ações Histórico, ponte v8): o valor no fim de cada mês e o dinheiro que entrou ou
+ * saiu (sem os ETFs e sem dividendos), e a rentabilidade de cada mês, calculada aqui. Os meses fechados só contam com
+ * o valor fixado (sem fórmula): a fórmula usa o GOOGLEFINANCE histórico, que fora do browser dá #N/A e cai no preço
+ * de compra. O mês em curso usa o total das ações da Carteira, que é ao vivo. porFixar: os meses fechados que ainda
+ * têm a fórmula, e as células a passar a valor.
+ */
+function lerSerieAcoes_() {
+  const t = tabelaAcoes_();
+  if (!t) throw new Error('não encontrei a tabela do valor de cada mês');
+  const mesAtual = Utilities.formatDate(new Date(), fuso_(), 'yyyy-MM');
+  const meses = [];
+  const porFixar = [];
+  for (let r = t.h + 1; r < t.d.length; r++) {
+    const mes = mesDaLinha_(t, r);
+    if (!mes || mes > mesAtual) break;
+    const atual = mes === mesAtual;
+    const formula = !!t.formulas[r - t.h - 1];
+    let valor = num_(t.d[r][t.cValor]);
+    if (atual) valor = t.carteiraUsd;
+    else if (formula) {
+      valor = null;
+      porFixar.push(r + 1);
+    } else if (valor === null) break;
+    meses.push({ mes: mes, valorUsd: valor, fluxoUsd: num_(t.d[r][t.cFluxo]), ror: null });
+  }
+  if (!meses.length) throw new Error('sem meses');
+  for (let k = 1; k < meses.length; k++) {
+    const antes = meses[k - 1].valorUsd;
+    const v = meses[k].valorUsd;
+    if (v !== null && antes !== null && antes > 0) meses[k].ror = (v - (meses[k].fluxoUsd || 0)) / antes - 1;
+  }
+  const letra = String.fromCharCode(65 + t.cValor);
+  return {
+    meses: meses,
+    porFixar: porFixar.length,
+    celulasPorFixar: !porFixar.length ? null : letra + porFixar[0] +
+      (porFixar.length > 1 ? ':' + letra + porFixar[porFixar.length - 1] : ''),
+    carteiraUsd: t.carteiraUsd
+  };
+}
+
+/**
+ * A tabela da tab Ações Histórico: os valores, a fórmula (ou não) da coluna do valor em cada linha de dados e o total
+ * das ações da Carteira (a linha de controlo "Carteira: total das ações", ao vivo). Null sem a tab ou sem a tabela.
+ */
+function tabelaAcoes_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Ações Histórico');
+  if (!sh) return null;
+  const n = Math.min(sh.getLastRow(), 400);
+  if (n < 2) return null;
+  const d = sh.getRange(1, 1, n, Math.min(sh.getLastColumn(), 8)).getValues();
+  const h = acharLinha_(d, ['Mês', 'Fim do mês', 'Valor só ações ($)']);
+  if (h < 0 || h + 1 >= n) return null;
+  const m = indice_(d[h]);
+  const cValor = m[norm_('Valor só ações ($)')];
+  const formulas = sh.getRange(h + 2, cValor + 1, n - h - 1, 1).getFormulas().map(function (l) { return l[0]; });
+  let carteiraUsd = null;
+  for (let r = h + 1; r < n; r++) {
+    if (norm_(d[r][0]).indexOf('Carteira: total das ações') === 0) carteiraUsd = num_(primeiroNumero_(d[r], 1));
+  }
+  return {
+    sh: sh, d: d, h: h, formulas: formulas, carteiraUsd: carteiraUsd,
+    cMes: m[norm_('Mês')], cFim: m[norm_('Fim do mês')], cValor: cValor, cFluxo: m[norm_('Fluxo do mês ($)')]
+  };
+}
+
+/** "aaaa-mm" da linha r (0-based) da tabela, pela coluna Mês ou, sem ela, pelo Fim do mês; null fora da tabela. */
+function mesDaLinha_(t, r) {
+  const a = t.cMes !== undefined ? t.d[r][t.cMes] : null;
+  const b = t.d[r][t.cFim];
+  const data = a instanceof Date ? a : (b instanceof Date ? b : null);
+  return data ? Utilities.formatDate(data, fuso_(), 'yyyy-MM') : null;
+}
+
 /** A carteira contra o mesmo dinheiro no índice (tab Validação S&P 500). */
 function lerComparacoes_() {
   const d = grelha_(folha_('Validação S&P 500'), 40).valores;
@@ -982,6 +1126,121 @@ function lerDividendosPorMes_() {
     }
   }
   return out;
+}
+
+// ─────────────────────── Valor só das ações em cada fim de mês ───────────────────────
+//
+// A tab Ações Histórico reconstrói o valor só das ações em cada fim de mês com o GOOGLEFINANCE histórico, que a
+// Google não deixa ler fora do browser: pela ponte essas células dão #N/A e a tab cai no preço de compra. Por isso:
+//  1. sempre que a app pede dados ou verifica alertas, a ponte guarda o valor de hoje das ações (o total da
+//     Carteira, que é ao vivo e se lê bem);
+//  2. quando a app pede dados, cada mês fechado que ainda tem a fórmula passa a ter o valor que a ponte guardou no
+//     último dia em que a viu nesse mês: nos últimos 7 dias do mês e depois da última compra ou venda de ações;
+//  3. os meses de antes da ponte v8 fixam-se uma vez no computador: copiar a coluna do valor e colar só os valores.
+
+const CHAVE_REGISTO_ACOES = 'valorAcoes';
+const DIAS_REGISTO_ACOES = 70;
+const DIAS_FIM_DE_MES = 7;
+
+/** Regista o valor de hoje das ações e (se fixar) passa a valor os meses fechados. Devolve avisos. */
+function prepararAcoes_(fixar) {
+  const avisos = [];
+  try {
+    const t = tabelaAcoes_();
+    if (!t) return avisos;
+    const registo = registarValorAcoes_(t.carteiraUsd);
+    if (fixar) fixarMesesAcoes_(t, registo);
+  } catch (err) {
+    avisos.push('Valor das ações no fim do mês: ' + String((err && err.message) || err));
+  }
+  return avisos;
+}
+
+/** O registo dos últimos dias ("aaaa-mm-dd" → valor das ações em dólares), com o de hoje. */
+function registarValorAcoes_(valor) {
+  const props = PropertiesService.getScriptProperties();
+  let registo = {};
+  try { registo = JSON.parse(props.getProperty(CHAVE_REGISTO_ACOES) || '{}') || {}; } catch (e) { registo = {}; }
+  if (valor > 0) {
+    const hoje = hojeIso_();
+    const agora = Math.round(valor * 100) / 100;
+    if (registo[hoje] !== agora) {
+      registo[hoje] = agora;
+      const dias = Object.keys(registo).sort();
+      dias.slice(0, Math.max(0, dias.length - DIAS_REGISTO_ACOES)).forEach(function (k) { delete registo[k]; });
+      props.setProperty(CHAVE_REGISTO_ACOES, JSON.stringify(registo));
+    }
+  }
+  return registo;
+}
+
+/**
+ * O dia do registo que serve para o fim do mês [fim] ("aaaa-mm-dd"): o último dentro dos últimos 7 dias do mês e não
+ * antes da última compra ou venda de ações desse mês ([ultimaTroca], "aaaa-mm-dd" ou null). Null se não houver.
+ */
+function diaParaFimDeMes_(registo, fim, ultimaTroca) {
+  const t = Date.UTC(+fim.slice(0, 4), +fim.slice(5, 7) - 1, +fim.slice(8, 10));
+  const desde = new Date(t - (DIAS_FIM_DE_MES - 1) * 86400000).toISOString().slice(0, 10);
+  let melhor = null;
+  Object.keys(registo).forEach(function (dia) {
+    if (dia < desde || dia > fim || !(registo[dia] > 0)) return;
+    if (ultimaTroca && dia < ultimaTroca) return;
+    if (!melhor || dia > melhor) melhor = dia;
+  });
+  return melhor;
+}
+
+/** "aaaa-mm" → o último dia ("aaaa-mm-dd") com compras ou vendas de ações nesse mês (tab Transações). */
+function ultimasTrocasDeAcoes_() {
+  const b = blocoTransacoes_(folha_('Transações'));
+  const cClasse = b.mapa[norm_('Classe')];
+  const out = {};
+  for (let r = b.cab; r < b.dados.length; r++) {
+    const l = b.dados[r];
+    const data = v_(l[b.mapa.Data]);
+    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) continue;
+    if (cClasse !== undefined && norm_(l[cClasse]) !== 'Ação') continue;
+    const mes = data.slice(0, 7);
+    if (!out[mes] || data > out[mes]) out[mes] = data;
+  }
+  return out;
+}
+
+/** Passa a valor (com uma nota) os meses fechados que ainda têm a fórmula e têm um dia no registo. */
+function fixarMesesAcoes_(t, registo) {
+  if (!Object.keys(registo).length) return [];
+  const mesAtual = Utilities.formatDate(new Date(), fuso_(), 'yyyy-MM');
+  const pendentes = [];
+  for (let r = t.h + 1; r < t.d.length; r++) {
+    const mes = mesDaLinha_(t, r);
+    if (!mes || mes >= mesAtual) break;
+    if (t.formulas[r - t.h - 1]) pendentes.push(r);
+  }
+  if (!pendentes.length) return [];
+  const fixados = [];
+  const tranca = LockService.getDocumentLock();
+  if (!tranca.tryLock(5000)) return fixados; // outro pedido está a escrever: fica para a próxima
+  try {
+    const trocas = ultimasTrocasDeAcoes_();
+    const hoje = hojeIso_();
+    pendentes.forEach(function (r) {
+      const fim = t.d[r][t.cFim];
+      if (!(fim instanceof Date)) return;
+      const fimIso = Utilities.formatDate(fim, fuso_(), 'yyyy-MM-dd');
+      const dia = diaParaFimDeMes_(registo, fimIso, trocas[fimIso.slice(0, 7)] || null);
+      if (!dia) return;
+      t.sh.getRange(r + 1, t.cValor + 1).setValue(registo[dia]).setNote('Fixado pela ponte a ' + hoje + ' com o valor ' +
+        'das ações (Carteira) que registou a ' + dia + ': o GOOGLEFINANCE histórico da fórmula não se lê fora do browser. ' +
+        'Para voltar à fórmula, copia a da linha do mês em curso.');
+      t.d[r][t.cValor] = registo[dia];
+      t.formulas[r - t.h - 1] = '';
+      fixados.push(fimIso.slice(0, 7));
+    });
+    if (fixados.length) SpreadsheetApp.flush();
+  } finally {
+    tranca.releaseLock();
+  }
+  return fixados;
 }
 
 // ─────────────────────── Preço do S&P 500 (VUAA) em cada transação ───────────────────────

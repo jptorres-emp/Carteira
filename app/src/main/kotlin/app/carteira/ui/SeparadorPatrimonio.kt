@@ -62,6 +62,7 @@ private fun LazyListScope.itensPatrimonio(d: Dados, a: AnalisePatrimonio?, vm: C
     }
     val p = d.patrimonio
     if (p != null && p.classes.isNotEmpty()) item { CartaoComposicao(p, d.patrimonioPorTipo) }
+    d.alocacao?.let { alocacao -> item { CartaoAlocacaoIdeal(alocacao) } }
     if (rendimentos != null) item { CartaoRendimentos(rendimentos, comIrs) }
     // O reforço real é a média dos últimos 12 meses fechados, a mesma que a folha compara com o plano.
     val projecao = rendimentos?.let { ProjecaoRendimentos.de(d, it, a?.reforcoMedio12mEur) }

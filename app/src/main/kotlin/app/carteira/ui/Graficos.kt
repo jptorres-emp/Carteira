@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.PontoEvolucao
+import app.carteira.dados.PontoYtd
 import app.carteira.dados.SerieYtd
 import app.carteira.dados.Ytd
 import kotlin.math.roundToInt
@@ -412,6 +413,113 @@ private fun caminho(valores: List<Double?>, x: (Int) -> Float, y: (Double) -> Fl
         }
     }
     return p
+}
+
+/**
+ * Rentabilidade acumulada de uma série contra o S&P 500, mês a mês, a partir de 0% no 1.º ponto ([inicio]: "fim de
+ * 2025", "set/22"): como o YTD da carteira, mas para qualquer período e qualquer série ([nome]: "Ações"). Tocar ou
+ * arrastar escolhe o mês; no TalkBack, as ações "Mês anterior" e "Mês seguinte".
+ */
+@Composable
+fun GraficoAcumulado(pontos: List<PontoYtd>, nome: String, inicio: String, sujeito: String = "as ${nome.lowercase()} estão") {
+    if (pontos.size < 2) return
+    val corSerie = MaterialTheme.colorScheme.primary
+    val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val corZero = MaterialTheme.colorScheme.outline
+    val corFundo = corCartao()
+    val semSp500 = pontos.drop(1).all { it.sp500 == null }
+    // Por omissão, o último mês com as duas linhas (o mês em curso pode ainda não ter o S&P 500).
+    val padrao = pontos.indexOfLast { it.carteira != null && (semSp500 || it.sp500 != null) }.takeIf { it > 0 } ?: pontos.lastIndex
+    var escolhido by remember(pontos) { mutableStateOf<Int?>(null) }
+    val i = (escolhido ?: padrao).coerceIn(0, pontos.lastIndex)
+    val p = pontos[i]
+    val eixo = remember(pontos) { Ytd.eixo(pontos.flatMap { listOfNotNull(it.carteira, it.sp500) }) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            if (i == 0) inicio.replaceFirstChar { it.uppercase() } else mesLongo(p.mes) + if (i == pontos.lastIndex) " (até agora)" else "",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LinhaLegendas {
+            Legenda(corSerie, nome, Formatos.pctSinal(p.carteira))
+            if (!semSp500) Legenda(Paleta.dourado, "S&P 500", Formatos.pctSinal(p.sp500))
+        }
+        Row {
+            Canvas(
+                Modifier
+                    .weight(1f)
+                    .height(170.dp)
+                    .pointerInput(pontos) {
+                        detectTapGestures { pos -> escolhido = indiceEm(pos.x, size.width.toFloat(), pontos.size) }
+                    }
+                    .pointerInput(pontos) {
+                        detectHorizontalDragGestures { mudanca, _ ->
+                            escolhido = indiceEm(mudanca.position.x, size.width.toFloat(), pontos.size)
+                        }
+                    }
+                    .semantics {
+                        contentDescription = "Gráfico, ${if (i == 0) inicio else mesLongo(p.mes)}: ${nome.lowercase()} " +
+                            Formatos.pctSinal(p.carteira) + (if (semSp500) "" else ", S&P 500 " + Formatos.pctSinal(p.sp500))
+                        customActions = listOf(
+                            CustomAccessibilityAction("Mês anterior") { escolhido = (i - 1).coerceAtLeast(0); true },
+                            CustomAccessibilityAction("Mês seguinte") { escolhido = (i + 1).coerceAtMost(pontos.lastIndex); true },
+                        )
+                    },
+            ) {
+                val w = size.width
+                val h = size.height
+                val n = pontos.size
+                val x = { k: Int -> w * k / (n - 1) }
+                val y = { v: Double -> (h - (v - eixo.minimo) / (eixo.maximo - eixo.minimo) * h).toFloat() }
+                eixo.marcas.forEach { m ->
+                    val yy = y(m)
+                    if (kotlin.math.abs(m) < 1e-9) {
+                        drawLine(corZero, Offset(0f, yy), Offset(w, yy), strokeWidth = 1.2.dp.toPx())
+                    } else {
+                        drawLine(corGrelha, Offset(0f, yy), Offset(w, yy), strokeWidth = 1f)
+                    }
+                }
+                if (!semSp500) {
+                    drawPath(caminho(pontos.map { it.sp500 }, x, y), Paleta.dourado, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+                }
+                drawPath(caminho(pontos.map { it.carteira }, x, y), corSerie, style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round))
+                val px = x(i)
+                drawLine(corGrelha.copy(alpha = 1f), Offset(px, 0f), Offset(px, h), strokeWidth = 1.5f)
+                p.sp500?.let { drawCircle(Paleta.dourado, 4.dp.toPx(), Offset(px, y(it))) }
+                p.carteira?.let {
+                    drawCircle(corSerie, 5.dp.toPx(), Offset(px, y(it)))
+                    drawCircle(corFundo, 2.dp.toPx(), Offset(px, y(it)))
+                }
+            }
+            Column(
+                Modifier.height(170.dp).padding(start = 6.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End,
+            ) {
+                eixo.marcas.reversed().forEach { m ->
+                    Text(
+                        Formatos.pctSinal(m, if (eixo.passo < 0.01) 1 else 0),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            TextoPequeno(inicio, modifier = Modifier.weight(1f))
+            TextoPequeno(mesCurto(pontos.last().mes))
+        }
+        val a = p.carteira
+        val sp = p.sp500
+        if (a != null && sp != null && i > 0) {
+            val diferenca = a - sp
+            Text(
+                "Desde o $inicio, $sujeito " + Formatos.pp(kotlin.math.abs(diferenca)).removePrefix("+") +
+                    (if (diferenca >= 0) " à frente do S&P 500." else " atrás do S&P 500."),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
 }
 
 /** Barra horizontal com o valor de hoje e um traço no alvo (ideal, limite ou meta). */

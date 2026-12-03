@@ -170,6 +170,46 @@ object Leitor {
                     }.filterNotNull(),
                 )
             }?.takeIf { it.tipos.isNotEmpty() },
+            serieAcoes = d.optJSONObject("serieAcoes")?.let { s ->
+                SerieAcoes(
+                    meses = s.lista("meses") { o ->
+                        val mes = o.texto("mes")
+                        if (mes == null || !Regex("""\d{4}-\d{2}.*""").matches(mes)) null
+                        else MesAcoes(mes.take(7), o.num("valorUsd"), o.num("fluxoUsd"), o.num("ror"))
+                    }.filterNotNull().sortedBy { it.mes },
+                    porFixar = s.optInt("porFixar", 0),
+                    celulasPorFixar = s.texto("celulasPorFixar"),
+                    carteiraUsd = s.num("carteiraUsd"),
+                )
+            }?.takeIf { it.meses.isNotEmpty() },
+            alocacao = d.optJSONObject("alocacao")?.let { a ->
+                Alocacao(
+                    totalEur = a.num("totalEur"),
+                    classes = a.lista("classes") { o ->
+                        o.texto("classe")?.let { classe ->
+                            ClasseAlocacao(
+                                classe = classe,
+                                parte = o.optBoolean("parte", false),
+                                idealPct = o.num("idealPct"),
+                                idealEur = o.num("idealEur"),
+                                hojeEur = o.num("hojeEur"),
+                                hojePct = o.num("hojePct"),
+                                diferencaEur = o.num("diferencaEur"),
+                                regra = o.texto("regra"),
+                            )
+                        }
+                    }.filterNotNull(),
+                    acoesNaCarteiraAlvo = a.num("acoesNaCarteiraAlvo"),
+                    acoesNaCarteiraHoje = a.num("acoesNaCarteiraHoje"),
+                    despesasMensaisEur = a.num("despesasMensaisEur"),
+                    mesesFundo = a.num("mesesFundo"),
+                    reservaMinima = a.num("reservaMinima"),
+                    quedaMaxima = a.num("quedaMaxima"),
+                    quedaIdeal = a.num("quedaIdeal"),
+                    quedaHoje = a.num("quedaHoje"),
+                    quedaEstado = a.texto("quedaEstado"),
+                )
+            }?.takeIf { it.classes.isNotEmpty() },
             comparacoes = d.lista("comparacoes") { o ->
                 o.num("diferencaEur")?.let { dif ->
                     Comparacao(

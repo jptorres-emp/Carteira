@@ -40,6 +40,7 @@ import app.carteira.dados.Desempenho
 import app.carteira.dados.MesReforco
 import app.carteira.dados.Parte
 import app.carteira.dados.Reforco
+import app.carteira.dados.RentabilidadeMensal
 import app.carteira.dados.Ytd
 import app.carteira.dados.Sinais
 import java.time.LocalDate
@@ -475,14 +476,26 @@ private fun CartaoContraIndiceHoje(d: Dados, des: Desempenho, vm: CarteiraViewMo
                 )
             }
         }
-        // Este ano, a carteira toda (a tab Evolução Patrimonial ainda não separa as ações dos ETFs).
-        val ytd = remember(d) { Ytd.calcular(d.evolucao) }?.pontos?.lastOrNull()
-        val cart = ytd?.carteira
-        if (cart != null) {
-            TextoPequeno(
-                "Este ano, a carteira: ${Formatos.pctSinal(cart)}" + (ytd.sp500?.let { " · S&P 500 ${Formatos.pctSinal(it)}" } ?: "") +
-                    " (em dólares, como a folha)",
-            )
+        // Este ano: as ações sozinhas (ponte v8, se a tab Ações Histórico bater com a Carteira), a carteira e o S&P 500,
+        // até ao último mês que tem o S&P 500 (o mês em curso pode ainda não o ter).
+        val ytdPontos = remember(d) { Ytd.calcular(d.evolucao)?.pontos.orEmpty() }
+        val acoesPontos = remember(d) {
+            d.serieAcoes?.takeIf { it.confiavel }?.let { s ->
+                RentabilidadeMensal.base(s.meses, "YTD")?.let { b ->
+                    RentabilidadeMensal.acumulada(s.meses, RentabilidadeMensal.sp500Mensal(d.evolucao), b)
+                }
+            }.orEmpty()
+        }
+        val ytd = ytdPontos.drop(1).lastOrNull { it.carteira != null && it.sp500 != null } ?: ytdPontos.drop(1).lastOrNull()
+        val acoesYtd = acoesPontos.drop(1).lastOrNull { it.sp500 != null } ?: acoesPontos.drop(1).lastOrNull()
+        val esteAno = listOfNotNull(
+            acoesYtd?.carteira?.let { "ações ${Formatos.pctSinal(it)}" },
+            ytd?.carteira?.let { "carteira ${Formatos.pctSinal(it)}" },
+            (ytd?.sp500 ?: acoesYtd?.sp500)?.let { "S&P 500 ${Formatos.pctSinal(it)}" },
+        )
+        val ate = (ytd ?: acoesYtd)?.mes?.let { mesLongo(it).substringBefore(" de ") }
+        if (esteAno.isNotEmpty()) {
+            TextoPequeno("Este ano (${ate?.let { "até $it, " } ?: ""}em dólares): " + esteAno.joinToString(" · "))
         }
     }
 }
