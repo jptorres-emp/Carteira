@@ -62,20 +62,58 @@ object GruposPatrimonio {
             "ppr" in n -> "PPR"
             "p2p" in n -> "P2P"
             "cripto" in n -> "Cripto"
-            // Os saldos das corretoras podem ter mais do que dinheiro (a Trading Republic tem cripto e ETFs).
+            // Os saldos das corretoras podem ter mais do que dinheiro (cripto, ETFs): com a ponte v7, usa-se deTipo.
             "saldo" in n || "cash" in n || "revolut" in n || "depósito" in n || "deposito" in n -> "Corretoras e liquidez"
             else -> classe.trim()
         }
+    }
+
+    /**
+     * O grupo de uma linha do património por tipo (ponte v7). "Ações (Carteira)" e "ETFs (Carteira)" são as posições da
+     * Carteira; as outras linhas de ações ou ETFs (por ex. as de outra corretora) ficam com o nome que têm na folha.
+     */
+    fun deTipo(tipo: String): String {
+        val n = tipo.trim().lowercase()
+        val acoesOuEtfs = n.startsWith("ações") || n.startsWith("acoes") || n.startsWith("etf")
+        return if (acoesOuEtfs && "carteira" !in n) tipo.trim() else de(tipo)
+    }
+
+    /** As ações e os ETFs da Carteira: na app são as linhas das posições. */
+    fun daCarteira(grupo: String): Boolean = grupo == ACOES || grupo == ETFS
+
+    /**
+     * Os grupos do cartão Composição, do maior para o menor (sem os que pesam menos de 0,2%): pelo património por tipo
+     * (ponte v7), que reparte as contas mistas, ou, sem ele, pelas classes da tab Investimentos.
+     */
+    fun composicao(classes: List<ClassePatrimonio>, tipos: List<TipoPatrimonio>? = null): List<Pair<String, Double>> {
+        val grupos = linkedMapOf<String, Double>()
+        if (!tipos.isNullOrEmpty()) {
+            tipos.forEach { t -> deTipo(t.tipo).let { g -> grupos[g] = (grupos[g] ?: 0.0) + t.valorEur } }
+        } else {
+            classes.forEach { c -> de(c.classe).let { g -> grupos[g] = (grupos[g] ?: 0.0) + c.valorEur } }
+        }
+        val total = grupos.values.sum()
+        return grupos.entries
+            .filter { total > 0 && it.value / total >= 0.002 }
+            .sortedByDescending { it.value }
+            .map { it.key to it.value }
     }
 }
 
 object Pesos {
     /**
      * acoesEur e etfsEur: o valor de hoje das ações e dos ETFs (da Carteira, ao vivo); classes: o património
-     * da folha (null se a ponte não o trouxer). As ações e os ETFs do património não entram no resto: já são
-     * as linhas das posições. Devolve null se o total da base não for positivo.
+     * da folha (null se a ponte não o trouxer); tipos: o mesmo património por tipo de ativo (ponte v7), que
+     * reparte as contas mistas e, se existir, é o que conta para o resto. As ações e os ETFs da Carteira não
+     * entram no resto: já são as linhas das posições. Devolve null se o total da base não for positivo.
      */
-    fun base(base: BasePesos, acoesEur: Double, etfsEur: Double, classes: List<ClassePatrimonio>?): BaseDosPesos? {
+    fun base(
+        base: BasePesos,
+        acoesEur: Double,
+        etfsEur: Double,
+        classes: List<ClassePatrimonio>?,
+        tipos: List<TipoPatrimonio>? = null,
+    ): BaseDosPesos? {
         val carteira = acoesEur + etfsEur
         if (carteira <= 0) return null
         return when (base) {
@@ -83,12 +121,21 @@ object Pesos {
                 if (acoesEur > 0) BaseDosPesos(base, acoesEur, acoesEur, etfsEur, carteira / acoesEur, emptyList()) else null
             BasePesos.CARTEIRA -> BaseDosPesos(base, carteira, acoesEur, etfsEur, 1.0, emptyList())
             BasePesos.TUDO -> {
-                val outras = outrasPartes(classes.orEmpty())
+                val outras = if (!tipos.isNullOrEmpty()) outrasPartesPorTipo(tipos) else outrasPartes(classes.orEmpty())
                 val total = carteira + outras.sumOf { it.valorEur }
-                BaseDosPesos(base, total, acoesEur, etfsEur, carteira / total, outras, semPatrimonio = classes == null)
+                BaseDosPesos(base, total, acoesEur, etfsEur, carteira / total, outras, semPatrimonio = classes == null && tipos.isNullOrEmpty())
             }
         }
     }
+
+    /** O património por tipo (ponte v7) sem as ações e os ETFs da Carteira, por grupos, do maior para o menor. */
+    fun outrasPartesPorTipo(tipos: List<TipoPatrimonio>): List<ParteDoPatrimonio> =
+        tipos
+            .filter { it.valorEur > 0 }
+            .groupBy({ GruposPatrimonio.deTipo(it.tipo) }, { it.valorEur })
+            .filterKeys { !GruposPatrimonio.daCarteira(it) }
+            .map { (nome, valores) -> ParteDoPatrimonio(nome, valores.sum()) }
+            .sortedByDescending { it.valorEur }
 
     /** O património sem as ações e os ETFs, junto por grupos (os de valor zero ficam de fora), do maior para o menor. */
     fun outrasPartes(classes: List<ClassePatrimonio>): List<ParteDoPatrimonio> =

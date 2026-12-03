@@ -57,7 +57,7 @@ data class PlanoReforco(
     val compras: List<CompraSugerida>,
     /** O que não chega para mais uma unidade (fica para o próximo mês). */
     val sobraEur: Double,
-    /** Regra 10: as ações pesam mais do que a soma dos alvos + 5 pp, por isso vai tudo para o ETF. */
+    /** Regra 10: as ações pesam mais do que o alvo de ações + 5 pp (Estado ⚠ na folha), por isso vai tudo para o ETF. */
     val soEtf: Boolean,
     val pesoAcoes: Double?,
     val limiteAcoes: Double?,
@@ -72,7 +72,8 @@ data class PlanoReforco(
 /**
  * O reforço do mês pela regra 10 da folha ("Dinheiro novo"): 1.º os core (Core A e Core B) em 🟢 e abaixo do
  * alvo, cada um até ao "Ajuste sugerido" da folha (que já traz os limites da regra 13); 2.º o ETF global
- * (ações do mundo todo). Se as ações pesarem mais do que a soma dos alvos + 5 pp, vai tudo para o ETF. Satélites e apostas
+ * (ações do mundo todo). Se as ações pesarem mais do que o alvo de ações + 5 pp (o Estado ⚠ da linha «Peso das ações na
+ * carteira» da folha), vai tudo para o ETF. Satélites e apostas
  * não recebem dinheiro novo (regras 5 e 10). Primeiro os 🟢🟢, depois o Core A e, a seguir, quem está mais
  * longe do alvo. Sem frações, compra ações inteiras e o que sobra fica para o mês seguinte.
  */
@@ -93,7 +94,7 @@ object Reforco {
         val regra = d.regras.firstOrNull { it.regra.trim().startsWith("Peso das ações na carteira") }
         val peso = regra?.let { numero(it.hoje) }
         val limite = regra?.let { numero(it.limite) }
-        val soEtf = peso != null && limite != null && peso > limite + 1e-9
+        val soEtf = acimaDoLimite(regra?.estado, peso, limite)
         var resta = montanteEur.coerceAtLeast(0.0)
         val compras = ArrayList<CompraSugerida>()
         val deFora = ArrayList<ForaDoReforco>()
@@ -140,6 +141,20 @@ object Reforco {
             }
         }
         return PlanoReforco(montanteEur, compras, resta.coerceAtLeast(0.0), soEtf, peso, limite, etf?.ticker, deFora)
+    }
+
+    /**
+     * Regra 10: as ações estão acima do limite? Manda o Estado da folha (✓ ou ⚠), que compara os valores exatos: os
+     * textos de Hoje e Limite vêm arredondados (com "0%", 74,9% e 75,4% aparecem os dois como 75%). Sem Estado
+     * reconhecível, comparam-se os números dos textos.
+     */
+    internal fun acimaDoLimite(estado: String?, peso: Double?, limite: Double?): Boolean {
+        val e = estado?.trimStart().orEmpty()
+        return when {
+            e.startsWith("⚠") -> true
+            e.startsWith("✓") -> false
+            else -> peso != null && limite != null && peso > limite + 1e-9
+        }
     }
 
     /** Quantas unidades a carteira tem do ticker (ação ou ETF), pelos dados de agora. */

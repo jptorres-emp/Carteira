@@ -20,7 +20,9 @@ const CHAVE = '__CHAVE__';
 // v5: o preço do S&P 500 (VUAA) em cada compra e venda, que a ponte fixa na folha, e os dividendos de cada
 //     empresa mês a mês (cada ação contra o índice e a rentabilidade por ano na app).
 // v6: a rentabilidade de cada mês da carteira e do S&P 500 (tab Evolução Patrimonial), para o YTD na app.
-const VERSAO_PONTE = 6;
+// v7: o património por tipo de ativo (tab Investimentos), com as contas mistas repartidas (cripto, ETFs, ações
+//     e dinheiro de uma corretora em linhas separadas), para a Composição e os Pesos da app.
+const VERSAO_PONTE = 7;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -194,6 +196,8 @@ function lerTudo_(indice) {
   const ev = opcional_(avisos, 'Evolução Patrimonial', lerEvolucaoEPlano_, { evolucao: [], plano: null });
   const objetivos = opcional_(avisos, 'Objetivos', lerObjetivos_, []);
   const patrimonio = opcional_(avisos, 'Investimentos', lerPatrimonio_, null);
+  // Ponte v7: o mesmo património por tipo de ativo (a tabela de dados da tab Investimentos).
+  const patrimonioPorTipo = opcional_(avisos, 'Investimentos (por tipo de ativo)', lerPatrimonioPorTipo_, null);
   const comparacoes = opcional_(avisos, 'Validação S&P 500', lerComparacoes_, []);
   const setores = opcional_(avisos, 'Distribuição', lerSetores_, []);
   // Ponte v4: a app calcula a rentabilidade de cada ação e as mais-valias de cada venda.
@@ -214,6 +218,7 @@ function lerTudo_(indice) {
     plano: ev.plano,
     objetivos: objetivos,
     patrimonio: patrimonio,
+    patrimonioPorTipo: patrimonioPorTipo,
     comparacoes: comparacoes,
     setores: setores,
     cambio: cart.cambio,
@@ -716,6 +721,34 @@ function lerPatrimonio_() {
     });
   }
   return { totalEur: total, classes: classes };
+}
+
+/**
+ * O património por tipo de ativo (ponte v7): a tabela de dados da tab Investimentos com o cabeçalho "Tipo de ativo",
+ * em que uma conta com várias coisas (por ex. cripto, ETFs, ações e dinheiro na mesma corretora) aparece repartida.
+ * As linhas "… (Carteira)" são as ações e os ETFs da tab Carteira; as outras de ações ou ETFs estão fora dela.
+ */
+function lerPatrimonioPorTipo_() {
+  const d = grelha_(folha_('Investimentos'), 200).valores;
+  const h = acharLinha_(d, ['Tipo de ativo', 'Valor atual (€)']);
+  if (h < 0) throw new Error('não encontrei a tabela por tipo de ativo');
+  const m = indice_(d[h]);
+  const tipos = [];
+  let total = null;
+  for (let r = h + 1; r < d.length; r++) {
+    const tipo = campo_(d[r], m, 'Tipo de ativo');
+    if (!tipo) break;
+    const valor = num_(campo_(d[r], m, 'Valor atual (€)'));
+    if (String(tipo).toUpperCase().indexOf('TOTAL') === 0) { total = valor; break; }
+    if (valor === null) continue;
+    tipos.push({
+      tipo: String(tipo),
+      investidoEur: num_(campo_(d[r], m, 'Investido (€)')),
+      valorEur: valor,
+      rendimentoAnualEur: num_(campo_(d[r], m, 'Rendimento anual estimado (€)'))
+    });
+  }
+  return { totalEur: total, tipos: tipos };
 }
 
 /** A carteira contra o mesmo dinheiro no índice (tab Validação S&P 500). */

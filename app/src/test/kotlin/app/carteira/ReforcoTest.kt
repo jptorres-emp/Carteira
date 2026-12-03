@@ -30,13 +30,23 @@ class ReforcoTest {
     private fun etf(ticker: String, nome: String, preco: Double, valor: Double) =
         Etf(ticker, nome, valor / preco, null, preco, null, null, valor, null, null, null)
 
-    private fun dados(posicoes: List<Posicao>, etfs: List<Etf>, pesoAcoes: String? = "0,7924", limite: String = "0,8") = Dados(
+    /** O Estado da folha (✓ ou ⚠), que compara os valores exatos: por omissão, o que os números dos textos dizem. */
+    private fun estadoDe(hoje: String, limite: String) =
+        if ((Reforco.numero(hoje) ?: 0.0) > (Reforco.numero(limite) ?: 1.0)) "⚠ → ETF" else "✓"
+
+    private fun dados(
+        posicoes: List<Posicao>,
+        etfs: List<Etf>,
+        pesoAcoes: String? = "0,7924",
+        limite: String = "0,8",
+        estado: String? = null,
+    ) = Dados(
         meta = Meta("Teste", "2026-11-20T10:00:00", "2026-11-20"),
         cambio = Cambio(0.92, null),
         totaisAcoes = null, totaisEtfs = null, camadas = emptyList(), indicadores = emptyList(),
         regras = listOfNotNull(
             Regra("Nº de posições contadas", "27", "20–27", "✓", null),
-            pesoAcoes?.let { Regra("Peso das ações na carteira", it, limite, "✓", "Alvo = soma dos alvos") },
+            pesoAcoes?.let { Regra("Peso das ações na carteira", it, limite, estado ?: estadoDe(it, limite), "Alvo de ações + 5 pp") },
         ),
         posicoes = posicoes, etfs = etfs, tickers = emptyList(),
         dividendos = Dividendos(emptyList(), null, emptyList(), emptyList(), null),
@@ -141,6 +151,24 @@ class ReforcoTest {
         assertFalse(p.soEtf)
         assertNull(p.pesoAcoes)
         assertEquals(listOf("BBB", "AAA"), p.compras.map { it.ticker })
+    }
+
+    @Test
+    fun oEstadoDaFolhaDecideQuandoOsTextosVemArredondados() {
+        // Com "0%" na folha, 74,9% e 75,4% aparecem os dois como 75%: manda o Estado, que compara os valores exatos.
+        val acima = Reforco.planear(dados(carteira, etfs, pesoAcoes = "75%", limite = "75%", estado = "⚠ → ETF"), 800.0, fracoes = false)
+        assertTrue(acima.soEtf)
+        assertEquals(listOf("GLOB"), acima.compras.map { it.ticker })
+        val dentro = Reforco.planear(dados(carteira, etfs, pesoAcoes = "75%", limite = "75%", estado = "✓"), 800.0, fracoes = false)
+        assertFalse(dentro.soEtf)
+        assertEquals(listOf("BBB", "AAA"), dentro.compras.map { it.ticker })
+        // O Estado vale mesmo que os números arredondados digam o contrário.
+        assertFalse(Reforco.acimaDoLimite("✓", 0.76, 0.75))
+        assertTrue(Reforco.acimaDoLimite("⚠ → ETF", 0.75, 0.75))
+        // Sem Estado reconhecível, contam os números.
+        assertTrue(Reforco.acimaDoLimite("", 0.8231, 0.8))
+        assertFalse(Reforco.acimaDoLimite(null, 0.7924, 0.8))
+        assertFalse(Reforco.acimaDoLimite(null, null, 0.8))
     }
 
     @Test

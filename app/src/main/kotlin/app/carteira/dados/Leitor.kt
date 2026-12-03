@@ -155,6 +155,21 @@ object Leitor {
                     }.filterNotNull(),
                 )
             },
+            patrimonioPorTipo = d.optJSONObject("patrimonioPorTipo")?.let { p ->
+                PatrimonioPorTipo(
+                    totalEur = p.num("totalEur"),
+                    tipos = p.lista("tipos") { o ->
+                        val tipo = o.texto("tipo")
+                        val valor = o.num("valorEur")
+                        if (tipo == null || valor == null) null else TipoPatrimonio(
+                            tipo = tipo,
+                            investidoEur = o.num("investidoEur"),
+                            valorEur = valor,
+                            rendimentoAnualEur = o.num("rendimentoAnualEur"),
+                        )
+                    }.filterNotNull(),
+                )
+            }?.takeIf { it.tipos.isNotEmpty() },
             comparacoes = d.lista("comparacoes") { o ->
                 o.num("diferencaEur")?.let { dif ->
                     Comparacao(

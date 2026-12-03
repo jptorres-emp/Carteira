@@ -40,6 +40,8 @@ data class Dados(
     val dividendosPorMes: List<DividendoMes> = emptyList(),
     /** Euros por dólar, média de cada mês ("2024-03"), da tab Validação S&P 500 (ponte v5). */
     val cambioMensal: Map<String, Double> = emptyMap(),
+    /** O património por tipo de ativo, com as contas mistas repartidas (tab Investimentos, ponte v7). */
+    val patrimonioPorTipo: PatrimonioPorTipo? = null,
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }
@@ -118,6 +120,20 @@ data class ClassePatrimonio(
     val investidoEur: Double?,
     val valorEur: Double,
     val valorizacao: Double?,
+    val rendimentoAnualEur: Double?,
+)
+
+/**
+ * O património por tipo de ativo (ponte v7): a tabela de dados da tab Investimentos, em que uma conta com várias coisas
+ * (por ex. cripto, ETFs, ações e dinheiro na mesma corretora) aparece repartida pelo que lá está. As linhas
+ * "… (Carteira)" são as ações e os ETFs da tab Carteira.
+ */
+data class PatrimonioPorTipo(val totalEur: Double?, val tipos: List<TipoPatrimonio>)
+
+data class TipoPatrimonio(
+    val tipo: String,
+    val investidoEur: Double?,
+    val valorEur: Double,
     val rendimentoAnualEur: Double?,
 )
 

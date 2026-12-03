@@ -94,7 +94,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     val totalCarteira = acoesEur + etfsEur
     // A base dos pesos (só na vista Pesos): só as ações, ações + ETFs (a das regras) ou o património todo.
     val base = if (vista == VISTA_PESOS) {
-        Pesos.base(BasePesos.de(estado.prefs.basePesos), acoesEur, etfsEur, d.patrimonio?.classes)
+        Pesos.base(BasePesos.de(estado.prefs.basePesos), acoesEur, etfsEur, d.patrimonio?.classes, d.patrimonioPorTipo?.tipos)
             ?: Pesos.base(BasePesos.CARTEIRA, acoesEur, etfsEur, null)
     } else {
         null

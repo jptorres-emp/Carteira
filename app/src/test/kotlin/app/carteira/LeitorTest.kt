@@ -253,6 +253,32 @@ class LeitorTest {
     }
 
     @Test
+    fun lePatrimonioPorTipo() {
+        // Ponte v7: o património por tipo de ativo. Sem a secção (pontes antigas), fica null.
+        assertNull(Leitor.lerResposta(amostra()).patrimonioPorTipo)
+        val v7 = org.json.JSONObject(amostra()).apply {
+            put("versaoPonte", 7)
+            val tipos = org.json.JSONArray()
+                .put(org.json.JSONObject().put("tipo", "Ações (Carteira)").put("investidoEur", 900.0).put("valorEur", 1000.0).put("rendimentoAnualEur", 20.0))
+                .put(org.json.JSONObject().put("tipo", "Criptomoedas").put("investidoEur", 120.0).put("valorEur", 100.0).put("rendimentoAnualEur", 0))
+                .put(org.json.JSONObject().put("tipo", "Sem valor").put("investidoEur", 10.0))
+                .put(org.json.JSONObject().put("valorEur", 5.0))
+            getJSONObject("dados").put("patrimonioPorTipo", org.json.JSONObject().put("totalEur", 1100.0).put("tipos", tipos))
+        }.toString()
+        val p = Leitor.lerResposta(v7).patrimonioPorTipo!!
+        assertEquals(1100.0, p.totalEur!!, 1e-9)
+        // As linhas sem tipo ou sem valor ficam de fora.
+        assertEquals(listOf("Ações (Carteira)", "Criptomoedas"), p.tipos.map { it.tipo })
+        assertEquals(100.0, p.tipos[1].valorEur, 1e-9)
+        assertEquals(0.0, p.tipos[1].rendimentoAnualEur!!, 1e-9)
+        // Uma secção sem tipos é o mesmo que não a ter.
+        val vazia = org.json.JSONObject(amostra()).apply {
+            getJSONObject("dados").put("patrimonioPorTipo", org.json.JSONObject().put("totalEur", 0).put("tipos", org.json.JSONArray()))
+        }.toString()
+        assertNull(Leitor.lerResposta(vazia).patrimonioPorTipo)
+    }
+
+    @Test
     fun pontesAntigasContinuamALer() {
         // Uma resposta da ponte v1 não tem as secções novas: ficam vazias, sem erro.
         val v1 = org.json.JSONObject(amostra()).apply {

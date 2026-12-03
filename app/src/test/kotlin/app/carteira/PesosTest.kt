@@ -5,6 +5,7 @@ import app.carteira.dados.ClassePatrimonio
 import app.carteira.dados.GruposPatrimonio
 import app.carteira.dados.ParteDoPatrimonio
 import app.carteira.dados.Pesos
+import app.carteira.dados.TipoPatrimonio
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -99,6 +100,59 @@ class PesosTest {
         assertNull(Pesos.base(BasePesos.ACOES, 0.0, 2_000.0, classes))
         assertNull(Pesos.base(BasePesos.CARTEIRA, 0.0, 0.0, classes))
         assertNull(Pesos.base(BasePesos.TUDO, 0.0, 0.0, classes))
+    }
+
+    /** O mesmo património por tipo de ativo (ponte v7): a Corretora Um tem cripto, ETFs e dinheiro, aqui repartidos. */
+    private fun tipo(nome: String, valor: Double) = TipoPatrimonio(nome, investidoEur = valor, valorEur = valor, rendimentoAnualEur = null)
+
+    private val tipos = listOf(
+        tipo("Ações (Carteira)", 6_000.0),
+        tipo("ETFs (Carteira)", 2_000.0),
+        tipo("Ações e ETFs na Corretora Um", 300.0),
+        tipo("Certificados de Aforro (E e F)", 2_000.0),
+        tipo("PPR", 1_000.0),
+        tipo("Criptomoedas", 200.0),
+        tipo("Cash e saldos nas corretoras", 500.0),
+        tipo("Rendimento fixo", 0.0),
+    )
+
+    @Test
+    fun tudoComOPatrimonioPorTipoReparteAsContasMistas() {
+        val b = Pesos.base(BasePesos.TUDO, 6_000.0, 2_000.0, classes, tipos)!!
+        // As ações e os ETFs da Carteira são as posições; o resto vem por tipo, com a cripto e os ETFs da corretora à parte.
+        assertEquals(12_000.0, b.totalEur, 1e-9)
+        assertFalse(b.semPatrimonio)
+        assertEquals(
+            listOf(
+                ParteDoPatrimonio("Certificados de Aforro", 2_000.0),
+                ParteDoPatrimonio("PPR", 1_000.0),
+                ParteDoPatrimonio("Corretoras e liquidez", 500.0),
+                ParteDoPatrimonio("Ações e ETFs na Corretora Um", 300.0),
+                ParteDoPatrimonio("Cripto", 200.0),
+            ),
+            b.outras,
+        )
+        // Sem o património por tipo (ponte antiga), fica como antes, pelas classes.
+        assertEquals(Pesos.base(BasePesos.TUDO, 6_000.0, 2_000.0, classes)!!.outras, Pesos.base(BasePesos.TUDO, 6_000.0, 2_000.0, classes, emptyList())!!.outras)
+    }
+
+    @Test
+    fun gruposPorTipoEComposicao() {
+        assertEquals(GruposPatrimonio.ACOES, GruposPatrimonio.deTipo("Ações (Carteira)"))
+        assertEquals(GruposPatrimonio.ETFS, GruposPatrimonio.deTipo("ETFs (Carteira)"))
+        assertEquals("Ações e ETFs na Corretora Um", GruposPatrimonio.deTipo(" Ações e ETFs na Corretora Um "))
+        assertEquals("Corretoras e liquidez", GruposPatrimonio.deTipo("Cash e saldos nas corretoras"))
+        assertEquals("Cripto", GruposPatrimonio.deTipo("Criptomoedas"))
+        assertEquals("P2P", GruposPatrimonio.deTipo("P2P e rendimento fixo"))
+        assertTrue(GruposPatrimonio.daCarteira(GruposPatrimonio.ACOES))
+        assertFalse(GruposPatrimonio.daCarteira("Ações e ETFs na Corretora Um"))
+        // A Composição por tipo mostra a cripto e os ETFs da corretora; sem tipos, junta pelas classes.
+        val porTipo = GruposPatrimonio.composicao(classes, tipos)
+        assertEquals(listOf("Ações", "ETFs", "Certificados de Aforro", "PPR", "Corretoras e liquidez", "Ações e ETFs na Corretora Um", "Cripto"), porTipo.map { it.first })
+        assertEquals(12_000.0, porTipo.sumOf { it.second }, 1e-9)
+        val porClasse = GruposPatrimonio.composicao(classes)
+        // PPR e corretoras empatam (1 000 € cada): fica a ordem da folha.
+        assertEquals(listOf("Ações", "ETFs", "Certificados de Aforro", "PPR", "Corretoras e liquidez"), porClasse.map { it.first })
     }
 
     @Test

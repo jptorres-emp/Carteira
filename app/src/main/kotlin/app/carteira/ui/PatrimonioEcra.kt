@@ -45,6 +45,7 @@ import app.carteira.dados.Faixa
 import app.carteira.dados.GruposPatrimonio
 import app.carteira.dados.OpcaoReforco
 import app.carteira.dados.Patrimonio
+import app.carteira.dados.PatrimonioPorTipo
 import app.carteira.dados.PosicaoPlano
 import app.carteira.dados.ProjecaoRendimentos
 import app.carteira.dados.Rendimentos
@@ -382,25 +383,21 @@ private fun LinhaAno(y: AnoPatrimonio) {
 // ───────────────────────────── Composição ─────────────────────────────
 
 /** Junta as classes da tab Investimentos em grupos legíveis. */
-internal fun agruparClasses(classes: List<ClassePatrimonio>): List<Pair<String, Double>> {
-    val grupos = linkedMapOf<String, Double>()
-    classes.forEach { c ->
-        val g = GruposPatrimonio.de(c.classe)
-        grupos[g] = (grupos[g] ?: 0.0) + c.valorEur
-    }
-    val total = grupos.values.sum()
-    return grupos.entries
-        .filter { total > 0 && it.value / total >= 0.002 }
-        .sortedByDescending { it.value }
-        .map { it.key to it.value }
-}
+internal fun agruparClasses(classes: List<ClassePatrimonio>): List<Pair<String, Double>> = GruposPatrimonio.composicao(classes)
 
 @Composable
-internal fun CartaoComposicao(p: Patrimonio) {
-    val grupos = agruparClasses(p.classes)
+internal fun CartaoComposicao(p: Patrimonio, porTipo: PatrimonioPorTipo? = null) {
+    val tipos = porTipo?.tipos?.takeIf { it.isNotEmpty() }
+    val grupos = GruposPatrimonio.composicao(p.classes, tipos)
     if (grupos.isEmpty()) return
-    val total = p.totalEur ?: grupos.sumOf { it.second }
-    Cartao("Composição hoje", dica = "Da tab Investimentos: ações e ETFs ao vivo; o resto é o último saldo que lá puseste.") {
+    val total = (if (tipos != null) porTipo?.totalEur else null) ?: p.totalEur ?: grupos.sumOf { it.second }
+    val dica = if (tipos != null) {
+        "Da tab Investimentos, por tipo de ativo: ações e ETFs ao vivo; uma conta com várias coisas (cripto, ETFs, ações e " +
+            "dinheiro na mesma corretora) aparece repartida; o resto é o último saldo que lá puseste."
+    } else {
+        "Da tab Investimentos: ações e ETFs ao vivo; o resto é o último saldo que lá puseste."
+    }
+    Cartao("Composição hoje", dica = dica) {
         BarraEmpilhada(grupos.mapIndexed { k, (_, v) -> v to Paleta.categoria(k) })
         grupos.forEachIndexed { k, (nome, valor) ->
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -10,14 +10,15 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 6): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 7): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab
   Transações, os dividendos por empresa da tab Dividendos Anuais e a tab Vendas; e, desde a versão 5, o preço
   do S&P 500 (VUAA e SPY) em cada compra e venda, os dividendos de cada empresa mês a mês e o câmbio de cada
   mês; e, desde a versão 6, a rentabilidade de cada mês da carteira e do S&P 500 da tab Evolução
-  Patrimonial); `GET ?acao=alertas` devolve só preços e sinais,
+  Patrimonial; e, desde a versão 7, o património por tipo de ativo da tab Investimentos, com as contas que têm
+  várias coisas — cripto, ETFs, ações e dinheiro na mesma corretora — repartidas); `GET ?acao=alertas` devolve só preços e sinais,
   para os alertas; `POST` regista uma transação (tab Transações), um dividendo (tab Dividendos Mensais) ou o
   património de um mês (coluna Net Worth (€) da tab Evolução Patrimonial).
   Todos os pedidos levam uma chave secreta. Se uma tab mudar de forma, a resposta traz o resto e um aviso.
@@ -78,13 +79,16 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   5 e das 10 maiores, e o peso a âmbar acima do máximo e a vermelho acima de 1,25 × o máximo. Os Pesos têm três
   bases (`dados/Pesos.kt`; a escolhida também fica guardada): **Ações**, só o portefólio de ações, sem os ETFs;
   **Ações + ETFs**, a carteira, que é a base das regras; e **Tudo**, o património inteiro, com o resto da tab
-  Investimentos (certificados, PPR, P2P, saldos) no fim, sem barra. Os alvos e máximos da folha são % da
+  Investimentos (certificados, PPR, P2P, cripto, saldos e as ações e ETFs fora da Carteira) no fim, sem barra;
+  com a ponte v7 o resto vem por tipo de ativo, como o cartão Composição da Evolução, e a cripto e os ETFs de uma
+  corretora deixam de contar como dinheiro. Os alvos e máximos da folha são % da
   carteira e passam para a base escolhida com o mesmo valor em euros, por isso o âmbar e o vermelho não mudam
   de base. No topo, uma barra mostra a base inteira pelas cores das camadas: nas Ações, o peso de cada camada;
   nas outras, ações contra ETFs (e o resto).
   O **Reforço do mês** (`dados/Reforco.kt`) diz onde pôr o dinheiro novo pela regra 10 da folha: primeiro os
   core (Core A e Core B) em 🟢 e abaixo do alvo, cada um até ao Ajuste sugerido, e o resto no ETF global; com
-  ações inteiras ou com frações. Cada compra abre o Registar já preenchido, e as que registas saem do que falta
+  ações inteiras ou com frações. Quando a linha «Peso das ações na carteira» da folha está a ⚠ (ações acima do alvo
+  + 5 pp), vai tudo para o ETF: decide o Estado da folha, que compara os valores exatos, e não os textos arredondados. Cada compra abre o Registar já preenchido, e as que registas saem do que falta
   investir até ao fim do mês.
   Estas contas fazem-se na app (`dados/Historico.kt` e `dados/Tir.kt`), a partir das transações da folha.
   Para facilitar: atalhos no Início (reforço, registar, dividendo, vendas e S&P 500) e no ícone da app
