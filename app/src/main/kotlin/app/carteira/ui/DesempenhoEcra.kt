@@ -88,8 +88,8 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
     }
 }
 
-/** "abr/2022". */
-private fun mesAno(dia: LocalDate?): String = dia?.let { mesCurto(it.toString().take(7)) } ?: "—"
+/** "abr/22", sem quebrar a linha a seguir à barra. */
+private fun mesAno(dia: LocalDate?): String = dia?.let { mesCurto(it.toString().take(7)).replace("/", "/\u2060") } ?: "—"
 
 /** O cartão do topo: quanto vale, quanto ganhou desde a primeira compra e a diferença para o S&P 500. */
 @Composable

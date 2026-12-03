@@ -642,9 +642,10 @@ class EcrasTest {
         foto("17e-desempenho-ytd")
         tocar("Tudo")
         esperar("Sobre o que investiste")
-        // A parte escolhida fica ao mudar de separador.
+        // A parte escolhida fica ao mudar de separador (e a lista onde estava: volta-se ao topo).
         tocarSeparador("Hoje")
         tocarSeparador("Desempenho")
+        deslizarPara(0)
         esperar("Carteira toda (ações e ETFs)")
     }
 
@@ -668,10 +669,12 @@ class EcrasTest {
         tocarSeparador("Hoje")
         tocarSeparador("Carteira")
         esperar("As 5 maiores")
-        // Tocar numa linha abre a posição.
-        tocar("BORE")
+        // Tocar numa linha abre a posição (procura-se: a BORE fica por baixo da barra dos separadores).
+        abrirPosicao("BORE")
         esperar("Quando comprar e vender")
         tocarDescricao("Voltar")
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("")
+        assentar()
         esperar("As 5 maiores")
         // As camadas e os setores (o que era a Alocação do Início).
         deslizarPara(1)
@@ -1286,7 +1289,7 @@ class EcrasTest {
         // Uma empresa da watchlist abre a Watchlist por cima do Mais.
         compose.runOnIdle { vm.abrir("W:KAPA") }
         assentar()
-        esperar("Oportunidades agora")
+        esperar("KAPA")
         assertEquals(listOf(Ecra.Mais, Ecra.Watchlist), vm.estado.value.pilha)
     }
 

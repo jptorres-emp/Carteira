@@ -478,33 +478,40 @@ private fun LinhaPeso(l: Linha, alvo: Double?, maximo: Double?, escala: Double, 
 @Composable
 private fun ResumoPartes(des: Desempenho, acoesEur: Double, etfsEur: Double, vm: CarteiraViewModel) {
     Cartao {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ColunaParte("Ações", acoesEur, des.acoes, Modifier.weight(1f)) { vm.abrirDesempenho(Parte.ACOES) }
-            ColunaParte("ETFs", etfsEur, des.etfs, Modifier.weight(1f)) { vm.abrirDesempenho(Parte.ETFS) }
-        }
+        LinhaParteCarteira("Ações", acoesEur, des.acoes) { vm.abrirDesempenho(Parte.ACOES) }
+        HorizontalDivider(color = corBordaCartao())
+        LinhaParteCarteira("ETFs", etfsEur, des.etfs) { vm.abrirDesempenho(Parte.ETFS) }
     }
 }
 
+/** Uma parte numa linha: o nome e o valor à esquerda; o lucro e a diferença para o S&P 500 à direita. */
 @Composable
-private fun ColunaParte(nome: String, valorEur: Double, p: DesempenhoParte?, modifier: Modifier, aoTocar: () -> Unit) {
-    Column(
-        modifier.clickable(onClickLabel = "Ver o desempenho: $nome", onClick = aoTocar),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+private fun LinhaParteCarteira(nome: String, valorEur: Double, p: DesempenhoParte?, aoTocar: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Ver o desempenho: $nome", onClick = aoTocar).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextoPequeno("$nome ›")
-        Text(Formatos.eur(valorEur, 0), style = MaterialTheme.typography.titleMedium.numeros(), fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f)) {
+            TextoPequeno("$nome ›")
+            Text(Formatos.eur(valorEur, 0), style = MaterialTheme.typography.titleMedium.numeros(), fontWeight = FontWeight.SemiBold)
+        }
         if (p != null) {
-            Text(
-                "lucro ${Formatos.eurSinal(p.lucroEur)} (${Formatos.pctSinal(p.lucroPct)})",
-                style = MaterialTheme.typography.labelMedium.numeros(),
-                color = corDoSinal(p.lucroEur),
-            )
-            p.vsIndiceEur?.let { vs ->
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    "${if (vs >= 0) "▲" else "▼"} ${Formatos.eurSinal(vs)} vs S&P 500",
+                    "lucro ${Formatos.eurSinal(p.lucroEur)} (${Formatos.pctSinal(p.lucroPct)})",
                     style = MaterialTheme.typography.labelMedium.numeros(),
-                    color = corDoSinal(vs),
+                    color = corDoSinal(p.lucroEur),
+                    textAlign = TextAlign.End,
                 )
+                p.vsIndiceEur?.let { vs ->
+                    Text(
+                        "${if (vs >= 0) "▲" else "▼"} ${Formatos.eurSinal(vs)} vs S&P 500",
+                        style = MaterialTheme.typography.labelMedium.numeros(),
+                        color = corDoSinal(vs),
+                        textAlign = TextAlign.End,
+                    )
+                }
             }
         }
     }
