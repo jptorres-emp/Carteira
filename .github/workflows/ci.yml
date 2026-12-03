@@ -29,6 +29,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # O Robolectric descarrega o Android (~150 MB) do Maven Central em cada corrida e às vezes leva um 429;
+      # guardado em cache, só o descarrega quando a versão muda.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
       - name: Testes unitários e APK
         run: |
           set -o pipefail

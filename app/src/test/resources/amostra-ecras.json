@@ -1576,6 +1576,22 @@
     "diferencaEur": -1184.6,
     "leitura": "🔴 atrás 6,2%",
     "principal": true
+   },
+   {
+    "comparacao": "Só ações vs VWCE (mundo em €, acumula)",
+    "carteiraEur": 13423.03,
+    "indiceEur": 12760.5,
+    "diferencaEur": 662.53,
+    "leitura": "🟢 à frente 5,2%",
+    "principal": false
+   },
+   {
+    "comparacao": "Carteira toda vs VWCE — com dividendos",
+    "carteiraEur": 18870.26,
+    "indiceEur": 19105.9,
+    "diferencaEur": -235.64,
+    "leitura": "🔴 atrás 1,2%",
+    "principal": false
    }
   ],
   "setores": [

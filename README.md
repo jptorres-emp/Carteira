@@ -25,9 +25,14 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   A Google não deixa ler o GOOGLEFINANCE histórico fora do browser (dá #N/A), por isso as colunas «Preço SPY
   na Data» e «Preço VUAA na Data» da tab Transações estão em valores; a ponte guarda o preço de cada dia
   (nas propriedades do script) e, a partir do dia seguinte, passa a valor o preço das transações novas.
-- **App** (Kotlin + Jetpack Compose): Início (só o estado atual da carteira), Evolução (o património total
-  mês a mês face ao plano da folha, com o registo do mês, marcos e ano a ano; e a carteira face ao S&P 500,
-  indicadores, objetivos e movimentos), Posições, Dividendos, Watchlist, Registar e Alertas. Cada posição
+- **App** (Kotlin + Jetpack Compose): cinco separadores, cada um com uma pergunta. **Hoje** (o que faço hoje?):
+  o património, o dia e o mês, «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
+  este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
+  (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos ou Camadas. **Desempenho** (como
+  estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total mês a mês face
+  ao plano da folha, o registo do mês, os marcos, o ano a ano, a composição e os rendimentos. **Mais**: Dividendos,
+  Watchlist, Regras (todas as verificações da tab Regras da Carteira), Alertas e Definições. O «+» da barra de
+  cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
   («compra ≤ … · vende ≥ …») e no detalhe, com uma régua do preço de hoje face a esses preços. Cada posição
   mostra também a rentabilidade total desde a primeira compra (valor de hoje + vendas + dividendos − compras,
@@ -43,17 +48,26 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   (o custo das ações vendidas é só o teu dinheiro a voltar e não conta) — e quanto falta às outras; ao tocar
   numa posição, mostra de onde vem esse lucro (cada venda e os dividendos de cada ano) e o que ele tem de pagar
   (cada compra que ainda tens). Não entra nas regras de comprar e vender.
-  O gráfico «Carteira vs S&P 500» da Evolução tem a opção YTD, como no Google Finance: este ano a partir de 0%
+  O **Desempenho** (`dados/Desempenho.kt`) faz as contas do detalhe de cada posição só com as ações (as tuas
+  escolhas), só com os ETFs e com a carteira toda: o valor, o lucro desde a primeira compra, a TIR e a diferença
+  para o mesmo dinheiro no S&P 500 (VUAA) e no mundo (VWCE, da tab Validação S&P 500), em euros; de onde vem a
+  diferença, por camada (as vendidas juntas; toca numa camada para ver as posições); as ações que tens mais à
+  frente e mais atrás; e as obrigações contra o dinheiro sem risco (os certificados e depósitos da tab
+  Investimentos, pelo que rendem hoje), porque estão lá para amortecer as quedas e não para bater o S&P 500. Os
+  dividendos que a folha não liga a nenhuma empresa contam nas ações, como na tab Validação S&P 500, por isso a
+  diferença da carteira para o VUAA é a da folha. Na carteira toda, também o mês a mês face ao S&P 500, o risco,
+  os objetivos e os últimos movimentos.
+  O gráfico mês a mês do Desempenho tem a opção YTD, como no Google Finance: este ano a partir de 0%
   no fim de dezembro, mês a mês, sem contar o dinheiro que entrou ou saiu (a rentabilidade de cada mês da
   folha, encadeada, como a tabela por ano dela; em dólares e sem dividendos).
   Com a ponte v5, o detalhe compara cada posição com o mesmo dinheiro no S&P 500 (VUAA) nas mesmas datas —
   como a tab Validação S&P 500, mas ação a ação — e mostra a rentabilidade por ano (TIR, só quando o dinheiro
-  está lá, em média, há mais de um ano); o ecrã «Contra o S&P 500» (atalho na Evolução) põe todas lado a
+  está lá, em média, há mais de um ano); o ecrã «Contra o S&P 500» (atalho no Desempenho) põe todas lado a
   lado. O simulador de venda do detalhe diz o que recebes ao preço de agora, o custo pelo FIFO, a mais-valia
   e o IRS estimado (28% do saldo do ano), e começa na sugestão da folha quando ela diz para reduzir.
-  Na Evolução (vista Carteira), a TIR da carteira toda — todas as compras e vendas, os dividendos de cada mês e
-  o valor de hoje, em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
-  Na Evolução (vista Património), o topo diz quanto o património rende por ano e o cartão «Rendimentos por
+  No Desempenho, a TIR de cada parte — todas as compras e vendas, os dividendos de cada mês e o valor de hoje,
+  em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
+  No Património, o topo diz quanto o património rende por ano e o cartão «Rendimentos por
   ano» (`dados/Rendimentos.kt`) separa os dividendos (ações e ETFs), os juros (certificados, depósitos e saldos
   das contas), o P2P e o resto, com o total por mês, em % do património e (com IRS) depois dos 28%. A base é a
   coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam distribuições contam pelo
@@ -74,13 +88,14 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   (líquida, com IRS), sem reforços. No fim, quanto daria levantar 3,5% a 4% ao ano do património mediano. Num
   ecrã estreito ou com letra grande, a tabela passa a duas linhas por horizonte, para o ano e os intervalos não
   ficarem cortados.
-  As Posições têm duas vistas (a escolhida fica guardada): Lista, com os cartões, e Pesos, com o peso de cada
+  A Carteira tem três vistas (a escolhida fica guardada): Lista, com os cartões; Camadas, com o peso de cada
+  camada face ao ideal e os setores face ao limite; e Pesos, com o peso de cada
   posição e ETF numa barra à mesma escala, o traço no peso máximo da camada, o alvo ao lado, a concentração das
   5 e das 10 maiores, e o peso a âmbar acima do máximo e a vermelho acima de 1,25 × o máximo. Os Pesos têm três
   bases (`dados/Pesos.kt`; a escolhida também fica guardada): **Ações**, só o portefólio de ações, sem os ETFs;
   **Ações + ETFs**, a carteira, que é a base das regras; e **Tudo**, o património inteiro, com o resto da tab
   Investimentos (certificados, PPR, P2P, cripto, saldos e as ações e ETFs fora da Carteira) no fim, sem barra;
-  com a ponte v7 o resto vem por tipo de ativo, como o cartão Composição da Evolução, e a cripto e os ETFs de uma
+  com a ponte v7 o resto vem por tipo de ativo, como o cartão Composição do Património, e a cripto e os ETFs de uma
   corretora deixam de contar como dinheiro. Os alvos e máximos da folha são % da
   carteira e passam para a base escolhida com o mesmo valor em euros, por isso o âmbar e o vermelho não mudam
   de base. No topo, uma barra mostra a base inteira pelas cores das camadas: nas Ações, o peso de cada camada;
@@ -91,9 +106,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   + 5 pp), vai tudo para o ETF: decide o Estado da folha, que compara os valores exatos, e não os textos arredondados. Cada compra abre o Registar já preenchido, e as que registas saem do que falta
   investir até ao fim do mês.
   Estas contas fazem-se na app (`dados/Historico.kt` e `dados/Tir.kt`), a partir das transações da folha.
-  Para facilitar: atalhos no Início (reforço, registar, dividendo, vendas e S&P 500) e no ícone da app
-  (carregar sem largar), a ordem das Posições numa lista (guardada), cada ecrã fica como o deixaste ao voltar
-  de outro, e nas Definições escolhe-se o ecrã de entrada, o valor habitual do reforço, as frações e o ETF do
+  Para facilitar: atalhos no ícone da app (carregar sem largar), a ordem da Carteira numa lista (guardada),
+  cada ecrã fica como o deixaste ao voltar de outro, o Voltar num separador leva ao de entrada antes de sair, e
+  nas Definições escolhe-se o separador de entrada, o valor habitual do reforço, as frações e o ETF do
   dinheiro novo. O olho no topo
   esconde os valores em dinheiro (modo privado). Os cartões mostram só o necessário: como se calcula, de onde
   vêm os dados e as ressalvas ficam num ⓘ ao lado do título ou da linha (`Dica` em `ui/Componentes.kt`), que abre

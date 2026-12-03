@@ -389,7 +389,7 @@ private fun CartaoFazerAgora(d: Dados, estado: Estado, avisos: List<ItemAtencao>
     val pagam = mesCal?.quemPaga?.trim()?.takeIf { it.isNotEmpty() && it != "—" }
     if (mesCal != null && pagam != null) {
         itens += Afazer(
-            "Dividendos de $nomeMes",
+            "Dividendos de ${mesLongo(hojeFolha).substringBefore(" de ")}",
             pagam + (mesCal.previstoLiquidoEur?.let { " · ≈ ${Formatos.eur(it, 0)} líquidos" } ?: ""),
             "Dividendo",
             Paleta.dourado,
@@ -480,7 +480,7 @@ private fun CartaoContraIndiceHoje(d: Dados, des: Desempenho, vm: CarteiraViewMo
         val cart = ytd?.carteira
         if (cart != null) {
             TextoPequeno(
-                "Este ano, a carteira: ${Formatos.pctSinal(cart)}" + (ytd?.sp500?.let { " · S&P 500 ${Formatos.pctSinal(it)}" } ?: "") +
+                "Este ano, a carteira: ${Formatos.pctSinal(cart)}" + (ytd.sp500?.let { " · S&P 500 ${Formatos.pctSinal(it)}" } ?: "") +
                     " (em dólares, como a folha)",
             )
         }

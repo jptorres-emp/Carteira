@@ -107,7 +107,7 @@ class DesempenhoTest {
         assertEquals(2572.2, a.indiceEur!!, 1e-9)
         // AAA +152,70; BBB −425; CCC −97,20; e os 9,90 € sem empresa.
         assertEquals(152.7 - 425.0 - 97.2 + 9.9, a.vsIndiceEur!!, 1e-9)
-        assertEquals(a.vsIndiceEur!! / 2572.2, a.vsIndicePct!!, 1e-12)
+        assertEquals(a.vsIndiceEur / 2572.2, a.vsIndicePct!!, 1e-12)
         assertTrue(a.semIndice.isEmpty())
         assertEquals(listOf("AAA", "CCC", "BBB"), a.contraIndice.map { it.ticker })
     }
@@ -144,7 +144,7 @@ class DesempenhoTest {
         assertEquals(-359.6 - 444.6, c.vsIndiceEur!!, 1e-9)
         assertEquals(9.9, c.dividendosSemEmpresaEur, 1e-9)
         assertEquals(listOf("ETFs de ações", "ETFs de obrigações", "Ações"), c.grupos.map { it.nome })
-        assertEquals(c.vsIndiceEur!!, c.grupos.sumOf { it.vsIndiceEur }, 1e-9)
+        assertEquals(c.vsIndiceEur, c.grupos.sumOf { it.vsIndiceEur }, 1e-9)
         assertEquals(listOf(Parte.ACOES, Parte.ETFS, Parte.CARTEIRA), d.partes)
         // A TIR da carteira é a do histórico (com a tabela da folha).
         assertEquals(dados().historico.carteira!!.tir!!, c.tir!!, 1e-12)
@@ -178,12 +178,14 @@ class DesempenhoTest {
             Comparacao("Carteira toda vs VWCE — com dividendos", 4467.6, 4700.0, -700.0, "🔴 atrás 15%", false),
         )
         val d = Desempenho.de(dados(comparacoes = c))!!
-        assertEquals(-300.0, d.acoes!!.vsMundoEur!!, 1e-9)
-        assertEquals(-300.0 / 2500.0, d.acoes!!.vsMundoPct!!, 1e-12)
+        val acoes = d.acoes!!
+        val etfs = d.etfs!!
+        assertEquals(-300.0, acoes.vsMundoEur!!, 1e-9)
+        assertEquals(-300.0 / 2500.0, acoes.vsMundoPct!!, 1e-12)
         assertEquals(-700.0, d.carteira.vsMundoEur!!, 1e-9)
         // Os ETFs: a carteira menos as ações (o mesmo dinheiro no VWCE soma-se).
-        assertEquals(-400.0, d.etfs!!.vsMundoEur!!, 1e-9)
-        assertEquals(-400.0 / 2200.0, d.etfs!!.vsMundoPct!!, 1e-12)
+        assertEquals(-400.0, etfs.vsMundoEur!!, 1e-9)
+        assertEquals(-400.0 / 2200.0, etfs.vsMundoPct!!, 1e-12)
         // Sem as linhas do VWCE na folha, não há comparação com o mundo.
         assertNull(Desempenho.de(dados())!!.acoes!!.vsMundoEur)
         assertNull(Desempenho.de(dados())!!.etfs!!.vsMundoEur)
@@ -226,13 +228,13 @@ class DesempenhoTest {
     @Test
     fun semIndiceNaoHaComparacao() {
         val semPrecos = dados().copy(indice = null, versaoPonte = 4)
-        val d = Desempenho.de(semPrecos)!!
-        assertNull(d.acoes!!.vsIndiceEur)
-        assertNull(d.acoes!!.indiceEur)
-        assertNull(d.acoes!!.tir)
+        val acoes = Desempenho.de(semPrecos)!!.acoes!!
+        assertNull(acoes.vsIndiceEur)
+        assertNull(acoes.indiceEur)
+        assertNull(acoes.tir)
         // Sem a ponte v5 os dividendos não têm meses: sem dividendos sem empresa; os grupos pela ordem das camadas.
-        assertEquals(0.0, d.acoes!!.dividendosSemEmpresaEur, 1e-9)
-        assertEquals(listOf("Core A", "Satélite", "Vendidas"), d.acoes!!.grupos.map { it.nome })
+        assertEquals(0.0, acoes.dividendosSemEmpresaEur, 1e-9)
+        assertEquals(listOf("Core A", "Satélite", "Vendidas"), acoes.grupos.map { it.nome })
         // Sem transações não há desempenho.
         assertNull(Desempenho.de(dados().copy(movimentos = emptyList())))
     }
