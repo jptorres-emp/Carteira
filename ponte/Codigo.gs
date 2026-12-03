@@ -1135,12 +1135,14 @@ function lerDividendosPorMes_() {
 //  1. sempre que a app pede dados ou verifica alertas, a ponte guarda o valor de hoje das ações (o total da
 //     Carteira, que é ao vivo e se lê bem);
 //  2. quando a app pede dados, cada mês fechado que ainda tem a fórmula passa a ter o valor que a ponte guardou no
-//     último dia em que a viu nesse mês: nos últimos 7 dias do mês e depois da última compra ou venda de ações;
+//     último dia em que a viu nesse mês: nos últimos 7 dias do mês e depois da última compra ou venda de ações (um
+//     valor que daria mais de 35% de ganho ou perda nesse mês é posto de parte: é uma cotação por carregar);
 //  3. os meses de antes da ponte v8 fixam-se uma vez no computador: copiar a coluna do valor e colar só os valores.
 
 const CHAVE_REGISTO_ACOES = 'valorAcoes';
 const DIAS_REGISTO_ACOES = 70;
 const DIAS_FIM_DE_MES = 7;
+const MES_MAXIMO_ACOES = 0.35;
 
 /** Regista o valor de hoje das ações e (se fixar) passa a valor os meses fechados. Devolve avisos. */
 function prepararAcoes_(fixar) {
@@ -1175,19 +1177,20 @@ function registarValorAcoes_(valor) {
 }
 
 /**
- * O dia do registo que serve para o fim do mês [fim] ("aaaa-mm-dd"): o último dentro dos últimos 7 dias do mês e não
- * antes da última compra ou venda de ações desse mês ([ultimaTroca], "aaaa-mm-dd" ou null). Null se não houver.
+ * O dia do registo que serve para o fim do mês [fim] ("aaaa-mm-dd"): o último dentro dos últimos 7 dias do mês, não
+ * antes da última compra ou venda de ações desse mês ([ultimaTroca], "aaaa-mm-dd" ou null) e com um valor que [aceita].
+ * Null se não houver.
  */
-function diaParaFimDeMes_(registo, fim, ultimaTroca) {
+function diaParaFimDeMes_(registo, fim, ultimaTroca, aceita) {
   const t = Date.UTC(+fim.slice(0, 4), +fim.slice(5, 7) - 1, +fim.slice(8, 10));
   const desde = new Date(t - (DIAS_FIM_DE_MES - 1) * 86400000).toISOString().slice(0, 10);
-  let melhor = null;
-  Object.keys(registo).forEach(function (dia) {
-    if (dia < desde || dia > fim || !(registo[dia] > 0)) return;
-    if (ultimaTroca && dia < ultimaTroca) return;
-    if (!melhor || dia > melhor) melhor = dia;
-  });
-  return melhor;
+  const dias = Object.keys(registo).filter(function (dia) {
+    return dia >= desde && dia <= fim && registo[dia] > 0 && (!ultimaTroca || dia >= ultimaTroca);
+  }).sort().reverse();
+  for (let k = 0; k < dias.length; k++) {
+    if (!aceita || aceita(registo[dias[k]])) return dias[k];
+  }
+  return null;
 }
 
 /** "aaaa-mm" → o último dia ("aaaa-mm-dd") com compras ou vendas de ações nesse mês (tab Transações). */
@@ -1227,7 +1230,11 @@ function fixarMesesAcoes_(t, registo) {
       const fim = t.d[r][t.cFim];
       if (!(fim instanceof Date)) return;
       const fimIso = Utilities.formatDate(fim, fuso_(), 'yyyy-MM-dd');
-      const dia = diaParaFimDeMes_(registo, fimIso, trocas[fimIso.slice(0, 7)] || null);
+      // O mês anterior já em valor: um fim de mês que daria mais de 35% de ganho ou perda é uma cotação por carregar.
+      const antes = r - 1 > t.h && !t.formulas[r - 1 - t.h - 1] ? num_(t.d[r - 1][t.cValor]) : null;
+      const fluxo = num_(t.d[r][t.cFluxo]) || 0;
+      const aceita = function (v) { return !(antes > 0) || Math.abs((v - fluxo) / antes - 1) <= MES_MAXIMO_ACOES; };
+      const dia = diaParaFimDeMes_(registo, fimIso, trocas[fimIso.slice(0, 7)] || null, aceita);
       if (!dia) return;
       t.sh.getRange(r + 1, t.cValor + 1).setValue(registo[dia]).setNote('Fixado pela ponte a ' + hoje + ' com o valor ' +
         'das ações (Carteira) que registou a ' + dia + ': o GOOGLEFINANCE histórico da fórmula não se lê fora do browser. ' +
