@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,8 +26,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -42,12 +46,13 @@ import app.carteira.R
 
 private data class Separador(val ecra: Ecra, val rotulo: String, val icone: Int)
 
+/** Cinco separadores, cada um com uma pergunta: o que faço hoje, o que tenho, como estou a ir, quanto tenho e o resto. */
 private val separadores = listOf(
-    Separador(Ecra.Resumo, "Início", R.drawable.ic_resumo),
-    Separador(Ecra.Evolucao, "Evolução", R.drawable.ic_evolucao),
-    Separador(Ecra.Posicoes, "Posições", R.drawable.ic_posicoes),
-    Separador(Ecra.Dividendos, "Dividendos", R.drawable.ic_dividendos),
-    Separador(Ecra.Watchlist, "Watchlist", R.drawable.ic_watchlist),
+    Separador(Ecra.Resumo, "Hoje", R.drawable.ic_resumo),
+    Separador(Ecra.Posicoes, "Carteira", R.drawable.ic_posicoes),
+    Separador(Ecra.Desempenho, "Desempenho", R.drawable.ic_evolucao),
+    Separador(Ecra.Patrimonio, "Património", R.drawable.ic_patrimonio),
+    Separador(Ecra.Mais, "Mais", R.drawable.ic_mais),
 )
 
 @Composable
@@ -71,15 +76,16 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
         vm.mensagemMostrada(m)
     }
 
-    BackHandler(enabled = estado.pilha.size > 1) { vm.voltar() }
+    // Num separador que não é o de abrir, o Voltar leva a esse antes de sair da app.
+    BackHandler(enabled = estado.pilha.size > 1 || estado.ecra != estado.prefs.ecraInicial) { vm.voltar() }
 
     // Cada ecrã guarda o seu estado (filtros, o que estava escrito, onde estava a lista) enquanto está na pilha:
-    // ao voltar de uma empresa, as Posições estão como as deixaste. Os separadores guardam-no sempre; um ecrã
+    // ao voltar de uma empresa, a Carteira está como a deixaste. Os separadores guardam-no sempre; um ecrã
     // que sai da pilha esquece-o (o Registar volta a abrir vazio).
     val guardados = rememberSaveableStateHolder()
     val abertos = remember { mutableSetOf<String>() }
     LaunchedEffect(estado.pilha) {
-        val agora = estado.pilha.filter { it !in ECRAS_SEPARADORES }.map { chaveDoEcra(it) }.toSet()
+        val agora = estado.pilha.filter { it !in SEPARADORES }.map { chaveDoEcra(it) }.toSet()
         abertos.filter { it !in agora }.forEach { guardados.removeState(it) }
         abertos.clear()
         abertos.addAll(agora)
@@ -109,16 +115,7 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                             )
                         }
                         // Registar fica aqui em cima: um botão a flutuar tapava os valores à direita das listas.
-                        val modo = when (ecra) {
-                            Ecra.Resumo, Ecra.Posicoes -> ModoRegisto.TRANSACAO
-                            Ecra.Dividendos -> ModoRegisto.DIVIDENDO
-                            else -> null
-                        }
-                        if (modo != null && dados != null) {
-                            IconButton(onClick = { vm.irPara(Ecra.Registar(modo)) }) {
-                                Icon(painterResource(R.drawable.ic_adicionar), contentDescription = "Registar")
-                            }
-                        }
+                        if (dados != null && (ecra == Ecra.Resumo || ecra == Ecra.Posicoes)) MenuRegistar(vm)
                         IconButton(onClick = { vm.irPara(Ecra.Alertas) }) {
                             BadgedBox(
                                 badge = {
@@ -128,8 +125,9 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                                 Icon(painterResource(R.drawable.ic_alertas), contentDescription = "Alertas")
                             }
                         }
-                        IconButton(onClick = { vm.irPara(Ecra.Definicoes) }) {
-                            Icon(painterResource(R.drawable.ic_definicoes), contentDescription = "Definições")
+                    } else if (ecra == Ecra.Dividendos && dados != null) {
+                        IconButton(onClick = { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) }) {
+                            Icon(painterResource(R.drawable.ic_adicionar), contentDescription = "Registar dividendo")
                         }
                     }
                 },
@@ -157,10 +155,13 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
             guardados.SaveableStateProvider(chaveDoEcra(ecra)) {
                 when (ecra) {
                     Ecra.Resumo -> InicioEcra(estado, vm)
-                    Ecra.Evolucao -> EvolucaoEcra(estado, vm)
                     Ecra.Posicoes -> PosicoesEcra(estado, vm)
+                    Ecra.Desempenho -> DesempenhoEcra(estado, vm)
+                    Ecra.Patrimonio -> PatrimonioSeparador(estado, vm)
+                    Ecra.Mais -> MaisEcra(estado, vm)
                     Ecra.Dividendos -> DividendosEcra(estado, vm)
                     Ecra.Watchlist -> WatchlistEcra(estado, vm)
+                    Ecra.Regras -> RegrasEcra(estado, vm)
                     is Ecra.Posicao -> PosicaoDetalheEcra(estado, vm, ecra.ticker)
                     is Ecra.Etf -> EtfDetalheEcra(estado, vm, ecra.ticker)
                     Ecra.Vendas -> VendasEcra(estado, vm)
@@ -179,9 +180,35 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
     }
 }
 
+/** O "+" da barra de cima: compra ou venda, dividendo ou o património do mês. */
+@Composable
+private fun MenuRegistar(vm: CarteiraViewModel) {
+    var aberto by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { aberto = true }) {
+            Icon(painterResource(R.drawable.ic_adicionar), contentDescription = "Registar")
+        }
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            listOf(
+                "Compra ou venda" to Ecra.Registar(ModoRegisto.TRANSACAO),
+                "Dividendo" to Ecra.Registar(ModoRegisto.DIVIDENDO),
+                "Património do mês" to Ecra.AtualizarPatrimonio(),
+            ).forEach { (rotulo, destino) ->
+                DropdownMenuItem(
+                    text = { Text(rotulo) },
+                    onClick = {
+                        aberto = false
+                        vm.irPara(destino)
+                    },
+                )
+            }
+        }
+    }
+}
+
 /**
  * Letra dos rótulos dos separadores: a do tema, mais pequena se o rótulo mais comprido não couber na
- * largura de um separador (cinco num telemóvel estreito, ou com a letra grande, cortavam "Divide…").
+ * largura de um separador (cinco num telemóvel estreito, ou com a letra grande, cortavam "Desempe…").
  */
 @Composable
 internal fun estiloQueCabe(rotulos: List<String>): TextStyle {
@@ -201,17 +228,18 @@ internal fun estiloQueCabe(rotulos: List<String>): TextStyle {
     }
 }
 
-private val ECRAS_SEPARADORES = setOf(Ecra.Resumo, Ecra.Evolucao, Ecra.Posicoes, Ecra.Dividendos, Ecra.Watchlist)
-
 /** A chave do estado guardado de cada ecrã: "Posicoes", "Posicao(ticker=ALFA)", "Registar(modo=…)". */
 private fun chaveDoEcra(ecra: Ecra): String = ecra.toString()
 
 private fun tituloDe(ecra: Ecra, estado: Estado): String = when (ecra) {
-    Ecra.Resumo -> "Início"
-    Ecra.Evolucao -> "Evolução"
-    Ecra.Posicoes -> "Posições"
+    Ecra.Resumo -> "Hoje"
+    Ecra.Posicoes -> "Carteira"
+    Ecra.Desempenho -> "Desempenho"
+    Ecra.Patrimonio -> "Património"
+    Ecra.Mais -> "Mais"
     Ecra.Dividendos -> "Dividendos"
     Ecra.Watchlist -> "Watchlist"
+    Ecra.Regras -> "Regras da carteira"
     is Ecra.Posicao -> estado.dados?.posicoes?.firstOrNull { it.ticker == ecra.ticker }?.nome ?: ecra.ticker
     is Ecra.Etf -> ecra.ticker
     Ecra.Vendas -> "Vendas"

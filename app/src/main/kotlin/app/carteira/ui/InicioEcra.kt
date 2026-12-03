@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,38 +30,43 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.carteira.R
 import app.carteira.alertas.Alerta
 import app.carteira.alertas.TipoAlerta
+import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
+import app.carteira.dados.Desempenho
+import app.carteira.dados.MesReforco
+import app.carteira.dados.Parte
+import app.carteira.dados.Reforco
+import app.carteira.dados.Ytd
 import app.carteira.dados.Sinais
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import kotlin.math.abs
-import kotlin.math.max
 
 /**
- * Ecrã inicial: só o estado atual da carteira — valor e o dia de hoje, alertas, o que precisa de
- * atenção, quem mais mexeu hoje e a alocação. A evolução e o desempenho estão no separador Evolução.
+ * Separador Hoje ("o que faço hoje?"): o património e o dia, o que há a fazer (o reforço do mês, o património
+ * por gravar, os dividendos do mês e os avisos das regras), os sinais de compra, as partes da carteira contra o
+ * S&P 500 e quem mais mexeu hoje.
  */
 @Composable
 fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados ?: return SemDados(estado, vm)
+    val a = remember(d) { AnalisePatrimonio.de(d) }
+    val des = remember(d) { Desempenho.de(d) }
     val atencao = itensAtencao(d)
     val recentes = estado.alertas.filter { recente(it.quando, 3) }.take(3)
 
     ListaAtualizavel(estado, vm) {
-        item { CartaoPrincipal(d) }
-        item { LinhaAtalhos(vm) }
+        item { CartaoPrincipal(d, a, vm) }
         if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (recentes.isNotEmpty()) item { CartaoAlertasRecentes(recentes, estado.alertasNaoVistos, vm) }
-        if (atencao.isNotEmpty()) item { CartaoAtencao(atencao, vm) }
+        item { CartaoFazerAgora(d, estado, atencao.filter { it.nivel != Nivel.COMPRA }, vm) }
+        val compras = atencao.filter { it.nivel == Nivel.COMPRA }
+        if (compras.isNotEmpty()) item { CartaoSinaisCompra(compras, vm) }
+        if (des != null) item { CartaoContraIndiceHoje(d, des, vm) }
         item { CartaoHoje(d, vm) }
-        item { CartaoAlocacao(d) }
         item {
             TextoPequeno(
                 "Dados da folha de ${Formatos.momento(d.meta.atualizadoEm)}. Puxa para baixo para atualizar.",
@@ -78,7 +81,7 @@ private fun recente(quando: String, dias: Long): Boolean {
     return !dia.isBefore(LocalDate.now().minusDays(dias))
 }
 
-/** Variação de hoje em euros e em %, a partir da variação diária de cada posição e ETF. */
+/** Variação de hoje em euros e em % da carteira, a partir da variação diária de cada posição e ETF. */
 private fun variacaoHojeEur(d: Dados): Pair<Double, Double>? {
     var mudanca = 0.0
     var total = 0.0
@@ -97,14 +100,17 @@ private fun variacaoHojeEur(d: Dados): Pair<Double, Double>? {
 
 // ───────────────────────────── Cartão principal ─────────────────────────────
 
+/**
+ * O número grande é o património (sem ele, a carteira), com o dia (as ações e os ETFs mexem; o resto não) e o
+ * mês; por baixo, as ações, os ETFs e o resto, que abrem o Desempenho ou o Património.
+ */
 @Composable
-private fun CartaoPrincipal(d: Dados) {
-    val acoes = d.totaisAcoes?.valorEur
-    val etfs = d.totaisEtfs?.valorEur
-    val total = d.indicador("VALOR TOTAL (EUR)")?.valor ?: ((acoes ?: 0.0) + (etfs ?: 0.0))
-    val ganho = d.indicador("GANHO/PERDA (EUR)")?.valor
-    val ganhoPct = d.indicador("GANHO/PERDA (%)")?.valor
+private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewModel) {
+    val acoes = d.totaisAcoes?.valorEur ?: d.posicoes.sumOf { it.valorEur ?: 0.0 }
+    val etfs = d.totaisEtfs?.valorEur ?: d.etfs.sumOf { it.valorEur ?: 0.0 }
+    val carteira = d.indicador("VALOR TOTAL (EUR)")?.valor ?: (acoes + etfs)
     val patrimonio = d.patrimonio?.totalEur ?: d.indicador("PATRIMÓNIO TOTAL (NET WORTH)")?.valor
+    val total = patrimonio ?: carteira
     val hoje = variacaoHojeEur(d)
     val branco = Color.White
 
@@ -117,7 +123,7 @@ private fun CartaoPrincipal(d: Dados) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Valor da carteira",
+                    if (patrimonio != null) "Património" else "Valor da carteira",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                     color = branco.copy(alpha = 0.75f),
@@ -130,86 +136,55 @@ private fun CartaoPrincipal(d: Dados) {
                 fontWeight = FontWeight.SemiBold,
                 color = branco,
             )
-            if (hoje != null) {
-                val positivo = hoje.first >= 0
-                Surface(
-                    color = (if (positivo) Paleta.verde else Paleta.vermelho).copy(alpha = 0.45f),
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(
-                        "${if (positivo) "▲" else "▼"} ${Formatos.eurSinal(hoje.first)} (${Formatos.pctSinal(hoje.second, 2)}) hoje",
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelLarge.numeros(),
-                        color = branco,
-                    )
+            // Os selos passam para baixo um do outro se não couberem lado a lado.
+            LinhaLegendas(espaco = 8.dp) {
+                if (hoje != null) {
+                    val pct = if (patrimonio != null && total - hoje.first > 0) hoje.first / (total - hoje.first) else hoje.second
+                    SeloHero("${if (hoje.first >= 0) "▲" else "▼"} ${Formatos.eurSinal(hoje.first)} (${Formatos.pctSinal(pct, 2)}) hoje", hoje.first >= 0)
                 }
-            }
-            if (ganho != null) {
-                Text(
-                    "Ganho total ${Formatos.eurSinal(ganho)} (${Formatos.pctSinal(ganhoPct)})",
-                    style = MaterialTheme.typography.bodyMedium.numeros(),
-                    color = if (ganho >= 0) Paleta.verdeClaro else Paleta.vermelhoClaro,
-                )
+                val mes = a?.vsMesAnteriorEur
+                if (patrimonio != null && mes != null) {
+                    SeloHero("${if (mes >= 0) "▲" else "▼"} ${Formatos.eurSinal(mes)} este mês", mes >= 0)
+                }
             }
             HorizontalDivider(color = branco.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 6.dp))
             Row(Modifier.fillMaxWidth()) {
-                ColunaHero("Património", Formatos.eur(patrimonio, 0), Modifier.weight(1f))
-                ColunaHero("Ações", Formatos.eur(acoes, 0), Modifier.weight(1f))
-                ColunaHero("ETFs", Formatos.eur(etfs, 0), Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-/** Um atalho do Início: ícone num círculo e o nome por baixo. */
-private data class Atalho(val icone: Int, val rotulo: String, val descricao: String, val destino: Ecra)
-
-private val ATALHOS = listOf(
-    Atalho(R.drawable.ic_reforco, "Reforço", "Reforço do mês", Ecra.Reforco),
-    Atalho(R.drawable.ic_adicionar, "Registar", "Registar compra ou venda", Ecra.Registar(ModoRegisto.TRANSACAO)),
-    Atalho(R.drawable.ic_dividendos, "Dividendo", "Registar dividendo", Ecra.Registar(ModoRegisto.DIVIDENDO)),
-    Atalho(R.drawable.ic_vendas, "Vendas", "Vendas e mais-valias", Ecra.Vendas),
-    Atalho(R.drawable.ic_indice, "S&P 500", "Cada ação contra o S&P 500", Ecra.Indice),
-)
-
-/**
- * O que se faz todos os meses, a um toque: o reforço, registar uma compra ou um dividendo, as vendas e a
- * comparação com o S&P 500. Os mesmos atalhos aparecem ao carregar sem largar no ícone da app.
- */
-@Composable
-private fun LinhaAtalhos(vm: CarteiraViewModel) {
-    val estilo = estiloQueCabe(ATALHOS.map { it.rotulo })
-    Row(Modifier.fillMaxWidth()) {
-        ATALHOS.forEach { a ->
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClickLabel = a.descricao) { vm.irPara(a.destino) }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(44.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painterResource(a.icone),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(22.dp),
-                        )
+                ColunaHero("Ações", Formatos.eur(acoes, 0), Modifier.weight(1f), "Ver o desempenho das ações") {
+                    vm.abrirDesempenho(Parte.ACOES)
+                }
+                ColunaHero("ETFs", Formatos.eur(etfs, 0), Modifier.weight(1f), "Ver o desempenho dos ETFs") {
+                    vm.abrirDesempenho(Parte.ETFS)
+                }
+                if (patrimonio != null) {
+                    ColunaHero("Resto", Formatos.eur(patrimonio - acoes - etfs, 0), Modifier.weight(1f), "Ver o património") {
+                        vm.irPara(Ecra.Patrimonio)
+                    }
+                } else {
+                    ColunaHero("Carteira", Formatos.eur(carteira, 0), Modifier.weight(1f), "Ver o desempenho da carteira") {
+                        vm.abrirDesempenho(Parte.CARTEIRA)
                     }
                 }
-                Text(a.rotulo, style = estilo, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 @Composable
-private fun ColunaHero(rotulo: String, valor: String, modifier: Modifier) {
-    Column(modifier) {
-        Text(rotulo, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.65f))
+private fun SeloHero(texto: String, positivo: Boolean) {
+    Surface(color = (if (positivo) Paleta.verde else Paleta.vermelho).copy(alpha = 0.45f), shape = RoundedCornerShape(50)) {
+        Text(
+            texto,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge.numeros(),
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun ColunaHero(rotulo: String, valor: String, modifier: Modifier, descricao: String, aoTocar: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = descricao, onClick = aoTocar).padding(vertical = 2.dp)) {
+        Text("$rotulo ›", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.65f))
         Text(
             valor,
             style = MaterialTheme.typography.titleSmall.numeros(),
@@ -346,30 +321,112 @@ private fun itensAtencao(d: Dados): List<ItemAtencao> {
     return itens
 }
 
+/** Uma linha do "Fazer agora": o que é, o detalhe, um selo com o tipo e o que abre ao tocar. */
+private data class Afazer(val titulo: String, val detalhe: String?, val selo: String, val cor: Color, val acao: (() -> Unit)?)
+
+private fun corDoNivel(n: Nivel): Color = when (n) {
+    Nivel.COMPRA -> Paleta.verde
+    Nivel.REDUZIR, Nivel.REGRA -> Paleta.ambar
+    Nivel.SAIR, Nivel.SETOR -> Paleta.vermelho
+}
+
+private fun seloDoNivel(n: Nivel): String = when (n) {
+    Nivel.COMPRA -> "Comprar"
+    Nivel.REDUZIR -> "Reduzir"
+    Nivel.SAIR -> "Sair"
+    Nivel.SETOR -> "Setor"
+    Nivel.REGRA -> "Regra"
+}
+
+/**
+ * O que há a fazer agora: o reforço do mês, o património do mês que falta gravar, os dividendos que chegam este
+ * mês e o que as tuas regras pedem (reduzir, sair, setores e regras com aviso).
+ */
 @Composable
-private fun CartaoAtencao(itens: List<ItemAtencao>, vm: CarteiraViewModel) {
-    var tudo by rememberSaveable { mutableStateOf(false) }
-    val visiveis = if (tudo) itens else itens.take(6)
-    Cartao("Precisa de atenção") {
+private fun CartaoFazerAgora(d: Dados, estado: Estado, avisos: List<ItemAtencao>, vm: CarteiraViewModel) {
+    val mesHoje = LocalDate.now().toString().take(7)
+    val nomeMes = mesLongo(mesHoje).substringBefore(" de ")
+    val r = estado.reforco.takeIf { it.mes == mesHoje } ?: MesReforco(mesHoje)
+    val prefs = estado.prefs
+    val habitual = reforcoHabitual(d, prefs)
+    val montante = r.montanteEur ?: habitual?.first ?: 0.0
+    val falta = (montante - r.registadoEur).coerceAtLeast(0.0)
+    val etf = prefs.etfReforco.ifBlank { null }
+    val plano = remember(d, falta, prefs.reforcoFracoes, etf, r.registados) {
+        Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados))
+    }
+    val itens = mutableListOf<Afazer>()
+    itens += when {
+        montante <= 0 -> Afazer("Reforço do mês", "Escolhe quanto investes por mês", "Reforço", Paleta.verde) { vm.irPara(Ecra.Reforco) }
+        falta < 1 -> Afazer("✓ Reforço de $nomeMes registado", "${Formatos.eur(r.registadoEur, 0)} investidos", "Feito", Paleta.cinzento) {
+            vm.irPara(Ecra.Reforco)
+        }
+        else -> Afazer(
+            "Reforço de $nomeMes: ${Formatos.eur(falta, 0)} por investir",
+            if (plano.compras.isEmpty()) null else "→ " + plano.compras.joinToString(", ") { it.ticker } +
+                if (plano.soEtf) " (ações acima do alvo: só o ETF)" else "",
+            "Reforço",
+            Paleta.verde,
+        ) { vm.irPara(Ecra.Reforco) }
+    }
+    // O mês que acabou ainda sem património na folha (o registo da tab Evolução Patrimonial).
+    val hojeFolha = d.meta.hoje.take(7)
+    if (d.versaoPonte >= 3 && hojeFolha.length == 7) {
+        val anterior = AnalisePatrimonio.somarMeses(hojeFolha, -1)
+        val linha = d.evolucao.firstOrNull { it.mes == anterior }
+        if (linha != null && linha.netWorthFolhaEur == null) {
+            itens += Afazer(
+                "Gravar o património de ${mesLongo(anterior).substringBefore(" de ")}",
+                "Ainda não tem valor na folha",
+                "Património",
+                Paleta.ambar,
+            ) { vm.irPara(Ecra.AtualizarPatrimonio(anterior)) }
+        }
+    }
+    // Quem paga dividendos este mês, pelo calendário da folha: para os registares quando chegarem.
+    val k = d.meta.hoje.takeIf { it.length >= 7 }?.substring(5, 7)?.toIntOrNull()?.minus(1)
+    val mesCal = if (k != null && d.dividendos.calendario.size == 12) d.dividendos.calendario[k] else null
+    val pagam = mesCal?.quemPaga?.trim()?.takeIf { it.isNotEmpty() && it != "—" }
+    if (mesCal != null && pagam != null) {
+        itens += Afazer(
+            "Dividendos de $nomeMes",
+            pagam + (mesCal.previstoLiquidoEur?.let { " · ≈ ${Formatos.eur(it, 0)} líquidos" } ?: ""),
+            "Dividendo",
+            Paleta.dourado,
+        ) { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) }
+    }
+    itens += avisos.map { item ->
+        val acao: (() -> Unit)? = when {
+            item.chave != null -> { { vm.abrir(item.chave) } }
+            item.nivel == Nivel.REGRA -> { { vm.irPara(Ecra.Regras) } }
+            else -> null
+        }
+        Afazer(item.titulo, item.detalhe, seloDoNivel(item.nivel), corDoNivel(item.nivel), acao)
+    }
+    ListaDeAfazeres("Fazer agora", itens, mostrar = 5)
+}
+
+/** Os sinais de compra da folha (as tuas regras): os 3 primeiros e o resto num toque. */
+@Composable
+private fun CartaoSinaisCompra(compras: List<ItemAtencao>, vm: CarteiraViewModel) {
+    val itens = compras.map { item ->
+        Afazer(item.titulo, item.detalhe, seloDoNivel(item.nivel), corDoNivel(item.nivel), item.chave?.let { c -> { vm.abrir(c) } })
+    }
+    ListaDeAfazeres("Sinais de compra (${compras.size})", itens, mostrar = 3)
+}
+
+@Composable
+private fun ListaDeAfazeres(titulo: String, itens: List<Afazer>, mostrar: Int) {
+    var tudo by rememberSaveable(titulo) { mutableStateOf(false) }
+    val visiveis = if (tudo) itens else itens.take(mostrar)
+    Cartao(titulo) {
         visiveis.forEachIndexed { k, item ->
             if (k > 0) HorizontalDivider(color = corBordaCartao())
-            val cor = when (item.nivel) {
-                Nivel.COMPRA -> Paleta.verde
-                Nivel.REDUZIR, Nivel.REGRA -> Paleta.ambar
-                Nivel.SAIR, Nivel.SETOR -> Paleta.vermelho
-            }
-            val rotulo = when (item.nivel) {
-                Nivel.COMPRA -> "Comprar"
-                Nivel.REDUZIR -> "Reduzir"
-                Nivel.SAIR -> "Sair"
-                Nivel.SETOR -> "Setor"
-                Nivel.REGRA -> "Regra"
-            }
-            val chave = item.chave
+            val acao = item.acao
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .then(if (chave != null) Modifier.clickable { vm.abrir(chave) } else Modifier)
+                    .then(if (acao != null) Modifier.clickable(onClick = acao) else Modifier)
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -378,11 +435,54 @@ private fun CartaoAtencao(itens: List<ItemAtencao>, vm: CarteiraViewModel) {
                     item.detalhe?.let { TextoPequeno(it) }
                 }
                 Spacer(Modifier.width(8.dp))
-                SeloEstado(rotulo, cor)
+                SeloEstado(item.selo, item.cor)
             }
         }
-        if (itens.size > 6) {
+        if (itens.size > mostrar) {
             TextButton(onClick = { tudo = !tudo }) { Text(if (tudo) "Mostrar menos" else "Ver todos (${itens.size})") }
+        }
+    }
+}
+
+// ───────────────────────────── Contra o S&P 500 ─────────────────────────────
+
+/** As ações, os ETFs e a carteira contra o mesmo dinheiro no S&P 500, desde o início; tocar abre o Desempenho. */
+@Composable
+private fun CartaoContraIndiceHoje(d: Dados, des: Desempenho, vm: CarteiraViewModel) {
+    val partes = des.partes.mapNotNull { des.de(it) }.filter { it.vsIndiceEur != null }
+    if (partes.isEmpty()) return
+    Cartao("Contra o S&P 500, desde o início", acao = "Ver", aoAcao = { vm.irPara(Ecra.Desempenho) }) {
+        partes.forEachIndexed { k, p ->
+            if (k > 0) HorizontalDivider(color = corBordaCartao())
+            val vs = p.vsIndiceEur ?: 0.0
+            Row(
+                Modifier.fillMaxWidth().clickable { vm.abrirDesempenho(p.parte) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(p.parte.rotulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    TextoPequeno(
+                        "lucro ${Formatos.eurSinal(p.lucroEur)}" +
+                            (p.tir?.let { t -> " · ${Formatos.pct(t)}/ano" + (p.tirIndice?.let { " (S&P ${Formatos.pct(it)})" } ?: "") } ?: ""),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "${if (vs >= 0) "▲" else "▼"} ${Formatos.eurSinal(vs)}",
+                    style = MaterialTheme.typography.bodyMedium.numeros(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = corDoSinal(vs),
+                )
+            }
+        }
+        // Este ano, a carteira toda (a tab Evolução Patrimonial ainda não separa as ações dos ETFs).
+        val ytd = remember(d) { Ytd.calcular(d.evolucao) }?.pontos?.lastOrNull()
+        val cart = ytd?.carteira
+        if (cart != null) {
+            TextoPequeno(
+                "Este ano, a carteira: ${Formatos.pctSinal(cart)}" + (ytd?.sp500?.let { " · S&P 500 ${Formatos.pctSinal(it)}" } ?: "") +
+                    " (em dólares, como a folha)",
+            )
         }
     }
 }
@@ -435,72 +535,6 @@ private fun ColunaMovimentos(titulo: String, lista: List<Movimento>, modifier: M
                     color = corDoSinal(m.variacao),
                     fontWeight = FontWeight.SemiBold,
                 )
-            }
-        }
-    }
-}
-
-// ───────────────────────────── Alocação ─────────────────────────────
-
-@Composable
-private fun CartaoAlocacao(d: Dados) {
-    val temSetores = d.setores.any { it.valorEur > 0 }
-    var vista by rememberSaveable { mutableStateOf("Camadas") }
-    if (d.camadas.isEmpty() && !temSetores) return
-    Cartao("Alocação") {
-        if (temSetores && d.camadas.isNotEmpty()) {
-            Filtros(listOf("Camadas", "Setores"), vista, compacto = true) { vista = it }
-        }
-        if (vista == "Camadas" && d.camadas.isNotEmpty()) {
-            val camadas = d.camadas.filter { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }
-            BarraEmpilhada(camadas.mapIndexed { k, c -> (c.pesoHoje ?: 0.0) to Paleta.categoria(k) })
-            val escala = camadas.maxOf { max(it.pesoHoje ?: 0.0, it.pesoIdeal ?: 0.0) }.coerceAtLeast(0.01) * 1.05
-            camadas.forEachIndexed { k, c ->
-                val hoje = c.pesoHoje ?: 0.0
-                // Saídas e residuais têm ideal 0 (é para irem saindo): aí não há alvo a mostrar.
-                val ideal = c.pesoIdeal?.takeIf { it > 0 }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Paleta.categoria(k)))
-                        Spacer(Modifier.width(6.dp))
-                        val n = c.numero?.toInt()?.toString() ?: "—"
-                        val nIdeal = c.numeroIdeal?.toInt()?.takeIf { it > 0 }?.let { "/$it" } ?: ""
-                        Text("${c.camada} · $n$nIdeal", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            Formatos.pct(hoje) + if (ideal != null) " · ideal ${Formatos.pct(ideal)}" else "",
-                            style = MaterialTheme.typography.bodySmall.numeros(),
-                        )
-                    }
-                    BarraComMarca(hoje, ideal, escala, Paleta.categoria(k))
-                    val dif = c.diferencaEur
-                    if (dif != null && abs(dif) >= 50 && ideal != null) {
-                        TextoPequeno(if (dif > 0) "${Formatos.eur(dif, 0)} acima do ideal" else "faltam ${Formatos.eur(-dif, 0)} para o ideal")
-                    }
-                }
-            }
-        } else {
-            val setores = d.setores.filter { it.valorEur > 0 }.sortedByDescending { it.pesoAcoes ?: 0.0 }
-            val escala = setores.maxOf { max(it.pesoAcoes ?: 0.0, it.limite ?: 0.0) }.coerceAtLeast(0.01) * 1.05
-            TextoPequeno("Peso de cada setor nas ações; o traço é o limite da tab Distribuição.")
-            setores.forEach { s ->
-                val cor = if (s.acima) Paleta.vermelho else MaterialTheme.colorScheme.primary
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            nomeSetor(s.setor),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            Formatos.pct(s.pesoAcoes) + (s.limite?.let { " · limite ${Formatos.pct(it, 0)}" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall.numeros(),
-                            color = if (s.acima) legivel(Paleta.vermelho) else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    BarraComMarca(s.pesoAcoes ?: 0.0, s.limite, escala, cor)
-                }
             }
         }
     }

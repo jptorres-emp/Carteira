@@ -156,25 +156,3 @@ private fun CartaoContraIndice(r: Rentabilidade, aoTocar: (() -> Unit)?) {
         }
     }
 }
-
-/** Atalho na Evolução: quantas ações estão à frente do S&P 500. */
-@Composable
-internal fun EntradaContraIndice(h: Historico, aoTocar: () -> Unit) {
-    CartaoClicavel(aoTocar) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Cada ação contra o S&P 500", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                val acoes = h.contraIndice.filter { !it.etf }
-                TextoPequeno(
-                    when {
-                        !h.temIndice -> "Precisa da ponte da folha na versão 5"
-                        acoes.isEmpty() -> "Ainda sem ações para comparar"
-                        else -> "${acoes.count { (it.diferencaIndiceEur ?: 0.0) >= 0 }} de ${acoes.size} à frente do VUAA, com o mesmo dinheiro"
-                    },
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Ver", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-}

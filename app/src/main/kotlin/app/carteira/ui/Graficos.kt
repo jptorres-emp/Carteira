@@ -440,6 +440,30 @@ fun BarraComMarca(
     }
 }
 
+/**
+ * Barra que cresce do meio: para a direita (verde) se o valor é positivo, para a esquerda (vermelho) se é negativo,
+ * à escala do maior valor da lista. Para diferenças como "contra o S&P 500".
+ */
+@Composable
+fun BarraDivergente(valor: Double, escala: Double, modifier: Modifier = Modifier, altura: Dp = 10.dp) {
+    val trilho = MaterialTheme.colorScheme.surfaceVariant
+    val eixo = MaterialTheme.colorScheme.outline
+    val cor = if (valor >= 0) Paleta.verde else Paleta.vermelho
+    Canvas(modifier.fillMaxWidth().height(altura)) {
+        val raio = CornerRadius(size.height / 2)
+        drawRoundRect(trilho, cornerRadius = raio)
+        val meio = size.width / 2
+        if (escala > 0) {
+            val w = ((kotlin.math.abs(valor) / escala).coerceIn(0.0, 1.0) * meio).toFloat()
+            if (w > 0f) {
+                val x = if (valor >= 0) meio else meio - w
+                drawRoundRect(cor, topLeft = Offset(x, 0f), size = Size(maxOf(w, size.height), size.height), cornerRadius = raio)
+            }
+        }
+        drawLine(eixo, Offset(meio, -2.dp.toPx()), Offset(meio, size.height + 2.dp.toPx()), strokeWidth = 1.5.dp.toPx())
+    }
+}
+
 /** Barra dividida em partes (alocação). */
 @Composable
 fun BarraEmpilhada(partes: List<Pair<Double, Color>>, modifier: Modifier = Modifier, altura: Dp = 14.dp) {

@@ -53,7 +53,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * Peças da vista Património do separador Evolução (EvolucaoEcra): o topo, o gráfico com o plano,
+ * Peças do separador Património (SeparadorPatrimonio): o topo, o gráfico com o plano,
  * "Face ao plano", os marcos, o ano a ano e a composição de hoje.
  */
 

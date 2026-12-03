@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # dev/**: ramos de trabalho; correm os testes e publicam as capturas, mas o APK só sai do main.
+    branches: [main, "dev/**"]
   workflow_dispatch:
 
 # Escrita só para publicar o APK no ramo "apk" (nunca no main).
@@ -58,23 +59,25 @@ jobs:
             echo "::warning title=Kotlin::${msg}"
           done
 
-      # As capturas dos testes de ecrã ficam num ramo à parte, para se verem sem descarregar artefactos.
+      # As capturas dos testes de ecrã ficam num ramo à parte, para se verem sem descarregar artefactos
+      # (as dos ramos de trabalho no "screenshots-dev").
       - name: Publicar as capturas de ecrã
         if: always()
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RAMO: ${{ github.ref == 'refs/heads/main' && 'screenshots' || 'screenshots-dev' }}
         run: |
           [ -d app/build/screenshots ] || exit 0
           cd app/build/screenshots
-          git init -q -b screenshots
+          git init -q -b "$RAMO"
           git add .
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "Capturas de ${GITHUB_SHA::7}"
-          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$RAMO"
 
-      # O APK também vai para o ramo "apk", para se poder obter sem a página do GitHub.
+      # O APK também vai para o ramo "apk", para se poder obter sem a página do GitHub (só o do main).
       - name: Publicar o APK
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -89,7 +92,7 @@ jobs:
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
 
       - name: Guardar o APK
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
         with:
           name: carteira-apk

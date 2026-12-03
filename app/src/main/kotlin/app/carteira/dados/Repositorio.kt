@@ -37,7 +37,7 @@ class Repositorio(contexto: Context) {
 
     // ── Preferências ──
 
-    /** O ecrã que abre ao entrar na app: "Resumo", "Evolucao" ou "Posicoes". */
+    /** O separador que abre ao entrar na app: "Resumo" (Hoje), "Posicoes" (Carteira), "Desempenho" ou "Patrimonio" ("Evolucao", de antes, abre o Património). */
     var ecraInicial: String
         get() = preferencias.getString("ecra_inicial", "Resumo") ?: "Resumo"
         set(v) = preferencias.edit().putString("ecra_inicial", v).apply()

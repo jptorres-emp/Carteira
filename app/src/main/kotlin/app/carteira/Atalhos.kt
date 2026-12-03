@@ -18,7 +18,7 @@ object Atalhos {
         Atalho("reforco", "Reforço", "Reforço do mês", R.drawable.ic_atalho_reforco, "ECRA:Reforco"),
         Atalho("compra", "Compra", "Registar compra ou venda", R.drawable.ic_atalho_compra, "ECRA:Registar"),
         Atalho("dividendo", "Dividendo", "Registar dividendo", R.drawable.ic_atalho_dividendo, "ECRA:Dividendo"),
-        Atalho("posicoes", "Posições", "Posições", R.drawable.ic_atalho_posicoes, "ECRA:Posicoes"),
+        Atalho("posicoes", "Carteira", "Carteira (posições)", R.drawable.ic_atalho_posicoes, "ECRA:Posicoes"),
     )
 
     /** Publica (ou atualiza) os atalhos. Se o telemóvel não os suportar, não faz nada. */

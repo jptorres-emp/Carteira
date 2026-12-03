@@ -13,6 +13,7 @@ import app.carteira.dados.FonteDados
 import app.carteira.dados.Leitor
 import app.carteira.dados.Mercado
 import app.carteira.dados.MesReforco
+import app.carteira.dados.Parte
 import app.carteira.dados.Reforco
 import app.carteira.dados.RegistoReforco
 import app.carteira.dados.Ponte
@@ -25,13 +26,30 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** Ecrãs da app. Os de detalhe e de registo empilham-se por cima dos separadores. */
+/**
+ * Ecrãs da app. Os cinco separadores (Hoje, Carteira, Desempenho, Património e Mais) respondem cada um a uma
+ * pergunta; os de detalhe e de registo empilham-se por cima deles.
+ */
 sealed interface Ecra {
+    /** Hoje: o património, o que fazer agora e o dia (o nome antigo fica para as preferências guardadas). */
     data object Resumo : Ecra
-    data object Evolucao : Ecra
+
+    /** Carteira: as posições (lista, pesos e camadas). */
     data object Posicoes : Ecra
+
+    /** Desempenho: só ações, só ETFs e a carteira contra o S&P 500 e o mundo. */
+    data object Desempenho : Ecra
+
+    /** Património: o total, o plano, os marcos, a composição e os rendimentos. */
+    data object Patrimonio : Ecra
+
+    /** Mais: dividendos, watchlist, regras, alertas e definições. */
+    data object Mais : Ecra
     data object Dividendos : Ecra
     data object Watchlist : Ecra
+
+    /** Todas as verificações da tab Regras da Carteira. */
+    data object Regras : Ecra
     data class Posicao(val ticker: String) : Ecra
     data class Etf(val ticker: String) : Ecra
 
@@ -65,30 +83,35 @@ sealed interface Ecra {
 
 enum class ModoRegisto { TRANSACAO, DIVIDENDO }
 
-/** As duas vistas do separador Evolução. */
-enum class VistaEvolucao(val rotulo: String) { PATRIMONIO("Património"), CARTEIRA("Carteira") }
+/** Os separadores da barra de baixo, pela ordem: abrir um deles começa a pilha de novo. */
+val SEPARADORES: List<Ecra> = listOf(Ecra.Resumo, Ecra.Posicoes, Ecra.Desempenho, Ecra.Patrimonio, Ecra.Mais)
 
 /** Escolhas que facilitam o uso (guardadas no telemóvel). */
 data class Preferencias(
-    /** O ecrã que abre ao entrar: Início, Evolução ou Posições. */
+    /** O separador que abre ao entrar: Hoje, Carteira, Desempenho ou Património. */
     val ecraInicial: Ecra = Ecra.Resumo,
     /** Valor habitual do reforço, em euros (0 = o do plano da folha). */
     val reforcoValor: Double = 0.0,
     val reforcoFracoes: Boolean = false,
     /** O ETF do dinheiro novo ("" = automático). */
     val etfReforco: String = "",
-    /** A ordem das Posições (fica para a próxima vez). */
+    /** A ordem das posições da Carteira (fica para a próxima vez). */
     val ordemPosicoes: String = "Valor",
-    /** As Posições em cartões ("Lista") ou só o peso de cada uma ("Pesos"). */
+    /** A Carteira em cartões ("Lista"), só o peso de cada posição ("Pesos") ou as camadas e os setores ("Camadas"). */
     val vistaPosicoes: String = "Lista",
     /** Na vista Pesos, o total sobre que se calcula o peso: "Ações", "Ações + ETFs" ou "Tudo" (ver BasePesos). */
     val basePesos: String = BasePesos.CARTEIRA.rotulo,
-    /** Descontar os 28% de IRS (taxa liberatória) dos dividendos e juros nos rendimentos do separador Evolução. */
+    /** Descontar os 28% de IRS (taxa liberatória) dos dividendos e juros nos rendimentos do separador Património. */
     val irsRendimentos: Boolean = true,
 )
 
 /** Ecrãs que podem abrir ao entrar na app. */
-val ECRAS_INICIAIS = listOf("Início" to Ecra.Resumo, "Evolução" to Ecra.Evolucao, "Posições" to Ecra.Posicoes)
+val ECRAS_INICIAIS = listOf(
+    "Hoje" to Ecra.Resumo,
+    "Carteira" to Ecra.Posicoes,
+    "Desempenho" to Ecra.Desempenho,
+    "Património" to Ecra.Patrimonio,
+)
 
 /** O que o utilizador escolheu para os alertas (guardado no telemóvel). */
 data class DefinicoesAlertas(
@@ -122,7 +145,8 @@ data class Estado(
     val destaqueWatchlist: String? = null,
     /** Modo privado: os valores em dinheiro aparecem escondidos. */
     val privado: Boolean = false,
-    val vistaEvolucao: VistaEvolucao = VistaEvolucao.PATRIMONIO,
+    /** A parte escolhida no Desempenho (os atalhos do Hoje e da Carteira abrem-no já na parte tocada). */
+    val parteDesempenho: Parte = Parte.ACOES,
     val prefs: Preferencias = Preferencias(),
     /** O reforço deste mês: o valor escolhido e as compras que já registaste a partir dele. */
     val reforco: MesReforco = MesReforco(),
@@ -167,17 +191,29 @@ class CarteiraViewModel(
     // ── Navegação ──
 
     fun irPara(ecra: Ecra) = _estado.update { e ->
-        when (ecra) {
-            Ecra.Resumo, Ecra.Evolucao, Ecra.Posicoes, Ecra.Dividendos, Ecra.Watchlist -> e.copy(pilha = listOf(ecra))
-            else -> e.copy(pilha = e.pilha + ecra)
-        }
+        if (ecra in SEPARADORES) e.copy(pilha = listOf(ecra)) else e.copy(pilha = e.pilha + ecra)
     }
 
-    /** Devolve false se já está no ecrã de base (aí o botão Voltar sai da app). */
+    /** Abre o Desempenho já numa parte (Ações, ETFs ou Carteira). */
+    fun abrirDesempenho(parte: Parte) {
+        _estado.update { it.copy(parteDesempenho = parte) }
+        irPara(Ecra.Desempenho)
+    }
+
+    fun escolherParteDesempenho(parte: Parte) = _estado.update { it.copy(parteDesempenho = parte) }
+
+    /**
+     * Volta ao ecrã de trás; num separador que não é o de abrir, volta a esse (como as apps do Android). Devolve
+     * false no separador de abrir (aí o botão Voltar sai da app).
+     */
     fun voltar(): Boolean {
-        val pilha = _estado.value.pilha
-        if (pilha.size <= 1) return false
-        _estado.update { it.copy(pilha = pilha.dropLast(1)) }
+        val e = _estado.value
+        if (e.pilha.size <= 1) {
+            if (e.ecra == e.prefs.ecraInicial) return false
+            irPara(e.prefs.ecraInicial)
+            return true
+        }
+        _estado.update { it.copy(pilha = e.pilha.dropLast(1)) }
         return true
     }
 
@@ -191,34 +227,31 @@ class CarteiraViewModel(
         when {
             chave.startsWith("P:") && d?.posicoes?.any { it.ticker == ticker } == true -> irPara(Ecra.Posicao(ticker))
             chave.startsWith("E:") && d?.etfs?.any { it.ticker == ticker } == true -> irPara(Ecra.Etf(ticker))
-            chave.startsWith("W:") -> {
-                irPara(Ecra.Watchlist)
-                _estado.update { it.copy(destaqueWatchlist = ticker) }
+            // A watchlist está no Mais: o Voltar leva lá.
+            chave.startsWith("W:") -> _estado.update {
+                it.copy(pilha = listOf(Ecra.Mais, Ecra.Watchlist), destaqueWatchlist = ticker)
             }
             else -> irPara(Ecra.Alertas)
         }
     }
 
     /**
-     * Atalhos do ícone da app ("ECRA:Reforco", "ECRA:Registar", "ECRA:Dividendo", "ECRA:Posicoes", "ECRA:Indice"):
-     * abrem por cima do Início, para o Voltar levar lá.
+     * Atalhos do ícone da app ("ECRA:Reforco", "ECRA:Registar", "ECRA:Dividendo", "ECRA:Posicoes", "ECRA:Indice",
+     * "ECRA:Vendas"): abrem por cima do separador a que pertencem (Hoje ou Desempenho), para o Voltar levar lá.
      */
     private fun abrirAtalho(nome: String): Boolean {
         // Sem a ponte ligada fica-se nas Definições.
         if (!_estado.value.configurado) return true
-        val destino = when (nome) {
-            "Reforco" -> Ecra.Reforco
-            "Registar" -> Ecra.Registar(ModoRegisto.TRANSACAO)
-            "Dividendo" -> Ecra.Registar(ModoRegisto.DIVIDENDO)
-            "Indice" -> Ecra.Indice
-            "Vendas" -> Ecra.Vendas
-            "Posicoes" -> {
-                irPara(Ecra.Posicoes)
-                return true
-            }
+        val pilha = when (nome) {
+            "Reforco" -> listOf(Ecra.Resumo, Ecra.Reforco)
+            "Registar" -> listOf(Ecra.Resumo, Ecra.Registar(ModoRegisto.TRANSACAO))
+            "Dividendo" -> listOf(Ecra.Resumo, Ecra.Registar(ModoRegisto.DIVIDENDO))
+            "Indice" -> listOf(Ecra.Desempenho, Ecra.Indice)
+            "Vendas" -> listOf(Ecra.Desempenho, Ecra.Vendas)
+            "Posicoes" -> listOf(Ecra.Posicoes)
             else -> return false
         }
-        _estado.update { it.copy(pilha = listOf(Ecra.Resumo, destino)) }
+        _estado.update { it.copy(pilha = pilha) }
         return true
     }
 
@@ -227,7 +260,9 @@ class CarteiraViewModel(
     // ── Preferências ──
 
     private fun lerPreferencias() = Preferencias(
-        ecraInicial = ECRAS_INICIAIS.firstOrNull { (_, e) -> nomeDoEcra(e) == repositorio.ecraInicial }?.second ?: Ecra.Resumo,
+        ecraInicial = ECRAS_INICIAIS.firstOrNull { (_, e) -> nomeDoEcra(e) == repositorio.ecraInicial }?.second
+            // O antigo separador Evolução abria no património.
+            ?: if (repositorio.ecraInicial == "Evolucao") Ecra.Patrimonio else Ecra.Resumo,
         reforcoValor = repositorio.reforcoValor,
         reforcoFracoes = repositorio.reforcoFracoes,
         etfReforco = repositorio.etfReforco,
@@ -238,8 +273,9 @@ class CarteiraViewModel(
     )
 
     private fun nomeDoEcra(e: Ecra) = when (e) {
-        Ecra.Evolucao -> "Evolucao"
         Ecra.Posicoes -> "Posicoes"
+        Ecra.Desempenho -> "Desempenho"
+        Ecra.Patrimonio -> "Patrimonio"
         else -> "Resumo"
     }
 
@@ -297,8 +333,6 @@ class CarteiraViewModel(
 
     /** Esquece as compras registadas deste mês (não mexe na folha). */
     fun recomecarReforco() = guardarReforco(MesReforco(mesAtual(), reforcoDoMes().montanteEur))
-
-    fun escolherVistaEvolucao(vista: VistaEvolucao) = _estado.update { it.copy(vistaEvolucao = vista) }
 
     /** Liga ou desliga o modo privado (fica guardado no telemóvel). */
     fun alternarPrivacidade() {

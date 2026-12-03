@@ -54,7 +54,7 @@ fun DefinicoesEcra(estado: Estado, vm: CarteiraViewModel) {
         Cartao("Atualizar a ponte") {
             Text(
                 "Quando receberes uma versão nova do código da ponte (a versão 6 traz a rentabilidade de cada mês da " +
-                    "carteira e do S&P 500, para o YTD do gráfico da Evolução):",
+                    "carteira e do S&P 500, para o YTD do gráfico do Desempenho):",
                 style = MaterialTheme.typography.bodyMedium,
             )
             TextoPequeno("1. Na folha: Extensões > Apps Script. Apaga o código antigo, cola o novo e guarda.")
@@ -161,7 +161,7 @@ private fun CartaoPreferencias(estado: Estado, vm: CarteiraViewModel) {
     val erroValor = valor.isNotBlank() && (lido == null || lido < 0)
     Cartao("Preferências") {
         Text("Ao abrir a app", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-        val inicial = ECRAS_INICIAIS.firstOrNull { it.second == prefs.ecraInicial }?.first ?: "Início"
+        val inicial = ECRAS_INICIAIS.firstOrNull { it.second == prefs.ecraInicial }?.first ?: "Hoje"
         Filtros(ECRAS_INICIAIS.map { it.first }, inicial, quebrar = true) { nome ->
             ECRAS_INICIAIS.firstOrNull { it.first == nome }?.let { vm.definirPreferencias(prefs.copy(ecraInicial = it.second)) }
         }

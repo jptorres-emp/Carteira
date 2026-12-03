@@ -3,6 +3,11 @@
 package app.carteira.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,12 +40,15 @@ import androidx.compose.ui.unit.dp
 import app.carteira.dados.BaseDosPesos
 import app.carteira.dados.BasePesos
 import app.carteira.dados.Dados
+import app.carteira.dados.Desempenho
+import app.carteira.dados.DesempenhoParte
+import app.carteira.dados.Parte
 import app.carteira.dados.Gatilhos
-import app.carteira.dados.Historico
 import app.carteira.dados.ParteDoPatrimonio
 import app.carteira.dados.Pesos
 import app.carteira.dados.Sinais
 import kotlin.math.max
+import kotlin.math.abs
 
 /** Linha da lista: uma ação ou um ETF, já com os números em euros. */
 private data class Linha(
@@ -62,10 +70,11 @@ private data class Linha(
 /** As ordens da lista; a escolhida fica guardada para a próxima vez. */
 internal val ORDENS_POSICOES = listOf("Valor", "Ganho", "Hoje", "Peso vs alvo", "Sinal", "A–Z")
 
-/** Cartões com tudo, ou só o peso de cada posição numa barra (também fica guardada). */
+/** Cartões com tudo, só o peso de cada posição numa barra, ou as camadas e os setores (também fica guardada). */
 internal const val VISTA_LISTA = "Lista"
 internal const val VISTA_PESOS = "Pesos"
-internal val VISTAS_POSICOES = listOf(VISTA_LISTA, VISTA_PESOS)
+internal const val VISTA_CAMADAS = "Camadas"
+internal val VISTAS_POSICOES = listOf(VISTA_LISTA, VISTA_PESOS, VISTA_CAMADAS)
 
 /** Uma parte da base no topo da vista Pesos (uma camada, os ETFs ou o resto do património). */
 private data class Bloco(val nome: String, val peso: Double, val cor: Color)
@@ -99,7 +108,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     } else {
         null
     }
-    val historico = d.historico
+    val desempenho = remember(d) { Desempenho.de(d) }
     val linhas = d.posicoes.map {
         // O valor da lista está em euros, por isso o ganho também.
         Linha(
@@ -114,7 +123,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     }
     val alvos = d.posicoes.associate { it.ticker to it.pesoAlvo }
     val maximos = d.posicoes.associate { it.ticker to it.pesoMaximo }
-    // As cores das camadas são as da Alocação do Início (pela mesma ordem); os ETFs ficam a cinzento.
+    // As cores das camadas são as da vista Camadas (pela mesma ordem); os ETFs ficam a cinzento.
     val ordemCamadas = d.camadas.filter { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }.map { it.camada }
     val indiceCamada = { camada: String ->
         ordemCamadas.indexOfFirst { it == camada || (camada.startsWith("Sair") && it.startsWith("Sair")) }
@@ -155,7 +164,18 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     }
 
     ListaAtualizavel(estado, vm) {
-        item { EntradaVendas(d, historico) { vm.irPara(Ecra.Vendas) } }
+        if (desempenho != null) item { ResumoPartes(desempenho, acoesEur, etfsEur, vm) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextoPequeno("Ver")
+                Spacer(Modifier.width(8.dp))
+                Filtros(VISTAS_POSICOES, vista, compacto = true) { vm.escolherVistaPosicoes(it) }
+            }
+        }
+        if (vista == VISTA_CAMADAS) {
+            item { CartaoAlocacao(d) }
+            return@ListaAtualizavel
+        }
         item {
             OutlinedTextField(
                 value = procura,
@@ -172,11 +192,6 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
             val soma = naBase.sumOf { it.valorEur ?: 0.0 }
             val totalDaBase = base?.totalEur ?: totalCarteira
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextoPequeno("Ver")
-                    Spacer(Modifier.width(8.dp))
-                    Filtros(VISTAS_POSICOES, vista, compacto = true) { vm.escolherVistaPosicoes(it) }
-                }
                 if (base != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextoPequeno("Base")
@@ -456,29 +471,41 @@ private fun LinhaPeso(l: Linha, alvo: Double?, maximo: Double?, escala: Double, 
     }
 }
 
-/** Atalho para as Vendas: quantas há e as mais-valias do ano (o "de borla" é uma opção desse ecrã). */
+/**
+ * O topo da Carteira: as ações e os ETFs, cada um com o valor, o lucro desde a primeira compra e a diferença para o
+ * mesmo dinheiro no S&P 500. Tocar abre o Desempenho nessa parte.
+ */
 @Composable
-private fun EntradaVendas(d: Dados, h: Historico, aoTocar: () -> Unit) {
-    CartaoClicavel(aoTocar) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Vendas e posições fechadas", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (!h.temDados) {
-                    TextoPequeno("Precisa da ponte da folha na versão 4")
-                } else {
-                    val ano = d.meta.hoje.take(4).toIntOrNull()
-                    val esteAno = h.anos.firstOrNull { it.ano == ano }
-                    TextoPequeno(
-                        if (esteAno != null) {
-                            "${h.vendas.size} vendas · mais-valias em ${esteAno.ano}: ${Formatos.eurSinal(esteAno.maisValiasEur)}"
-                        } else {
-                            "${h.vendas.size} vendas · ${h.fechadas.size} posições fechadas"
-                        },
-                    )
-                }
+private fun ResumoPartes(des: Desempenho, acoesEur: Double, etfsEur: Double, vm: CarteiraViewModel) {
+    Cartao {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ColunaParte("Ações", acoesEur, des.acoes, Modifier.weight(1f)) { vm.abrirDesempenho(Parte.ACOES) }
+            ColunaParte("ETFs", etfsEur, des.etfs, Modifier.weight(1f)) { vm.abrirDesempenho(Parte.ETFS) }
+        }
+    }
+}
+
+@Composable
+private fun ColunaParte(nome: String, valorEur: Double, p: DesempenhoParte?, modifier: Modifier, aoTocar: () -> Unit) {
+    Column(
+        modifier.clickable(onClickLabel = "Ver o desempenho: $nome", onClick = aoTocar),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        TextoPequeno("$nome ›")
+        Text(Formatos.eur(valorEur, 0), style = MaterialTheme.typography.titleMedium.numeros(), fontWeight = FontWeight.SemiBold)
+        if (p != null) {
+            Text(
+                "lucro ${Formatos.eurSinal(p.lucroEur)} (${Formatos.pctSinal(p.lucroPct)})",
+                style = MaterialTheme.typography.labelMedium.numeros(),
+                color = corDoSinal(p.lucroEur),
+            )
+            p.vsIndiceEur?.let { vs ->
+                Text(
+                    "${if (vs >= 0) "▲" else "▼"} ${Formatos.eurSinal(vs)} vs S&P 500",
+                    style = MaterialTheme.typography.labelMedium.numeros(),
+                    color = corDoSinal(vs),
+                )
             }
-            Spacer(Modifier.width(8.dp))
-            Text("Ver", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -505,6 +532,72 @@ private fun LinhaGatilhos(g: Gatilhos) {
                 fontWeight = if (g.acimaDeVender) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+// ───────────────────────────── Alocação ─────────────────────────────
+
+@Composable
+private fun CartaoAlocacao(d: Dados) {
+    val temSetores = d.setores.any { it.valorEur > 0 }
+    var vista by rememberSaveable { mutableStateOf("Camadas") }
+    if (d.camadas.isEmpty() && !temSetores) return
+    Cartao("Alocação") {
+        if (temSetores && d.camadas.isNotEmpty()) {
+            Filtros(listOf("Camadas", "Setores"), vista, compacto = true) { vista = it }
+        }
+        if (vista == "Camadas" && d.camadas.isNotEmpty()) {
+            val camadas = d.camadas.filter { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }
+            BarraEmpilhada(camadas.mapIndexed { k, c -> (c.pesoHoje ?: 0.0) to Paleta.categoria(k) })
+            val escala = camadas.maxOf { max(it.pesoHoje ?: 0.0, it.pesoIdeal ?: 0.0) }.coerceAtLeast(0.01) * 1.05
+            camadas.forEachIndexed { k, c ->
+                val hoje = c.pesoHoje ?: 0.0
+                // Saídas e residuais têm ideal 0 (é para irem saindo): aí não há alvo a mostrar.
+                val ideal = c.pesoIdeal?.takeIf { it > 0 }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(Paleta.categoria(k)))
+                        Spacer(Modifier.width(6.dp))
+                        val n = c.numero?.toInt()?.toString() ?: "—"
+                        val nIdeal = c.numeroIdeal?.toInt()?.takeIf { it > 0 }?.let { "/$it" } ?: ""
+                        Text("${c.camada} · $n$nIdeal", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            Formatos.pct(hoje) + if (ideal != null) " · ideal ${Formatos.pct(ideal)}" else "",
+                            style = MaterialTheme.typography.bodySmall.numeros(),
+                        )
+                    }
+                    BarraComMarca(hoje, ideal, escala, Paleta.categoria(k))
+                    val dif = c.diferencaEur
+                    if (dif != null && abs(dif) >= 50 && ideal != null) {
+                        TextoPequeno(if (dif > 0) "${Formatos.eur(dif, 0)} acima do ideal" else "faltam ${Formatos.eur(-dif, 0)} para o ideal")
+                    }
+                }
+            }
+        } else {
+            val setores = d.setores.filter { it.valorEur > 0 }.sortedByDescending { it.pesoAcoes ?: 0.0 }
+            val escala = setores.maxOf { max(it.pesoAcoes ?: 0.0, it.limite ?: 0.0) }.coerceAtLeast(0.01) * 1.05
+            TextoPequeno("Peso de cada setor nas ações; o traço é o limite da tab Distribuição.")
+            setores.forEach { s ->
+                val cor = if (s.acima) Paleta.vermelho else MaterialTheme.colorScheme.primary
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            nomeSetor(s.setor),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            Formatos.pct(s.pesoAcoes) + (s.limite?.let { " · limite ${Formatos.pct(it, 0)}" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall.numeros(),
+                            color = if (s.acima) legivel(Paleta.vermelho) else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    BarraComMarca(s.pesoAcoes ?: 0.0, s.limite, escala, cor)
+                }
+            }
         }
     }
 }

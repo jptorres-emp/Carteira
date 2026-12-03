@@ -425,8 +425,16 @@ class Historico(
     companion object {
         val VAZIO = Historico(emptyMap(), emptyList(), null)
 
-        fun de(d: Dados): Historico {
-            if (d.movimentos.isEmpty()) return VAZIO
+        fun de(d: Dados): Historico = de(d, null, null)
+
+        /**
+         * As contas só com as transações dos [tickers] (null = todas) e, para a TIR, com os dividendos de cada mês
+         * [mensaisUsd] (em dólares; null = os da tabela da folha): a carteira passa a ser só essa parte (ver
+         * Desempenho). As contas de cada posição não mudam.
+         */
+        internal fun de(d: Dados, tickers: Set<String>?, mensaisUsd: Map<String, Double>?): Historico {
+            val movimentos = if (tickers == null) d.movimentos else d.movimentos.filter { it.ticker in tickers }
+            if (movimentos.isEmpty()) return VAZIO
             // Euros por dólar de hoje; se faltar, o que a Carteira usou para passar as posições a euros.
             val usdEur = d.cambio.usdEur
                 ?: d.posicoes.firstNotNullOfOrNull { p ->
@@ -448,12 +456,12 @@ class Historico(
             val dia = runCatching { LocalDate.parse(d.meta.hoje.take(10)) }.getOrNull()
             val v5 = d.versaoPonte >= 5
             return calcular(
-                d.movimentos, hoje, dividendos, usdEur, nomes, d.analiseVendas, desde,
+                movimentos, hoje, dividendos, usdEur, nomes, d.analiseVendas, desde,
                 indiceHojeEur = d.indice?.vuaaEur,
                 dividendosPorMes = if (v5) d.dividendosPorMes.groupBy({ it.ticker }, { it.mes to it.usd }) else null,
                 cambioMensal = d.cambioMensal,
                 dia = dia,
-                dividendosMensaisUsd = if (v5) dividendosMensais(d) else null,
+                dividendosMensaisUsd = if (v5) mensaisUsd ?: dividendosMensais(d) else null,
             )
         }
 
