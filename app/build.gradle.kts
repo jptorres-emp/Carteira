@@ -89,6 +89,10 @@ tasks.withType<Test>().configureEach {
         "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
         "--add-opens=java.base/java.io=ALL-UNNAMED",
     )
+    // O Android do Robolectric vem do espelho do Maven Central da Google: o repo1 responde 429 (demasiados pedidos)
+    // aos runners do GitHub.
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "maven-central-google")
     testLogging {
         // Cada teste no registo do CI: se algum encravar, vê-se qual foi.
         events("started", "passed", "skipped", "failed")
