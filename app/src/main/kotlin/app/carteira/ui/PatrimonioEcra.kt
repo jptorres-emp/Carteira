@@ -117,13 +117,24 @@ internal fun TopoPatrimonio(a: AnalisePatrimonio, rendimentos: Rendimentos? = nu
                     Modifier.weight(1f),
                 )
             }
+            // Quanto rende: o mesmo valor (bruto, da tab Investimentos) por dia, por mês e por ano.
             if (rendimentos != null && rendimentos.totalEur > 0) {
+                HorizontalDivider(color = branco.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 6.dp))
                 Text(
-                    "Rende ${Formatos.eur(rendimentos.totalEur, 0)} por ano (${Formatos.eur(rendimentos.porMesEur, 0)}/mês): " +
-                        listaDeTipos(rendimentos),
-                    style = MaterialTheme.typography.bodySmall.numeros(),
-                    color = branco.copy(alpha = 0.8f),
+                    "Quanto rende (bruto): ${listaDeTipos(rendimentos)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = branco.copy(alpha = 0.75f),
                 )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ColunaTopo("Por dia", Formatos.eur(rendimentos.porDiaEur, 2), null, Modifier.weight(1f))
+                    ColunaTopo("Por mês", Formatos.eur(rendimentos.porMesEur, 0), null, Modifier.weight(1f))
+                    ColunaTopo(
+                        "Por ano",
+                        Formatos.eur(rendimentos.totalEur, 0),
+                        rendimentos.taxa?.let { "${Formatos.pct(it)} do património" },
+                        Modifier.weight(1f),
+                    )
+                }
             }
         }
     }

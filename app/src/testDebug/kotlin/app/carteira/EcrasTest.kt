@@ -439,9 +439,12 @@ class EcrasTest {
             "Rendimentos por ano", "Rendimentos no futuro")
         val vistas = mutableSetOf<String>()
         registar(marcas, vistas)
-        // O topo diz quanto o património rende por ano.
-        esperar("por ano (")
-        esperar("dividendos e juros")
+        // O topo diz quanto o património rende (577 € brutos por ano, 1,8% dele): por dia, por mês e por ano.
+        esperar("Quanto rende (bruto): dividendos e juros")
+        listOf("Por dia", Formatos.eur(1.58, 2), "Por mês", Formatos.eur(48.0, 0), "Por ano", Formatos.eur(577.0, 0)).forEach { texto ->
+            assertTrue("falta \"$texto\" no topo", compose.onAllNodes(hasText(texto)).fetchSemanticsNodes().isNotEmpty())
+        }
+        esperar("1,8% do património")
         foto("11-patrimonio")
         // Itens: 0 topo, 1 registo, 2 gráfico, 3 plano, 4 marcos, 5 ano a ano, 6 composição, 7 alocação ideal,
         // 8 rendimentos, 9 rendimentos no futuro (as notas de rodapé passaram para os ⓘ dos cartões).

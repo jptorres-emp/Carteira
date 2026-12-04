@@ -36,10 +36,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   o património, o dia e o mês, «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
   (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos ou Camadas. **Desempenho** (como
-  estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total mês a mês face
-  ao plano da folha, o registo do mês, os marcos, o ano a ano, a composição, a alocação ideal face à de hoje
-  (com a reserva contra o mínimo e a queda num crash como o de 2008 contra a que aceitas, da tab Investimentos)
-  e os rendimentos. **Mais**: Dividendos,
+  estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende
+  por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
+  a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
+  contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Dividendos,
   Watchlist, Regras (todas as verificações da tab Regras da Carteira), Alertas e Definições. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
@@ -79,11 +79,12 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   e o IRS estimado (28% do saldo do ano), e começa na sugestão da folha quando ela diz para reduzir.
   No Desempenho, a TIR de cada parte — todas as compras e vendas, os dividendos de cada mês e o valor de hoje,
   em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
-  No Património, o topo diz quanto o património rende por ano e o cartão «Rendimentos por
-  ano» (`dados/Rendimentos.kt`) separa os dividendos (ações e ETFs), os juros (certificados, depósitos e saldos
-  das contas), o P2P e o resto, com o total por mês, em % do património e (com IRS) depois dos 28%. A base é a
-  coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam distribuições contam pelo
-  que pagaram nos últimos 12 meses. Mostra também os dividendos recebidos nos últimos 12 meses e no ano.
+  No Património, o topo diz quanto o património rende por dia (o ano a dividir por 365), por mês e por ano, em
+  bruto, e o cartão «Rendimentos por ano» (`dados/Rendimentos.kt`) separa os dividendos (ações e ETFs), os juros
+  (certificados, depósitos e saldos das contas), o P2P e o resto, com o total por mês, em % do património e (com
+  IRS) depois dos 28%. A base é a coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam
+  distribuições contam pelo que pagaram nos últimos 12 meses. Mostra também os dividendos recebidos nos últimos
+  12 meses e no ano.
   O cartão **Rendimentos no futuro** (`dados/Projecoes.kt`) projeta o rendimento em dinheiro daqui a 1, 3, 5, 10,
   20 e 30 anos como os simuladores de reforma e as calculadoras de dividendos: Monte Carlo (2 000 percursos de
   mercado, mês a mês, retornos lognormais, semente fixa) com a mediana e o intervalo dos percentis 10 a 90,

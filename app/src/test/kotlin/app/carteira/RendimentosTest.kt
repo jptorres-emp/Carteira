@@ -66,6 +66,7 @@ class RendimentosTest {
         val total = 500.0 + etfs + 430.0 + 60.0
         assertEquals(total, r.totalEur, 1e-9)
         assertEquals(total / 12, r.porMesEur, 1e-9)
+        assertEquals(total / 365, r.porDiaEur, 1e-9)
         assertEquals(total / 44_000.0, r.taxa!!, 1e-12)
         assertEquals(total * 0.72, r.liquidoEur, 1e-9)
         assertTrue(r.temPagosUltimos12m)

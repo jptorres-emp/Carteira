@@ -32,6 +32,8 @@ data class Rendimentos(
 ) {
     val totalEur: Double get() = tipos.sumOf { it.valorEur }
     val porMesEur: Double get() = totalEur / 12
+    /** O ano a dividir pelos 365 dias: o que o património rende num dia qualquer, fim de semana incluído. */
+    val porDiaEur: Double get() = totalEur / 365
     /** O que rende em % do património todo. */
     val taxa: Double? get() = patrimonioEur?.takeIf { it > 0 }?.let { totalEur / it }
     /** Depois dos 28% de IRS sobre dividendos e juros (taxa liberatória e autónoma em Portugal). */
