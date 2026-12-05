@@ -40,7 +40,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
   a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
   contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Dividendos,
-  Watchlist, Regras (todas as verificações da tab Regras da Carteira), Alertas e Definições. O «+» da barra de
+  Watchlist (com procura no topo: pelo ticker, com ou sem a bolsa, pelo nome ou pelo setor, sem acentos e com
+  letras trocadas se nada bater à letra; se a empresa não está na watchlist mas é uma posição, diz que está na
+  carteira — `dados/Procura.kt`), Regras (todas as verificações da tab Regras da Carteira), Alertas e
+  Definições. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
   («compra ≤ … · vende ≥ …») e no detalhe, com uma régua do preço de hoje face a esses preços. Cada posição

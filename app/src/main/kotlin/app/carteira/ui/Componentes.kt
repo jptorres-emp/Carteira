@@ -69,6 +69,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 
 /** Cartão branco com contorno fino, título opcional e uma ação à direita do título ("Ver tudo"). */
 @Composable
@@ -453,4 +459,26 @@ fun SemDados(estado: Estado, vm: CarteiraViewModel) {
             }
         }
     }
+}
+
+/** Campo de procura: lupa à esquerda, × para limpar e a tecla de procurar do teclado a fechá-lo. */
+@Composable
+fun CampoProcura(texto: String, dica: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier) {
+    val teclado = LocalSoftwareKeyboardController.current
+    OutlinedTextField(
+        value = texto,
+        onValueChange = aoMudar,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = true,
+        placeholder = { Text(dica) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_procurar), contentDescription = null) },
+        trailingIcon = if (texto.isEmpty()) {
+            null
+        } else {
+            { IconButton(onClick = { aoMudar("") }) { Icon(painterResource(R.drawable.ic_limpar), contentDescription = "Limpar a procura") } }
+        },
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { teclado?.hide() }),
+        shape = RoundedCornerShape(14.dp),
+    )
 }

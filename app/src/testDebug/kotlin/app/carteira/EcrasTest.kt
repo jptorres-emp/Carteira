@@ -1250,6 +1250,44 @@ class EcrasTest {
         esperar("Valor bruto recebido")
     }
 
+    /** Watchlist: a procura acha pelo nome sem acentos e com letras trocadas, e diz quando a empresa está na carteira. */
+    @Test
+    fun procuraNaWatchlist() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Mais")
+        tocar("Watchlist")
+        esperar("Oportunidades agora")
+        val campo = { compose.onAllNodes(hasSetTextAction())[0] }
+        // Sem acento, por uma palavra do nome: só a Ursa, já aberta, e sem as oportunidades por cima.
+        campo().performTextInput("farmaceutica")
+        assentar()
+        esperar("1 empresa com «farmaceutica».")
+        esperar("Ursa Farmacêutica Inc")
+        esperar("P/E atual / justo")
+        assertTrue(compose.onAllNodes(hasText("Oportunidades agora")).fetchSemanticsNodes().isEmpty())
+        foto("05b-watchlist-procura")
+        // Com uma letra a menos, mostra a parecida e avisa.
+        campo().performTextReplacement("montanha sofware")
+        assentar()
+        esperar("Nada com «montanha sofware» à letra. Parecidas:")
+        esperar("Montanha Software Inc")
+        foto("05c-watchlist-parecidas")
+        // Uma posição que não está na watchlist: diz que está na carteira e abre-a.
+        campo().performTextReplacement("duna")
+        assentar()
+        esperar("Nenhuma empresa da watchlist com «duna».")
+        foto("05d-watchlist-na-carteira")
+        tocar("DUNA está na tua carteira")
+        compose.runOnIdle { assertEquals(Ecra.Posicao("DUNA"), vm.estado.value.pilha.last()) }
+        tocarDescricao("Voltar")
+        // A procura fica ao voltar; o × limpa-a e volta a lista toda.
+        esperar("Nenhuma empresa da watchlist com «duna».")
+        tocarDescricao("Limpar a procura")
+        esperar("Oportunidades agora")
+        esperar("12 empresas, das mais baratas")
+    }
+
     /** Mais: dividendos, watchlist, regras, alertas e definições; as regras todas num ecrã. */
     @Test
     fun separadorMaisERegras() {
