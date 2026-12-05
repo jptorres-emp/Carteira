@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.Gatilhos
 import app.carteira.dados.Historico
+import app.carteira.dados.CriteriosCamadas
 import app.carteira.dados.Posicao
 import app.carteira.dados.Rentabilidade
 import app.carteira.dados.Venda
@@ -122,6 +123,14 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                     if (a.temaIa) LinhaValor("Tema IA-capex", "Sim (conta para o teto)")
                 }
             }
+        }
+        // A checklist das camadas (secção 4 das Regras) e as notas da folha sobre a perspetiva.
+        if (temChecklistPosicao(p)) {
+            val temPonte9 = d.criteriosCamadas != null || d.posicoes.any { it.checklist != null }
+            item { CartaoChecklistPosicao(p, d.criteriosCamadas ?: CriteriosCamadas(), temPonte9) }
+        }
+        p.checklist?.notas?.let { notas ->
+            item { Cartao("Notas e perspetiva") { Text(notas, style = MaterialTheme.typography.bodyMedium) } }
         }
         item {
             Cartao("Dividendos") {

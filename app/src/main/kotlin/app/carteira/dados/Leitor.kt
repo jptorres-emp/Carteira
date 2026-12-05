@@ -473,6 +473,23 @@ object Leitor {
                 fonte = a.texto("fonte"),
             )
         },
+        checklist = o.optJSONObject("checklist")?.let { c ->
+            ChecklistPosicao(
+                roic5a = c.num("roic5a"),
+                conversaoFcf = c.num("conversaoFcf"),
+                dividaEbitda = c.num("dividaEbitda"),
+                receitas5a = c.num("receitas5a"),
+                moat = c.texto("moat"),
+                ameaca = c.texto("ameaca"),
+                tendenciaMoat = c.texto("tendenciaMoat"),
+                crescimento = c.num("crescimento"),
+                camadaNumeros = c.texto("camadaNumeros"),
+                camadaAtribuida = c.texto("camadaAtribuida"),
+                coerente = c.texto("coerente"),
+                notas = c.texto("notas"),
+                revisoesAFalhar = c.num("revisoesAFalhar")?.toInt(),
+            )
+        },
     )
 
     private fun lerDividendos(o: JSONObject) = Dividendos(

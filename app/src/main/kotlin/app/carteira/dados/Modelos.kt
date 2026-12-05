@@ -316,6 +316,8 @@ data class Posicao(
     val sinal: String?,
     val ajusteSugeridoEur: Double?,
     val avaliacao: Avaliacao?,
+    /** A validação das camadas desta posição (tab Regras da Carteira, secção 4; ponte v9). */
+    val checklist: ChecklistPosicao? = null,
 ) {
     val nome: String get() = empresa ?: ticker
 
@@ -431,6 +433,30 @@ data class ItemWatchlist(
     val comprarQuando: String? = null,
     /** A camada que fica pela regra 14 na 1.ª revisão a falhar só no crescimento (vazio na maioria). */
     val camadaMantida: String? = null,
+)
+
+/**
+ * A linha de uma posição na validação das camadas (tab Regras da Carteira, secção 4): os números de 5 anos e a
+ * perspetiva, a camada que eles dão, a camada atribuída (a da Avaliação, que só muda com 2 revisões seguidas) e
+ * quantas revisões seguidas já falhou (regras 9 e 14).
+ */
+data class ChecklistPosicao(
+    val roic5a: Double? = null,
+    val conversaoFcf: Double? = null,
+    val dividaEbitda: Double? = null,
+    val receitas5a: Double? = null,
+    val moat: String? = null,
+    val ameaca: String? = null,
+    val tendenciaMoat: String? = null,
+    val crescimento: Double? = null,
+    /** "Core A", "Core B", "Satélite" ou "Aposta", pela fórmula da folha. */
+    val camadaNumeros: String? = null,
+    /** A camada que conta (a da Avaliação e Zonas). */
+    val camadaAtribuida: String? = null,
+    /** "✓", "✓ vigiar · sem compras (1.ª falha)", "⚠ desce para Satélite", "↑ Core B pelos números…". */
+    val coerente: String? = null,
+    val notas: String? = null,
+    val revisoesAFalhar: Int? = null,
 )
 
 /** Um critério das camadas: o limite de Core A e de Core B e o porquê (tab Regras da Carteira, secção 1). */

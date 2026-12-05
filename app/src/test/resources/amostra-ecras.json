@@ -1994,7 +1994,8 @@
     },
     "pesoAcoes": 0.129367,
     "pesoTotal": 0.090735,
-    "ajusteSugeridoEur": null
+    "ajusteSugeridoEur": null,
+    "checklist": {"roic5a": 0.38, "conversaoFcf": 0.95, "dividaEbitda": 0.3, "receitas5a": 0.14, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "→", "crescimento": 0.12, "camadaNumeros": "Core A", "camadaAtribuida": "Core A", "coerente": "✓", "revisoesAFalhar": 0, "notas": "Exemplo: líder de software com receitas recorrentes; sem alterações na última revisão."}
    },
    {
     "ticker": "JADE",
@@ -2044,7 +2045,8 @@
     },
     "pesoAcoes": 0.143058,
     "pesoTotal": 0.100338,
-    "ajusteSugeridoEur": null
+    "ajusteSugeridoEur": null,
+    "checklist": {"roic5a": 0.14, "conversaoFcf": 0.25, "dividaEbitda": 0.8, "receitas5a": 0.13, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "→", "crescimento": 0.15, "camadaNumeros": "Satélite", "camadaAtribuida": "Core A", "coerente": "✓ vigiar · sem compras (1.ª falha)", "revisoesAFalhar": 1, "notas": "Exemplo: o investimento em centros de dados baixou a conversão de FCF. É a 1.ª revisão a falhar: fica Core A a vigiar e sem compras, e desce na próxima revisão se voltar a falhar."}
    },
    {
     "ticker": "ILHA",
@@ -2094,7 +2096,8 @@
     },
     "pesoAcoes": 0.137206,
     "pesoTotal": 0.096234,
-    "ajusteSugeridoEur": 67.39
+    "ajusteSugeridoEur": 67.39,
+    "checklist": {"roic5a": 0.29, "conversaoFcf": 0.71, "dividaEbitda": 0.7, "receitas5a": 0.156, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "→", "crescimento": 0.076, "camadaNumeros": "Core A", "camadaAtribuida": "Core A", "coerente": "✓", "revisoesAFalhar": 0, "notas": "Exemplo: crescimento esperado entre 7% e 8%: Core A, a vigiar."}
    },
    {
     "ticker": "HORT",
@@ -2144,7 +2147,8 @@
     },
     "pesoAcoes": 0.113194,
     "pesoTotal": 0.079392,
-    "ajusteSugeridoEur": null
+    "ajusteSugeridoEur": null,
+    "checklist": {"roic5a": 0.45, "conversaoFcf": 1.4, "dividaEbitda": 0.1, "receitas5a": 0.13, "moat": "Média", "ameaca": "Sim", "tendenciaMoat": "→", "crescimento": 0.1, "camadaNumeros": "Core B", "camadaAtribuida": "Core B", "coerente": "✓", "revisoesAFalhar": 0, "notas": "Exemplo: números de Core A, mas a IA ameaça o moat (fica em Core B)."}
    },
    {
     "ticker": "GIRA",
@@ -2194,7 +2198,8 @@
     },
     "pesoAcoes": 0.102829,
     "pesoTotal": 0.072122,
-    "ajusteSugeridoEur": 140.97
+    "ajusteSugeridoEur": 140.97,
+    "checklist": {"roic5a": 0.12, "conversaoFcf": 0.8, "dividaEbitda": 1.2, "receitas5a": 0.06, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "→", "crescimento": 0.03, "camadaNumeros": "Satélite", "camadaAtribuida": "Core B", "coerente": "⚠ desce para Satélite", "revisoesAFalhar": 2, "notas": "Exemplo: 2.ª revisão seguida com o crescimento esperado abaixo de 4% → desce para Satélite."}
    },
    {
     "ticker": "LON:ESTR",
@@ -2244,7 +2249,8 @@
     },
     "pesoAcoes": 0.110324,
     "pesoTotal": 0.077379,
-    "ajusteSugeridoEur": null
+    "ajusteSugeridoEur": null,
+    "checklist": {"roic5a": 0.22, "conversaoFcf": 0.85, "dividaEbitda": 0.9, "receitas5a": 0.09, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "↑", "crescimento": 0.08, "camadaNumeros": "Core A", "camadaAtribuida": "Core B", "coerente": "↑ Core A pelos números (sobe com 2 revisões)", "revisoesAFalhar": 0, "notas": "Exemplo: os números já são de Core A; sobe com 2 revisões seguidas a passar."}
    },
    {
     "ticker": "BORE",
@@ -2294,7 +2300,8 @@
     },
     "pesoAcoes": 0.10877,
     "pesoTotal": 0.076289,
-    "ajusteSugeridoEur": -470.42
+    "ajusteSugeridoEur": -470.42,
+    "checklist": {"roic5a": 0.1, "conversaoFcf": 0.7, "dividaEbitda": 3.2, "receitas5a": 0.04, "moat": "Estreita", "ameaca": "Não", "tendenciaMoat": "→", "crescimento": 0.02, "camadaNumeros": "Satélite", "camadaAtribuida": "Satélite", "coerente": "✓", "revisoesAFalhar": 0, "notas": "Exemplo: dívida alta e crescimento baixo."}
    },
    {
     "ticker": "CAST",
@@ -2344,7 +2351,8 @@
     },
     "pesoAcoes": 0.071074,
     "pesoTotal": 0.04985,
-    "ajusteSugeridoEur": 2.69
+    "ajusteSugeridoEur": 2.69,
+    "checklist": {"roic5a": 0.2, "conversaoFcf": 0.85, "dividaEbitda": 1.0, "receitas5a": 0.06, "moat": "Larga", "ameaca": "Não", "tendenciaMoat": "↓", "crescimento": 0.03, "camadaNumeros": "Satélite", "camadaAtribuida": "Satélite", "coerente": "✓", "revisoesAFalhar": 0, "notas": "Exemplo: moat a estreitar (perda de quota) → Satélite de imediato."}
    },
    {
     "ticker": "DUNA",

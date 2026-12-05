@@ -255,6 +255,25 @@ class EcrasTest {
         assentar()
     }
 
+    /**
+     * Desliza item a item, sem animação (o performScrollTo anima a lista e, com o relógio à mão, não acaba), até
+     * o [texto] ficar no quarto de cima do ecrã.
+     */
+    private fun deslizarAte(texto: String, maximo: Int = 20) {
+        val altura = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+        for (k in 0 until maximo) {
+            try {
+                compose.onNode(hasScrollToIndexAction()).performScrollToIndex(k)
+            } catch (e: IllegalArgumentException) {
+                break
+            }
+            assentar()
+            val nos = compose.onAllNodes(hasText(texto)).fetchSemanticsNodes()
+            if (nos.isNotEmpty() && nos.first().boundsInRoot.top < altura / 4) return
+        }
+        fail("Não encontrei \"$texto\" ao deslizar")
+    }
+
     /** Os meses (nomes inteiros) que estão no ecrã. */
     private fun mesesNoEcra(vararg meses: String) =
         meses.filter { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
@@ -1081,6 +1100,17 @@ class EcrasTest {
         tocar("Watchlist")
         esperar("Core A")
         foto("34-escuro-watchlist")
+        // Os detalhes de uma empresa e a checklist de uma posição, no escuro (as marcas ✓ ✗ ! e os selos).
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("KAPA")) }
+        assentar()
+        esperar("Checklist das camadas")
+        deslizarPara(1)
+        foto("34b-escuro-watchlist-detalhes")
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("JADE")) }
+        assentar()
+        esperar("Quando comprar e vender")
+        deslizarAte("Checklist das camadas")
+        foto("34c-escuro-posicao-checklist")
     }
 
     /** Telemóvel estreito (360 dp) com letra grande (1,3): todos os ecrãs, item a item, para rever o layout. */
@@ -1138,7 +1168,7 @@ class EcrasTest {
         // Com letra grande, a ALFA fica abaixo do ecrã: procura-se pela caixa de pesquisa.
         abrirPosicao("ALFA")
         esperar("Quando comprar e vender")
-        percorrer("24-posicao", maximo = 8)
+        percorrer("24-posicao", maximo = 12)
         tocarDescricao("Voltar")
         // Na carteira toda: … 4 cada posição, 5 vendas.
         tocarSeparador("Desempenho")
@@ -1166,6 +1196,13 @@ class EcrasTest {
         tocar("Watchlist")
         esperar("Core A")
         foto("26-watchlist")
+        // Os detalhes com letra grande: a tabela da checklist (critério, valor, A e B) tem de caber.
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("kapa")
+        assentar()
+        tocar("Ver detalhes e checklist")
+        esperar("Checklist das camadas")
+        percorrer("26c-watchlist-detalhes", maximo = 6)
+        tocarDescricao("Voltar")
         tocarDescricao("Voltar")
         tocar("Regras da carteira")
         esperar("Com aviso")
@@ -1322,6 +1359,47 @@ class EcrasTest {
         esperar("Vantagem depois do imposto")
         esperar("✗ +1,0%/ano face a GIRA (mín. +2%)")
         foto("05f-watchlist-detalhes-troca")
+    }
+
+    /** Posições: a checklist da secção 4 das Regras, com a camada pelos números e a atribuída. */
+    @Test
+    fun checklistDasPosicoes() {
+        abrir()
+        esperar("Fazer agora")
+        // JADE: os números dão Satélite, mas é a 1.ª revisão a falhar — fica Core A, a vigiar.
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("JADE")) }
+        assentar()
+        esperar("Quando comprar e vender")
+        deslizarAte("Checklist das camadas")
+        esperar("Falha em Core A: ROIC 14,0% (mín. 20%), conversão de FCF 25% (mín. 70%).")
+        esperar("Falha em Core B: ROIC 14,0% (mín. 15%), conversão de FCF 25% (mín. 70%).")
+        esperar(
+            "Os números dão Satélite, mas é a 1.ª revisão a falhar: fica Core A, a vigiar e sem compras. " +
+                "Desce para Satélite se a próxima revisão também falhar (regra 9).",
+        )
+        esperar("Pelos números")
+        esperar("Atribuída (a que conta)")
+        foto("07c-posicao-checklist")
+        deslizarAte("Notas e perspetiva")
+        esperar("Exemplo: o investimento em centros de dados baixou a conversão de FCF.")
+        foto("07d-posicao-notas")
+        tocarDescricao("Voltar")
+        // GIRA desce (2 revisões seguidas a falhar) e LON:ESTR já tem números de Core A.
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("GIRA")) }
+        assentar()
+        deslizarAte("Checklist das camadas")
+        esperar("2 revisões seguidas a falhar: desce para Satélite (regra 9).")
+        tocarDescricao("Voltar")
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("LON:ESTR")) }
+        assentar()
+        deslizarAte("Checklist das camadas")
+        esperar("Os números já dão Core A: sobe com 2 revisões seguidas a passar (regra 9).")
+        tocarDescricao("Voltar")
+        // DUNA não está na secção 4: diz isso em vez da checklist.
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("DUNA")) }
+        assentar()
+        deslizarAte("Checklist das camadas")
+        esperar("Esta posição não está na validação das camadas da folha")
     }
 
     /** Uma Core B que falha Core A em vários critérios, e a exceção do goodwill numa Core A. */

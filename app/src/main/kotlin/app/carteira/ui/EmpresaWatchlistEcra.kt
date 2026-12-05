@@ -1,6 +1,5 @@
 package app.carteira.ui
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,29 +13,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.ChecklistCamadas
-import app.carteira.dados.ChecklistCamadas.Chave
-import app.carteira.dados.ChecklistCamadas.Teste
 import app.carteira.dados.CriteriosCamadas
 import app.carteira.dados.ItemWatchlist
 
@@ -138,80 +126,15 @@ private fun CabecalhoEmpresa(w: ItemWatchlist) {
     }
 }
 
-private fun corDaCamada(camada: String): Color = when (camada.trim().lowercase()) {
-    "core a" -> Paleta.verde
-    "core b" -> Paleta.marinhoClaro
-    "satélite" -> Paleta.ambar
-    else -> Paleta.cinzento
-}
-
 // ───────────────────────────── Checklist ─────────────────────────────
 
 @Composable
 private fun CartaoChecklist(w: ItemWatchlist, r: ChecklistCamadas.Resultado) {
-    var aberto by rememberSaveable { mutableStateOf("") }
-    Cartao(
-        "Checklist das camadas",
-        dica = "Os mesmos testes da coluna Camada potencial da Watchlist. ✓ passa · ✗ falha · ! passa, mas a vigiar " +
-            "(crescimento esperado entre o mínimo e o de 5 anos) · – não conta. Toca num critério para ver o porquê do limite.",
-    ) {
-        // Cabeçalho das colunas.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Critério", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Valor", Modifier.width(84.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
-            Text("A", Modifier.width(30.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Text("B", Modifier.width(30.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
-        r.criterios.forEach { c ->
-            HorizontalDivider(color = corBordaCartao())
-            LinhaCriterio(c, aberto == c.chave.name) { aberto = if (aberto == c.chave.name) "" else c.chave.name }
-        }
+    Cartao("Checklist das camadas", dica = "Os mesmos testes da coluna Camada potencial da Watchlist. $DICA_CHECKLIST") {
+        ListaCriterios(r)
         HorizontalDivider(color = corBordaCartao())
         Spacer(Modifier.height(2.dp))
         ResultadoCamada(w, r)
-    }
-}
-
-@Composable
-private fun LinhaCriterio(c: ChecklistCamadas.Criterio, aberto: Boolean, aoTocar: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clickable(enabled = c.porque != null, onClick = aoTocar).padding(vertical = 4.dp).animateContentSize(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(nomeDoCriterio(c.chave), style = MaterialTheme.typography.bodyMedium)
-                TextoPequeno(limitesDoCriterio(c))
-            }
-            Text(
-                valorDoCriterio(c),
-                Modifier.width(84.dp),
-                style = MaterialTheme.typography.bodyMedium.numeros(),
-                textAlign = TextAlign.End,
-            )
-            MarcaTeste(c.coreA, "Core A")
-            MarcaTeste(c.coreB, "Core B")
-        }
-        if (c.chave == Chave.ROIC && c.comGoodwill != null) {
-            TextoPequeno("Conta o ROIC sem goodwill (exceção da regra 2); com goodwill é ${Formatos.pct(c.comGoodwill)}.")
-        }
-        if (aberto && c.porque != null) {
-            Text(c.porque, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** ✓, ✗, ! ou – numa coluna estreita, com o nome do teste para quem usa o leitor de ecrã. */
-@Composable
-private fun MarcaTeste(t: Teste, camada: String) {
-    val (simbolo, cor, descricao) = when (t) {
-        Teste.PASSA -> Triple("✓", Paleta.verde, "passa")
-        Teste.VIGIAR -> Triple("!", Paleta.ambar, "passa, a vigiar")
-        Teste.FALHA -> Triple("✗", Paleta.vermelho, "falha")
-        Teste.NAO_CONTA -> Triple("–", Paleta.cinzento, "não conta")
-    }
-    Box(Modifier.width(30.dp).semantics { contentDescription = "$camada: $descricao" }, contentAlignment = Alignment.Center) {
-        Text(simbolo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = legivel(cor))
     }
 }
 
@@ -222,28 +145,11 @@ private fun ResultadoCamada(w: ItemWatchlist, r: ChecklistCamadas.Resultado) {
         SeloEstado(r.camada, corDaCamada(r.camada))
     }
     val linhas = buildList {
-        when {
-            r.passaA -> add("Passa todos os critérios de Core A.")
-            else -> add("Falha em Core A: ${r.falhasA.joinToString(", ") { falha(it, true) }}.")
-        }
-        if (!r.passaA) {
-            add(if (r.passaB) "Passa todos os critérios de Core B." else "Falha em Core B: ${r.falhasB.joinToString(", ") { falha(it, false) }}.")
-        }
+        addAll(linhasDasFalhas(r))
         if (r.mantidaPelaRegra14) {
             add(
                 "Fica ${r.camada} pela regra 14: é a 1.ª revisão a falhar só no crescimento, por isso mantém a camada " +
                     "até à revisão seguinte (a vigiar e sem compras).",
-            )
-        }
-        r.aVigiar.firstOrNull()?.let { c ->
-            val receitas = r.criterios.firstOrNull { it.chave == Chave.RECEITAS }
-            val emA = c.coreA == Teste.VIGIAR
-            val camada = if (emA) "Core A" else "Core B"
-            val minimo = if (emA) c.limiteA else c.limiteB
-            val de5anos = if (emA) receitas?.limiteA else receitas?.limiteB
-            add(
-                "Crescimento esperado de ${Formatos.pct(c.valor)}: passa o mínimo de $camada (${Formatos.pct(minimo, 0)}), " +
-                    "mas fica abaixo do dos 5 anos (${Formatos.pct(de5anos, 0)}) — a vigiar (regra 14).",
             )
         }
         // Se os números já não condizem com a tabela onde está (na folha, a célula fica amarela).
@@ -255,59 +161,6 @@ private fun ResultadoCamada(w: ItemWatchlist, r: ChecklistCamadas.Resultado) {
         w.camadaPotencial?.let { folha -> if (folha != r.camada) add("A folha diz $folha (os limites mudaram desde a última leitura?).") }
     }
     linhas.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-}
-
-private fun nomeDoCriterio(c: Chave): String = when (c) {
-    Chave.ROIC -> "ROIC médio (5 anos)"
-    Chave.FCF -> "Conversão de FCF"
-    Chave.DIVIDA -> "Dívida líquida ÷ EBITDA"
-    Chave.RECEITAS -> "Receitas (5 anos, por ano)"
-    Chave.CRESCIMENTO -> "Crescimento esperado"
-    Chave.MOAT -> "Moat"
-    Chave.AMEACA -> "Ameaça estrutural"
-    Chave.TENDENCIA -> "Tendência do moat"
-}
-
-private fun vezes(x: Double?): String = if (x == null) "—" else Formatos.numero(x, 2) + "x"
-
-private fun limitesDoCriterio(c: ChecklistCamadas.Criterio): String = when (c.chave) {
-    Chave.ROIC, Chave.RECEITAS -> "A ≥ ${Formatos.pct(c.limiteA, 0)} · B ≥ ${Formatos.pct(c.limiteB, 0)}"
-    Chave.FCF -> "A e B ≥ ${Formatos.pct(c.limiteA, 0)} do lucro".takeIf { c.limiteA == c.limiteB }
-        ?: "A ≥ ${Formatos.pct(c.limiteA, 0)} · B ≥ ${Formatos.pct(c.limiteB, 0)}"
-    Chave.DIVIDA -> "A ≤ ${vezes(c.limiteA)} · B ≤ ${vezes(c.limiteB)}"
-    Chave.CRESCIMENTO -> "A ≥ ${Formatos.pct(c.limiteA, 0)} · B ≥ ${Formatos.pct(c.limiteB, 0)} · sem previsão não conta"
-    Chave.MOAT -> "A larga · B larga ou média"
-    Chave.AMEACA -> "A sem ameaça · B não conta"
-    Chave.TENDENCIA -> "A e B: não pode estar a estreitar (↓)"
-}
-
-private fun valorDoCriterio(c: ChecklistCamadas.Criterio): String = when (c.chave) {
-    Chave.ROIC, Chave.RECEITAS, Chave.CRESCIMENTO -> Formatos.pct(c.valor)
-    Chave.FCF -> Formatos.pct(c.valor, 0)
-    Chave.DIVIDA -> vezes(c.valor)
-    Chave.MOAT, Chave.AMEACA -> c.texto ?: "—"
-    Chave.TENDENCIA -> when (c.texto) {
-        "↑" -> "↑ alarga"
-        "↓" -> "↓ estreita"
-        "→" -> "→ estável"
-        null -> "—"
-        else -> c.texto
-    }
-}
-
-/** "ROIC 18,2% (mín. 20%)", "dívida 3,70x (máx. 2,50x)", "moat Média". */
-private fun falha(c: ChecklistCamadas.Criterio, coreA: Boolean): String {
-    val limite = if (coreA) c.limiteA else c.limiteB
-    return when (c.chave) {
-        Chave.ROIC -> "ROIC ${Formatos.pct(c.valor)} (mín. ${Formatos.pct(limite, 0)})"
-        Chave.FCF -> "conversão de FCF ${Formatos.pct(c.valor, 0)} (mín. ${Formatos.pct(limite, 0)})"
-        Chave.DIVIDA -> if (c.valor == null) "dívida sem dados" else "dívida ${vezes(c.valor)} (máx. ${vezes(limite)})"
-        Chave.RECEITAS -> "receitas ${Formatos.pct(c.valor)}/ano (mín. ${Formatos.pct(limite, 0)})"
-        Chave.CRESCIMENTO -> "crescimento esperado ${Formatos.pct(c.valor)} (mín. ${Formatos.pct(limite, 0)})"
-        Chave.MOAT -> "moat ${c.texto ?: "sem dados"}"
-        Chave.AMEACA -> "ameaça estrutural"
-        Chave.TENDENCIA -> "moat a estreitar (↓)"
-    }
 }
 
 // ───────────────────────────── Preço e valor ─────────────────────────────

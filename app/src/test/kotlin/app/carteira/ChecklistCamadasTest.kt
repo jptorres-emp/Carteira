@@ -2,6 +2,8 @@ package app.carteira
 
 import app.carteira.dados.ChecklistCamadas
 import app.carteira.dados.ChecklistCamadas.Chave
+import app.carteira.dados.ChecklistCamadas.Situacao
+import app.carteira.dados.ChecklistPosicao
 import app.carteira.dados.ChecklistCamadas.Teste
 import app.carteira.dados.CriteriosCamadas
 import app.carteira.dados.ItemWatchlist
@@ -126,5 +128,44 @@ class ChecklistCamadasTest {
         assertEquals("porque sim", r.de(Chave.ROIC).porque)
         assertEquals(0.30, r.de(Chave.ROIC).limiteA!!, 1e-9)
         assertEquals("Core B", r.camada)
+    }
+
+    // ── Posições (secção 4 das Regras) ──
+
+    private fun posicao(
+        numeros: String?,
+        atribuida: String?,
+        revisoes: Int = 0,
+        roic: Double? = 0.25,
+        fcf: Double? = 0.9,
+        ameaca: String? = "Não",
+    ) = ChecklistPosicao(
+        roic5a = roic, conversaoFcf = fcf, dividaEbitda = 0.5, receitas5a = 0.10, moat = "Larga", ameaca = ameaca,
+        tendenciaMoat = "→", crescimento = 0.09, camadaNumeros = numeros, camadaAtribuida = atribuida, revisoesAFalhar = revisoes,
+    )
+
+    @Test
+    fun posicaoUsaAMesmaConta() {
+        assertEquals("Core A", ChecklistCamadas.de(posicao("Core A", "Core A")).camada)
+        // Sem FCF (n/s) conta 0, como o N() da folha: falha as duas camadas.
+        val semFcf = ChecklistCamadas.de(posicao("Satélite", "Core B", fcf = null))
+        assertEquals("Satélite", semFcf.camada)
+        assertEquals(listOf(Chave.FCF), semFcf.falhasB.map { it.chave })
+        // Menos de 5 anos de lucros: aposta, seja qual for o resto.
+        assertEquals("Aposta", ChecklistCamadas.de(posicao("Aposta", "Aposta", roic = null, fcf = null, ameaca = "Sem histórico")).camada)
+    }
+
+    @Test
+    fun situacaoDaCamadaAtribuida() {
+        assertEquals(Situacao.IGUAL, ChecklistCamadas.situacao(posicao("Core A", "Core A")))
+        // Os números dão Satélite, mas é a 1.ª revisão a falhar: fica Core A, a vigiar.
+        assertEquals(Situacao.VIGIAR, ChecklistCamadas.situacao(posicao("Satélite", "Core A", revisoes = 1)))
+        assertEquals(Situacao.DESCE, ChecklistCamadas.situacao(posicao("Satélite", "Core B", revisoes = 2)))
+        assertEquals(Situacao.SOBE, ChecklistCamadas.situacao(posicao("Core B", "Satélite")))
+        assertEquals(Situacao.RESIDUAL, ChecklistCamadas.situacao(posicao("Aposta", "Residual")))
+        assertEquals(Situacao.SAIR, ChecklistCamadas.situacao(posicao("Satélite", "Sair 2026")))
+        assertEquals(Situacao.DIFERENTE, ChecklistCamadas.situacao(posicao(null, "Core A")))
+        // A atribuída pode vir da Carteira, quando a secção 4 não a tem.
+        assertEquals(Situacao.IGUAL, ChecklistCamadas.situacao(posicao("Core B", null), atribuida = "Core B"))
     }
 }

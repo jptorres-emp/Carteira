@@ -42,7 +42,39 @@ object ChecklistCamadas {
         val aVigiar: List<Criterio> get() = criterios.filter { it.coreA == Teste.VIGIAR || it.coreB == Teste.VIGIAR }
     }
 
-    fun de(w: ItemWatchlist, c: CriteriosCamadas = CriteriosCamadas()): Resultado {
+    /** Os números que a checklist usa, venham da Watchlist ou da secção 4 das Regras (as posições). */
+    data class Numeros(
+        val roic5a: Double? = null,
+        val roicSemGoodwill: Double? = null,
+        val conversaoFcf: Double? = null,
+        val dividaEbitda: Double? = null,
+        val receitas5a: Double? = null,
+        val crescimento: Double? = null,
+        val moat: String? = null,
+        val ameaca: String? = null,
+        val tendenciaMoat: String? = null,
+        val camadaMantida: String? = null,
+    )
+
+    fun de(w: ItemWatchlist, c: CriteriosCamadas = CriteriosCamadas()): Resultado = de(
+        Numeros(
+            roic5a = w.roic5a, roicSemGoodwill = w.roicSemGoodwill, conversaoFcf = w.conversaoFcf,
+            dividaEbitda = w.dividaEbitda, receitas5a = w.receitas5a, crescimento = w.crescimento, moat = w.moat,
+            ameaca = w.ameaca, tendenciaMoat = w.tendenciaMoat, camadaMantida = w.camadaMantida,
+        ),
+        c,
+    )
+
+    /** Uma posição: a camada que os números dão (a atribuída e as revisões a falhar ficam em [situacao]). */
+    fun de(p: ChecklistPosicao, c: CriteriosCamadas = CriteriosCamadas()): Resultado = de(
+        Numeros(
+            roic5a = p.roic5a, conversaoFcf = p.conversaoFcf, dividaEbitda = p.dividaEbitda, receitas5a = p.receitas5a,
+            crescimento = p.crescimento, moat = p.moat, ameaca = p.ameaca, tendenciaMoat = p.tendenciaMoat,
+        ),
+        c,
+    )
+
+    fun de(w: Numeros, c: CriteriosCamadas = CriteriosCamadas()): Resultado {
         fun minimo(v: Double, limite: Double?) = if (limite == null || v >= limite) Teste.PASSA else Teste.FALHA
 
         val roic = w.roicSemGoodwill ?: w.roic5a
@@ -131,12 +163,50 @@ object ChecklistCamadas {
         val passaB = criterios.none { it.coreB == Teste.FALHA }
         val mantida = w.camadaMantida?.trim()?.ifEmpty { null }
         val (camada, pelaRegra14) = when {
+            // Menos de 5 anos de lucros: aposta, seja qual for o resto (como na secção 4 das Regras).
+            w.ameaca?.trim().igual("Sem histórico") -> "Aposta" to false
             passaA -> "Core A" to false
             passaB -> if (mantida.igual("Core A")) "Core A" to true else "Core B" to false
             mantida != null -> mantida to true
             else -> "Satélite" to false
         }
         return Resultado(criterios, passaA, passaB, camada, pelaRegra14)
+    }
+
+    /** Como a camada atribuída de uma posição se compara com a dos números (a coluna "Coerente?" da secção 4). */
+    enum class Situacao {
+        /** A atribuída é a dos números. */
+        IGUAL,
+        /** Os números dão uma camada abaixo, mas é a 1.ª revisão a falhar: fica, a vigiar e sem compras. */
+        VIGIAR,
+        /** 2 ou mais revisões seguidas a falhar: desce para a camada dos números. */
+        DESCE,
+        /** Os números já dão uma camada acima: sobe com 2 revisões seguidas a passar. */
+        SOBE,
+        RESIDUAL,
+        SAIR,
+        /** Sem camada dos números ou com uma camada que a folha não ordena. */
+        DIFERENTE,
+    }
+
+    fun situacao(p: ChecklistPosicao, atribuida: String? = p.camadaAtribuida): Situacao {
+        val l = atribuida?.trim().orEmpty()
+        val k = p.camadaNumeros?.trim().orEmpty()
+        fun ordem(c: String) = when (c.lowercase()) {
+            "core a" -> 1
+            "core b" -> 2
+            "satélite" -> 3
+            "aposta" -> 4
+            else -> 9
+        }
+        return when {
+            l.isNotEmpty() && l.equals(k, ignoreCase = true) -> Situacao.IGUAL
+            l.startsWith("Sair", ignoreCase = true) -> Situacao.SAIR
+            l.equals("Residual", ignoreCase = true) -> Situacao.RESIDUAL
+            ordem(l) == 9 || ordem(k) == 9 -> Situacao.DIFERENTE
+            ordem(l) < ordem(k) -> if ((p.revisoesAFalhar ?: 0) >= 2) Situacao.DESCE else Situacao.VIGIAR
+            else -> Situacao.SOBE
+        }
     }
 
     /** Como o "=" do Google Sheets, sem diferença entre maiúsculas e minúsculas. */

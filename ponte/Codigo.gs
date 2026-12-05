@@ -27,7 +27,9 @@ const CHAVE = '__CHAVE__';
 //     Património da app.
 // v9: todas as colunas de cada empresa da Watchlist (os números de 5 anos, o moat, a rendibilidade indicativa, a
 //     troca, o porquê e a camada mantida) e os limites de Core A e Core B da tab Regras da Carteira (secção 1),
-//     para o ecrã de detalhes de cada empresa na app, com a checklist das camadas.
+//     para o ecrã de detalhes de cada empresa na app, com a checklist das camadas; e a checklist de cada posição
+//     (tab Regras da Carteira, secção 4: os números de 5 anos, a camada pelos números e a atribuída, as revisões
+//     seguidas a falhar e as notas), no detalhe de cada posição.
 const VERSAO_PONTE = 9;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
@@ -225,8 +227,10 @@ function lerTudo_(indice) {
   // Ponte v8: as ações sozinhas mês a mês e a alocação ideal do património.
   const serieAcoes = opcional_(avisos, 'Ações Histórico', lerSerieAcoes_, null);
   const alocacao = opcional_(avisos, 'Investimentos (alocação ideal)', lerAlocacao_, null);
-  // Ponte v9: os limites de cada critério das camadas, para a checklist das empresas da Watchlist.
+  // Ponte v9: os limites de cada critério das camadas, para a checklist das empresas da Watchlist e das posições.
   const criteriosCamadas = opcional_(avisos, 'Regras da Carteira (critérios das camadas)', lerCriteriosCamadas_, null);
+  const checklistPosicoes = opcional_(avisos, 'Regras da Carteira (camadas das posições)', lerChecklistPosicoes_, {});
+  cart.posicoes.forEach(function (p) { p.checklist = checklistPosicoes[p.ticker] || null; });
   return {
     meta: {
       folha: ss.getName(),
@@ -642,6 +646,41 @@ function lerCriteriosCamadas_() {
       coreA: v_(d[r][iA]),
       coreB: v_(d[r][iB]),
       porque: iP === undefined ? null : v_(d[r][iP])
+    };
+  }
+  return out;
+}
+
+/**
+ * Ponte v9: a checklist das camadas de cada posição (tab Regras da Carteira, secção 4 — a tabela com "Camada pelos
+ * números" e "Camada atribuída"), por ticker. A camada pelos números é a da folha (a mesma conta da Watchlist, mais
+ * "Aposta" sem histórico); a atribuída é a da Avaliação, que só muda com 2 revisões seguidas (regras 9 e 14).
+ */
+function lerChecklistPosicoes_() {
+  const d = grelha_(folha_('Regras da Carteira'), 260).valores;
+  const h = acharLinha_(d, ['Ticker', 'Camada pelos números', 'Camada atribuída']);
+  if (h < 0) throw new Error('não encontrei a tabela da validação das camadas (secção 4)');
+  const m = indice_(d[h]);
+  const out = {};
+  for (let r = h + 1; r < d.length; r++) {
+    const ticker = norm_(d[r][m.Ticker]);
+    // Acaba na primeira linha sem ticker ou com texto (a nota da fonte, logo a seguir à tabela).
+    if (!ticker || /\s/.test(ticker)) break;
+    const revisoes = campoComeca_(d[r], m, 'Revisões seguidas a falhar');
+    out[ticker] = {
+      roic5a: num_(campo_(d[r], m, 'ROIC médio 5 anos')),
+      conversaoFcf: num_(campoComeca_(d[r], m, 'Conversão de FCF')),
+      dividaEbitda: num_(campo_(d[r], m, 'DL ÷ EBITDA')),
+      receitas5a: num_(campo_(d[r], m, 'Receitas (CAGR 5 anos)')),
+      moat: campoComeca_(d[r], m, 'Moat'),
+      ameaca: campo_(d[r], m, 'Ameaça estrutural'),
+      tendenciaMoat: campo_(d[r], m, 'Tendência do moat'),
+      crescimento: num_(campo_(d[r], m, 'Crescimento esperado (2 anos)')),
+      camadaNumeros: campo_(d[r], m, 'Camada pelos números'),
+      camadaAtribuida: campo_(d[r], m, 'Camada atribuída'),
+      coerente: campo_(d[r], m, 'Coerente?'),
+      notas: campoComeca_(d[r], m, 'Notas e perspetiva'),
+      revisoesAFalhar: num_(revisoes) !== null ? revisoes : (revisoes !== null && isFinite(Number(revisoes)) ? Number(revisoes) : null)
     };
   }
   return out;
