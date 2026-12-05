@@ -188,7 +188,7 @@ private fun falha(c: ChecklistCamadas.Criterio, coreA: Boolean): String {
         Chave.DIVIDA -> if (c.valor == null) "dívida sem dados" else "dívida ${vezes(c.valor)} (máx. ${vezes(limite)})"
         Chave.RECEITAS -> if (c.valor == null) "receitas sem dados" else "receitas ${Formatos.pct(c.valor)}/ano (mín. ${Formatos.pct(limite, 0)})"
         Chave.CRESCIMENTO -> "crescimento esperado ${Formatos.pct(c.valor)} (mín. ${Formatos.pct(limite, 0)})"
-        Chave.MOAT -> "moat ${c.texto ?: "sem dados"}"
+        Chave.MOAT -> if (c.texto == null || c.texto == "—") "moat sem classificação" else "moat ${c.texto}"
         Chave.AMEACA -> if (c.texto.equals("Sem histórico", ignoreCase = true)) "sem histórico de lucros" else "ameaça estrutural"
         Chave.TENDENCIA -> "moat a estreitar (↓)"
     }
