@@ -1311,7 +1311,8 @@ class EcrasTest {
         assertEquals(1, compose.onAllNodes(hasContentDescription("Core A: falha")).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodes(hasContentDescription("Core B: falha")).fetchSemanticsNodes().size)
         foto("05e-watchlist-detalhes")
-        compose.onNodeWithText("Classificação").performScrollTo()
+        // A última linha da classificação no fundo do ecrã: fica à vista o bloco todo.
+        compose.onNodeWithText("passa o mínimo de Core B", substring = true).performScrollTo()
         foto("05e2-watchlist-detalhes-classificacao")
         // Tocar num critério mostra o porquê do limite (da tab Regras da Carteira).
         tocar("ROIC médio (5 anos)")
