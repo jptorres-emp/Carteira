@@ -134,7 +134,7 @@ private fun CabecalhoEmpresa(w: ItemWatchlist) {
             w.camadaPotencial?.let { SeloEstado(it, corDaCamada(it)) }
             TextoPequeno("tabela ${nomeCurto(w.tabela)}")
         }
-        w.prioridade?.let { TextoPequeno("Prioridade: $it") }
+        w.prioridade?.let { TextoPequeno(if (it.startsWith("Prioridade", ignoreCase = true)) it else "Prioridade: $it") }
     }
 }
 
@@ -158,7 +158,7 @@ private fun CartaoChecklist(w: ItemWatchlist, r: ChecklistCamadas.Resultado) {
         // Cabeçalho das colunas.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Critério", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Valor", Modifier.width(72.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+            Text("Valor", Modifier.width(84.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
             Text("A", Modifier.width(30.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             Text("B", Modifier.width(30.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
@@ -185,7 +185,7 @@ private fun LinhaCriterio(c: ChecklistCamadas.Criterio, aberto: Boolean, aoTocar
             }
             Text(
                 valorDoCriterio(c),
-                Modifier.width(72.dp),
+                Modifier.width(84.dp),
                 style = MaterialTheme.typography.bodyMedium.numeros(),
                 textAlign = TextAlign.End,
             )
@@ -287,8 +287,8 @@ private fun valorDoCriterio(c: ChecklistCamadas.Criterio): String = when (c.chav
     Chave.DIVIDA -> vezes(c.valor)
     Chave.MOAT, Chave.AMEACA -> c.texto ?: "—"
     Chave.TENDENCIA -> when (c.texto) {
-        "↑" -> "↑ a alargar"
-        "↓" -> "↓ a estreitar"
+        "↑" -> "↑ alarga"
+        "↓" -> "↓ estreita"
         "→" -> "→ estável"
         null -> "—"
         else -> c.texto

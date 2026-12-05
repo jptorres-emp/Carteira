@@ -26,8 +26,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.isToggleable
@@ -1309,6 +1311,8 @@ class EcrasTest {
         assertEquals(1, compose.onAllNodes(hasContentDescription("Core A: falha")).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodes(hasContentDescription("Core B: falha")).fetchSemanticsNodes().size)
         foto("05e-watchlist-detalhes")
+        compose.onNodeWithText("Classificação").performScrollTo()
+        foto("05e2-watchlist-detalhes-classificacao")
         // Tocar num critério mostra o porquê do limite (da tab Regras da Carteira).
         tocar("ROIC médio (5 anos)")
         esperar("Exemplo: o mínimo de Core A fica acima da média do mercado.")
