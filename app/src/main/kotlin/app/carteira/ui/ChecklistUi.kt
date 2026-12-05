@@ -110,7 +110,7 @@ private fun MarcaTeste(t: Teste, camada: String) {
     }
 }
 
-/** "Falha em Core A: …", "Passa todos os critérios de Core B." e o crescimento a vigiar, se houver. */
+/** "Falha em Core A: …" e "Passa todos os critérios de Core B." (ou onde falha em Core B). */
 internal fun linhasDasFalhas(r: ChecklistCamadas.Resultado): List<String> = buildList {
     if (r.passaA) {
         add("Passa todos os critérios de Core A.")
@@ -118,16 +118,17 @@ internal fun linhasDasFalhas(r: ChecklistCamadas.Resultado): List<String> = buil
         add("Falha em Core A: ${r.falhasA.joinToString(", ") { falha(it, true) }}.")
         add(if (r.passaB) "Passa todos os critérios de Core B." else "Falha em Core B: ${r.falhasB.joinToString(", ") { falha(it, false) }}.")
     }
-    r.aVigiar.firstOrNull()?.let { c ->
-        val receitas = r.criterios.firstOrNull { it.chave == Chave.RECEITAS }
-        val emA = c.coreA == Teste.VIGIAR
-        val minimo = if (emA) c.limiteA else c.limiteB
-        val de5anos = if (emA) receitas?.limiteA else receitas?.limiteB
-        add(
-            "Crescimento esperado de ${Formatos.pct(c.valor)}: passa o mínimo de ${if (emA) "Core A" else "Core B"} " +
-                "(${Formatos.pct(minimo, 0)}), mas fica abaixo do dos 5 anos (${Formatos.pct(de5anos, 0)}) — a vigiar (regra 14).",
-        )
-    }
+}
+
+/** O crescimento esperado entre o mínimo da camada e o de 5 anos (regra 14), se for o caso. */
+internal fun linhaAVigiar(r: ChecklistCamadas.Resultado): String? {
+    val c = r.aVigiar.firstOrNull() ?: return null
+    val receitas = r.criterios.firstOrNull { it.chave == Chave.RECEITAS }
+    val emA = c.coreA == Teste.VIGIAR
+    val minimo = if (emA) c.limiteA else c.limiteB
+    val de5anos = if (emA) receitas?.limiteA else receitas?.limiteB
+    return "Crescimento esperado de ${Formatos.pct(c.valor)}: passa o mínimo de ${if (emA) "Core A" else "Core B"} " +
+        "(${Formatos.pct(minimo, 0)}), mas fica abaixo do dos 5 anos (${Formatos.pct(de5anos, 0)}) — a vigiar (regra 14)."
 }
 
 internal fun corDaCamada(camada: String): Color = when (camada.trim().lowercase()) {
@@ -256,6 +257,7 @@ internal fun CartaoChecklistPosicao(p: Posicao, criterios: CriteriosCamadas, tem
                 Situacao.SAIR -> add("Está no plano de saída (tab Regras da Carteira, secção 7).")
                 Situacao.DIFERENTE -> k.coerente?.let { add("Na folha: $it") }
             }
+            linhaAVigiar(r)?.let { add(it) }
             // A conta da app é a da folha; se der outra coisa, mostra a da folha.
             if (k.camadaNumeros != null && k.camadaNumeros != r.camada) {
                 add("A folha dá ${k.camadaNumeros} pelos números (os limites mudaram desde a última leitura?).")

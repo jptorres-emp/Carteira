@@ -268,8 +268,11 @@ class EcrasTest {
                 break
             }
             assentar()
-            val nos = compose.onAllNodes(hasText(texto)).fetchSemanticsNodes()
-            if (nos.isNotEmpty() && nos.first().boundsInRoot.top < altura / 4) return
+            // Só os que estão mesmo no ecrã: a lista compõe o item seguinte antes de o mostrar (sem posição).
+            val noEcra = compose.onAllNodes(hasText(texto)).fetchSemanticsNodes().filter {
+                it.layoutInfo.isPlaced && it.boundsInRoot.height > 0f && it.boundsInRoot.top > 0f
+            }
+            if (noEcra.any { it.boundsInRoot.top < altura / 4 }) return
         }
         fail("Não encontrei \"$texto\" ao deslizar")
     }

@@ -152,6 +152,7 @@ private fun ResultadoCamada(w: ItemWatchlist, r: ChecklistCamadas.Resultado) {
                     "até à revisão seguinte (a vigiar e sem compras).",
             )
         }
+        linhaAVigiar(r)?.let { add(it) }
         // Se os números já não condizem com a tabela onde está (na folha, a célula fica amarela).
         val daTabela = nomeCurto(w.tabela)
         if (daTabela in listOf("Core A", "Core B", "Satélite") && daTabela != r.camada) {
