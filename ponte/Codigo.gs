@@ -25,7 +25,10 @@ const CHAVE = '__CHAVE__';
 // v8: as ações sozinhas mês a mês (tab Ações Histórico, com cada fim de mês fixado em valor pela ponte) e a
 //     alocação ideal do património, com a reserva e o teste de queda (tab Investimentos), para o Desempenho e o
 //     Património da app.
-const VERSAO_PONTE = 8;
+// v9: todas as colunas de cada empresa da Watchlist (os números de 5 anos, o moat, a rendibilidade indicativa, a
+//     troca, o porquê e a camada mantida) e os limites de Core A e Core B da tab Regras da Carteira (secção 1),
+//     para o ecrã de detalhes de cada empresa na app, com a checklist das camadas.
+const VERSAO_PONTE = 9;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -136,6 +139,13 @@ function campo_(linha, mapa, nome) {
   return i === undefined ? null : v_(linha[i]);
 }
 
+/** Como campo_, para cabeçalhos compridos: o primeiro que começa por "inicio" (ex.: "Camada mantida (regra 14…)"). */
+function campoComeca_(linha, mapa, inicio) {
+  const k = norm_(inicio);
+  for (const nome in mapa) if (nome.indexOf(k) === 0) return v_(linha[mapa[nome]]);
+  return null;
+}
+
 /** Índice da primeira linha (a partir de "desde") que tem todos os textos pedidos. */
 function acharLinha_(dados, textos, desde) {
   for (let r = desde || 0; r < dados.length; r++) {
@@ -215,6 +225,8 @@ function lerTudo_(indice) {
   // Ponte v8: as ações sozinhas mês a mês e a alocação ideal do património.
   const serieAcoes = opcional_(avisos, 'Ações Histórico', lerSerieAcoes_, null);
   const alocacao = opcional_(avisos, 'Investimentos (alocação ideal)', lerAlocacao_, null);
+  // Ponte v9: os limites de cada critério das camadas, para a checklist das empresas da Watchlist.
+  const criteriosCamadas = opcional_(avisos, 'Regras da Carteira (critérios das camadas)', lerCriteriosCamadas_, null);
   return {
     meta: {
       folha: ss.getName(),
@@ -248,7 +260,8 @@ function lerTudo_(indice) {
     dividendosPorMes: dividendosPorMes,
     cambioMensal: cambioMensal,
     serieAcoes: serieAcoes,
-    alocacao: alocacao
+    alocacao: alocacao,
+    criteriosCamadas: criteriosCamadas
   };
 }
 
@@ -575,9 +588,61 @@ function lerWatchlist_() {
         camadaPotencial: campo_(d[r], m, 'Camada potencial'),
         crescimento: num_(campo_(d[r], m, 'Crescimento esperado (2 anos)')),
         fcfYield: num_(campo_(d[r], m, 'FCF yield hoje')),
-        testeTroca: campo_(d[r], m, 'Teste de troca')
+        testeTroca: campo_(d[r], m, 'Teste de troca'),
+        // Ponte v9: o resto da linha, para os detalhes da empresa na app.
+        eps: num_(campo_(d[r], m, 'EPS (ttm)')),
+        dividendYield: num_(campoComeca_(d[r], m, 'Dividend Yield')),
+        ameaca: campo_(d[r], m, 'Ameaça estrutural'),
+        tendenciaMoat: campo_(d[r], m, 'Tendência do moat'),
+        roic5a: num_(campo_(d[r], m, 'ROIC médio 5 anos')),
+        roicSemGoodwill: num_(campoComeca_(d[r], m, 'ROIC sem goodwill')),
+        conversaoFcf: num_(campo_(d[r], m, 'Conversão de FCF')),
+        dividaEbitda: num_(campo_(d[r], m, 'DL ÷ EBITDA')),
+        receitas5a: num_(campo_(d[r], m, 'Receitas (CAGR 5 anos)')),
+        rendIndicativa: num_(campo_(d[r], m, 'Rend. indicativa')),
+        substituiria: campo_(d[r], m, 'Substituiria'),
+        rendIndicativaDela: num_(campo_(d[r], m, 'Rend. indicativa dela')),
+        custoFiscalTroca: num_(campoComeca_(d[r], m, 'Custo fiscal da troca')),
+        porque: campo_(d[r], m, 'Porquê'),
+        comprarQuando: campoComeca_(d[r], m, 'Comprar quando'),
+        camadaMantida: campoComeca_(d[r], m, 'Camada mantida')
       });
     }
+  }
+  return out;
+}
+
+/**
+ * Ponte v9: os limites de Core A e Core B da tab Regras da Carteira (secção 1, a tabela "Critério (5 anos +
+ * perspetiva)"), os mesmos que a coluna Camada potencial da Watchlist usa. Cada critério vem com o porquê.
+ */
+function lerCriteriosCamadas_() {
+  const d = grelha_(folha_('Regras da Carteira'), 80).valores;
+  let h = -1;
+  for (let r = 0; r < d.length && h < 0; r++) {
+    const mm = indice_(d[r]);
+    if (norm_(d[r][0]).indexOf('Critério') === 0 && mm['Core A'] !== undefined && mm['Core B'] !== undefined) h = r;
+  }
+  if (h < 0) throw new Error('não encontrei a tabela dos critérios das camadas');
+  const m = indice_(d[h]);
+  const iA = m['Core A'], iB = m['Core B'];
+  const iP = m['Porquê este limite'];
+  const chaves = [
+    ['ROIC', 'roic'], ['Conversão de FCF', 'fcf'], ['Dívida líquida', 'divida'],
+    ['Crescimento das receitas', 'receitas'], ['Crescimento esperado', 'crescimento'], ['Moat', 'moat']
+  ];
+  const out = {};
+  for (let r = h + 1; r < d.length; r++) {
+    const rotulo = norm_(d[r][0]);
+    if (!rotulo || rotulo.indexOf('Parâmetros') === 0) break;
+    const c = chaves.find(function (k) { return rotulo.indexOf(k[0]) === 0; });
+    if (!c) continue;
+    out[c[1]] = {
+      criterio: rotulo,
+      coreA: v_(d[r][iA]),
+      coreB: v_(d[r][iB]),
+      porque: iP === undefined ? null : v_(d[r][iP])
+    };
   }
   return out;
 }

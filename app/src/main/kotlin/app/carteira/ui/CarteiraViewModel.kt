@@ -48,6 +48,9 @@ sealed interface Ecra {
     data object Dividendos : Ecra
     data object Watchlist : Ecra
 
+    /** Os detalhes de uma empresa da Watchlist: a checklist das camadas, o valor e o teste de troca. */
+    data class EmpresaWatchlist(val ticker: String) : Ecra
+
     /** Todas as verificações da tab Regras da Carteira. */
     data object Regras : Ecra
     data class Posicao(val ticker: String) : Ecra

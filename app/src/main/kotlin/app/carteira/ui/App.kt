@@ -161,6 +161,7 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                     Ecra.Mais -> MaisEcra(estado, vm)
                     Ecra.Dividendos -> DividendosEcra(estado, vm)
                     Ecra.Watchlist -> WatchlistEcra(estado, vm)
+                    is Ecra.EmpresaWatchlist -> EmpresaWatchlistEcra(estado, vm, ecra.ticker)
                     Ecra.Regras -> RegrasEcra(estado, vm)
                     is Ecra.Posicao -> PosicaoDetalheEcra(estado, vm, ecra.ticker)
                     is Ecra.Etf -> EtfDetalheEcra(estado, vm, ecra.ticker)
@@ -239,6 +240,8 @@ private fun tituloDe(ecra: Ecra, estado: Estado): String = when (ecra) {
     Ecra.Mais -> "Mais"
     Ecra.Dividendos -> "Dividendos"
     Ecra.Watchlist -> "Watchlist"
+    is Ecra.EmpresaWatchlist -> estado.dados?.watchlist?.firstOrNull { it.ticker == ecra.ticker }?.empresa
+        ?.takeIf { it != "—" } ?: ecra.ticker
     Ecra.Regras -> "Regras da carteira"
     is Ecra.Posicao -> estado.dados?.posicoes?.firstOrNull { it.ticker == ecra.ticker }?.nome ?: ecra.ticker
     is Ecra.Etf -> ecra.ticker

@@ -10,7 +10,7 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 8): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 9): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab
@@ -20,7 +20,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   Patrimonial; e, desde a versão 7, o património por tipo de ativo da tab Investimentos, com as contas que têm
   várias coisas — cripto, ETFs, ações e dinheiro na mesma corretora — repartidas; e, desde a versão 8, as ações
   sozinhas mês a mês da tab Ações Histórico e a alocação ideal do património da tab Investimentos, com a reserva e
-  o teste de queda); `GET ?acao=alertas` devolve só preços e sinais,
+  o teste de queda; e, desde a versão 9, a linha toda de cada empresa da Watchlist — números de 5 anos, moat,
+  rendibilidade indicativa, teste de troca, porquê e camada mantida — e os limites de Core A e Core B da tab Regras
+  da Carteira, secção 1); `GET ?acao=alertas` devolve só preços e sinais,
   para os alertas; `POST` regista uma transação (tab Transações), um dividendo (tab Dividendos Mensais) ou o
   património de um mês (coluna Net Worth (€) da tab Evolução Patrimonial).
   Todos os pedidos levam uma chave secreta. Se uma tab mudar de forma, a resposta traz o resto e um aviso.
@@ -42,7 +44,11 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Dividendos,
   Watchlist (com procura no topo: pelo ticker, com ou sem a bolsa, pelo nome ou pelo setor, sem acentos e com
   letras trocadas se nada bater à letra; se a empresa não está na watchlist mas é uma posição, diz que está na
-  carteira — `dados/Procura.kt`), Regras (todas as verificações da tab Regras da Carteira), Alertas e
+  carteira — `dados/Procura.kt`; e, em cada empresa, «Ver detalhes e checklist»: cada critério de Core A e de Core
+  B com o valor e onde passa ou falha, o porquê do limite ao tocar, e no fim a classificação, com as mesmas contas
+  da coluna Camada potencial da folha (`dados/ChecklistCamadas.kt`, incluindo a exceção do goodwill e a camada
+  mantida pela regra 14), mais o preço face ao valor justo, o intervalo de 52 semanas e o teste de troca com as
+  contas; a checklist precisa da ponte 9), Regras (todas as verificações da tab Regras da Carteira), Alertas e
   Definições. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista

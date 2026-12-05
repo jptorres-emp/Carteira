@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,7 +102,9 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
             items(encontradas.itens, key = { it.tabela + it.ticker }) { w ->
                 val chave = w.tabela + w.ticker
                 // Se só há uma, já vem aberta.
-                CartaoWatchlist(w, aberto == chave || encontradas.itens.size == 1) { aberto = if (aberto == chave) "" else chave }
+                CartaoWatchlist(w, aberto == chave || encontradas.itens.size == 1, { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) }) {
+                    aberto = if (aberto == chave) "" else chave
+                }
             }
             return@ListaAtualizavel
         }
@@ -115,7 +118,9 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
         }
         items(visiveis, key = { it.tabela + it.ticker }) { w ->
             val chave = w.tabela + w.ticker
-            CartaoWatchlist(w, aberto == chave) { aberto = if (aberto == chave) "" else chave }
+            CartaoWatchlist(w, aberto == chave, { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) }) {
+                aberto = if (aberto == chave) "" else chave
+            }
         }
     }
 }
@@ -138,7 +143,7 @@ private fun EntradaNaCarteira(p: Posicao, aoTocar: () -> Unit) {
 private const val FILTRO_JUSTO = "🟢🟡 Abaixo ou perto do justo"
 
 /** "POTENCIAL CORE A" → "Core A". */
-private fun nomeCurto(tabela: String): String {
+internal fun nomeCurto(tabela: String): String {
     val t = tabela.removePrefix("POTENCIAL").trim()
     return when (t.uppercase()) {
         "CORE A" -> "Core A"
@@ -149,7 +154,7 @@ private fun nomeCurto(tabela: String): String {
 }
 
 @Composable
-private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoTocar: () -> Unit) {
+private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoDetalhes: () -> Unit, aoTocar: () -> Unit) {
     CartaoClicavel(aoTocar) {
         Column(
             Modifier.padding(horizontal = 14.dp, vertical = 10.dp).animateContentSize(),
@@ -201,6 +206,10 @@ private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoTocar: () -> Un
                 w.crescimento?.let { LinhaValor("Crescimento esperado", Formatos.pct(it)) }
                 w.fcfYield?.let { LinhaValor("FCF yield", Formatos.pct(it, 2)) }
                 w.intervalo52s?.let { LinhaValor("Intervalo de 52 semanas", it) }
+                // A checklist das camadas, o valor e a troca, num ecrã só para a empresa.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = aoDetalhes) { Text("Ver detalhes e checklist") }
+                }
             }
         }
     }

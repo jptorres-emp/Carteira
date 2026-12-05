@@ -315,8 +315,25 @@ object Leitor {
                     crescimento = it.num("crescimento"),
                     fcfYield = it.num("fcfYield"),
                     testeTroca = it.texto("testeTroca"),
+                    eps = it.num("eps"),
+                    dividendYield = it.num("dividendYield"),
+                    ameaca = it.texto("ameaca"),
+                    tendenciaMoat = it.texto("tendenciaMoat"),
+                    roic5a = it.num("roic5a"),
+                    roicSemGoodwill = it.num("roicSemGoodwill"),
+                    conversaoFcf = it.num("conversaoFcf"),
+                    dividaEbitda = it.num("dividaEbitda"),
+                    receitas5a = it.num("receitas5a"),
+                    rendIndicativa = it.num("rendIndicativa"),
+                    substituiria = it.texto("substituiria"),
+                    rendIndicativaDela = it.num("rendIndicativaDela"),
+                    custoFiscalTroca = it.num("custoFiscalTroca"),
+                    porque = it.texto("porque"),
+                    comprarQuando = it.texto("comprarQuando"),
+                    camadaMantida = it.texto("camadaMantida"),
                 )
             },
+            criteriosCamadas = d.optJSONObject("criteriosCamadas")?.let { lerCriteriosCamadas(it) },
             transacoes = d.lista("transacoes") {
                 Transacao(
                     linha = it.num("linha")?.toInt() ?: 0,
@@ -492,6 +509,23 @@ object Leitor {
             )
         },
     )
+
+    /** Os limites das camadas (ponte v9); um critério em falta fica com o valor da folha a 10/10/2026. */
+    private fun lerCriteriosCamadas(c: JSONObject): CriteriosCamadas {
+        val base = CriteriosCamadas()
+        fun limite(k: String, omissao: LimiteCamada): LimiteCamada {
+            val o = c.optJSONObject(k) ?: return omissao
+            return LimiteCamada(o.num("coreA") ?: omissao.coreA, o.num("coreB") ?: omissao.coreB, o.texto("porque"))
+        }
+        return CriteriosCamadas(
+            roic = limite("roic", base.roic),
+            fcf = limite("fcf", base.fcf),
+            divida = limite("divida", base.divida),
+            receitas = limite("receitas", base.receitas),
+            crescimento = limite("crescimento", base.crescimento),
+            porqueMoat = c.optJSONObject("moat")?.texto("porque"),
+        )
+    }
 
     // ── Ajudas: org.json devolve "null" em texto e NaN em números; aqui ficam null. ──
 

@@ -1288,6 +1288,83 @@ class EcrasTest {
         esperar("12 empresas, das mais baratas")
     }
 
+    /** Watchlist: os detalhes de uma empresa, com a checklist das camadas e a classificação no fim. */
+    @Test
+    fun detalhesDaWatchlist() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Mais")
+        tocar("Watchlist")
+        esperar("Oportunidades agora")
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("kapa")
+        assentar()
+        tocar("Ver detalhes e checklist")
+        compose.runOnIdle { assertEquals(Ecra.EmpresaWatchlist("KAPA"), vm.estado.value.pilha.last()) }
+        esperar("Checklist das camadas")
+        // A KAPA passa Core B e falha Core A só no crescimento: a regra 14 mantém-na em Core A.
+        esperar("Falha em Core A: crescimento esperado 4,0% (mín. 7%).")
+        esperar("Passa todos os critérios de Core B.")
+        esperar("Fica Core A pela regra 14")
+        esperar("passa o mínimo de Core B (4%), mas fica abaixo do dos 5 anos (5%)")
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Core A: falha")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(hasContentDescription("Core B: falha")).fetchSemanticsNodes().size)
+        foto("05e-watchlist-detalhes")
+        // Tocar num critério mostra o porquê do limite (da tab Regras da Carteira).
+        tocar("ROIC médio (5 anos)")
+        esperar("Exemplo: o mínimo de Core A fica acima da média do mercado.")
+        // Mais abaixo: o valor justo e o teste de troca, com as contas.
+        deslizarPara(3)
+        esperar("= Rend. indicativa")
+        esperar("Vantagem depois do imposto")
+        esperar("✗ +1,0%/ano face a GIRA (mín. +2%)")
+        foto("05f-watchlist-detalhes-troca")
+    }
+
+    /** Uma Core B que falha Core A em vários critérios, e a exceção do goodwill numa Core A. */
+    @Test
+    fun checklistDeOutrasEmpresas() {
+        abrir()
+        esperar("Fazer agora")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("RIOS")) }
+        assentar()
+        esperar("Falha em Core A: ROIC 16,0% (mín. 20%), dívida 2,40x (máx. 1,50x), receitas 5,5%/ano (mín. 8%).")
+        esperar("Passa todos os critérios de Core B.")
+        tocarDescricao("Voltar")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("NEVE")) }
+        assentar()
+        esperar("Passa todos os critérios de Core A.")
+        esperar("Conta o ROIC sem goodwill (exceção da regra 2); com goodwill é 12,0%.")
+        // Uma satélite com o moat a estreitar e a dívida alta.
+        tocarDescricao("Voltar")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("TEJO")) }
+        assentar()
+        esperar("Falha em Core B: ROIC 12,0% (mín. 15%), conversão de FCF 65% (mín. 70%), dívida 3,10x (máx. 2,50x), moat Estreita, moat a estreitar (↓).")
+        foto("05g-watchlist-detalhes-satelite")
+    }
+
+    /** Com a ponte 8 (sem os números de 5 anos), os detalhes dizem como ter a checklist. */
+    @Test
+    fun detalhesComPonteAntiga() {
+        val raiz = JSONObject(amostra)
+        val dados = raiz.getJSONObject("dados")
+        dados.remove("criteriosCamadas")
+        val lista = dados.getJSONArray("watchlist")
+        val novos = listOf(
+            "eps", "dividendYield", "ameaca", "tendenciaMoat", "roic5a", "roicSemGoodwill", "conversaoFcf", "dividaEbitda",
+            "receitas5a", "rendIndicativa", "substituiria", "rendIndicativaDela", "custoFiscalTroca", "porque", "comprarQuando",
+            "camadaMantida",
+        )
+        for (i in 0 until lista.length()) novos.forEach { lista.getJSONObject(i).remove(it) }
+        abrir(dados = raiz.toString())
+        esperar("Fazer agora")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("MONT")) }
+        assentar()
+        esperar("Camada na folha")
+        esperar("publica a ponte 9")
+        deslizarPara(2)
+        esperar("Valor justo")
+    }
+
     /** Mais: dividendos, watchlist, regras, alertas e definições; as regras todas num ecrã. */
     @Test
     fun separadorMaisERegras() {

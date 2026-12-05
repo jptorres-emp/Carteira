@@ -46,6 +46,8 @@ data class Dados(
     val serieAcoes: SerieAcoes? = null,
     /** A alocação ideal do património, a reserva e o teste de queda (tab Investimentos, ponte v8). */
     val alocacao: Alocacao? = null,
+    /** Os limites de Core A e Core B (tab Regras da Carteira, ponte v9). */
+    val criteriosCamadas: CriteriosCamadas? = null,
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }
@@ -402,6 +404,50 @@ data class ItemWatchlist(
     val fcfYield: Double?,
     /** "✓ Avaliar troca com XYZ: +9,1%/ano", "⏳ ...", "✗ ...". */
     val testeTroca: String? = null,
+    // Ponte v9: o resto da linha da Watchlist, para os detalhes e a checklist das camadas.
+    val eps: Double? = null,
+    val dividendYield: Double? = null,
+    /** "Sim" ou "Não" (ameaça estrutural: IA, patentes, regulação). */
+    val ameaca: String? = null,
+    /** "↑", "→" ou "↓". */
+    val tendenciaMoat: String? = null,
+    val roic5a: Double? = null,
+    /** O ROIC sem o goodwill e os intangíveis comprados, quando a exceção da regra 2 se aplica. */
+    val roicSemGoodwill: Double? = null,
+    /** Σ FCF ÷ Σ lucro em 5 anos (1,17 = 117%). */
+    val conversaoFcf: Double? = null,
+    /** Dívida líquida ÷ EBITDA, em vezes (negativa = mais caixa do que dívida). */
+    val dividaEbitda: Double? = null,
+    /** Receitas, crescimento médio dos últimos 5 anos. */
+    val receitas5a: Double? = null,
+    /** FCF yield + crescimento esperado (máx. 8%; sem previsão, o dos 5 anos). */
+    val rendIndicativa: Double? = null,
+    /** A posição que esta substituiria no teste de troca. */
+    val substituiria: String? = null,
+    val rendIndicativaDela: Double? = null,
+    /** O imposto de vender a outra, diluído pelos anos do teste (por ano). */
+    val custoFiscalTroca: Double? = null,
+    val porque: String? = null,
+    val comprarQuando: String? = null,
+    /** A camada que fica pela regra 14 na 1.ª revisão a falhar só no crescimento (vazio na maioria). */
+    val camadaMantida: String? = null,
+)
+
+/** Um critério das camadas: o limite de Core A e de Core B e o porquê (tab Regras da Carteira, secção 1). */
+data class LimiteCamada(val coreA: Double?, val coreB: Double?, val porque: String? = null)
+
+/**
+ * Os limites das camadas (ponte v9). Sem a ponte v9, ficam os da folha a 10/10/2026, os mesmos da coluna
+ * Camada potencial da Watchlist.
+ */
+data class CriteriosCamadas(
+    val roic: LimiteCamada = LimiteCamada(0.20, 0.15),
+    val fcf: LimiteCamada = LimiteCamada(0.70, 0.70),
+    val divida: LimiteCamada = LimiteCamada(1.5, 2.5),
+    val receitas: LimiteCamada = LimiteCamada(0.08, 0.05),
+    val crescimento: LimiteCamada = LimiteCamada(0.07, 0.04),
+    /** O porquê do critério do moat (o moat não tem limite numérico). */
+    val porqueMoat: String? = null,
 )
 
 data class Transacao(
