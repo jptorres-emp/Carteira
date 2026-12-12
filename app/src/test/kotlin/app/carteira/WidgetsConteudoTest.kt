@@ -4,6 +4,7 @@ import app.carteira.dados.Leitor
 import app.carteira.dados.MesReforco
 import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.RegistoReforco
+import app.carteira.ui.ItemAfazer
 import app.carteira.ui.Preferencias
 import app.carteira.ui.TipoAfazer
 import app.carteira.widgets.ConteudoWidgets
@@ -74,15 +75,18 @@ class WidgetsConteudoTest {
     fun fazerAgora() {
         val c = ConteudoWidgets.fazerAgora(d, MesReforco("2026-11"), Preferencias(), hoje, FormatoWidget(false))
         val titulos = c.linhas.map { sem(it.titulo) }
-        // O reforço (400 € do plano da folha: GIRA e MUND), o património de outubro por gravar e os dividendos do mês.
+        // O reforço (400 € do plano da folha: GIRA e MUND) e os dividendos do mês.
         assertEquals("Reforço de novembro: 400 € por investir", titulos[0])
         assertEquals("→ GIRA, MUND", c.linhas[0].detalhe)
         assertEquals("ECRA:Reforco", c.linhas[0].abrir)
-        assertEquals("Gravar o património de outubro", titulos[1])
-        assertEquals("ECRA:AtualizarPatrimonio:2026-10", c.linhas[1].abrir)
-        assertEquals("Dividendos de novembro", titulos[2])
-        assertEquals("EMRG, CAST, GIRA, HORT, LON:ESTR · ≈ 42 € líquidos", sem(c.linhas[2].detalhe))
-        assertEquals("ECRA:Dividendo", c.linhas[2].abrir)
+        assertEquals("Dividendos de novembro", titulos[1])
+        assertEquals("EMRG, CAST, GIRA, HORT, LON:ESTR · ≈ 42 € líquidos", sem(c.linhas[1].detalhe))
+        assertEquals("ECRA:Dividendo", c.linhas[1].abrir)
+        // O património de um mês por gravar abre o registo desse mês.
+        assertEquals(
+            "ECRA:AtualizarPatrimonio:2026-10",
+            ConteudoWidgets.abrirDe(ItemAfazer(TipoAfazer.PATRIMONIO, "Gravar o património de outubro", null, mes = "2026-10")),
+        )
         // O que as regras pedem: reduzir a BORE, sair da CAST, o setor acima do limite.
         assertTrue(c.linhas.any { it.abrir == "P:BORE" && it.tipo == TipoAfazer.REDUZIR })
         assertTrue(c.linhas.any { it.abrir == "P:CAST" && it.tipo == TipoAfazer.SAIR })
@@ -107,6 +111,6 @@ class WidgetsConteudoTest {
         // Modo privado: sem valores em euros.
         val p = ConteudoWidgets.fazerAgora(d, MesReforco("2026-11"), Preferencias(), hoje, FormatoWidget(true))
         assertEquals("Reforço de novembro: ••• € por investir", sem(p.linhas[0].titulo))
-        assertTrue(sem(p.linhas[2].detalhe)!!.endsWith("≈ ••• € líquidos"))
+        assertTrue(sem(p.linhas[1].detalhe)!!.endsWith("≈ ••• € líquidos"))
     }
 }

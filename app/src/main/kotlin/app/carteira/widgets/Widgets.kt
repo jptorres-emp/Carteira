@@ -146,7 +146,8 @@ object Widgets {
      * Fazer agora, o número de linhas).
      */
     internal fun variantes(tipo: TipoWidget): List<Pair<SizeF, Int>> = when (tipo) {
-        TipoWidget.PATRIMONIO, TipoWidget.OBJETIVOS -> listOf(SizeF(100f, 40f) to 0, SizeF(180f, 100f) to 1)
+        // 0: só o número; 1: com o cabeçalho; 2: tudo (as partes do património, a legenda e o rodapé dos objetivos).
+        TipoWidget.PATRIMONIO, TipoWidget.OBJETIVOS -> listOf(SizeF(100f, 40f) to 0, SizeF(180f, 100f) to 1, SizeF(180f, 130f) to 2)
         // Cada linha ocupa uns 38 dp; o cabeçalho e as margens, uns 48.
         TipoWidget.FAZER_AGORA -> listOf(
             SizeF(150f, 50f) to 1,
@@ -162,11 +163,11 @@ object Widgets {
         val f = FormatoWidget(repo.privado)
         val hoje = LocalDate.now()
         return when (tipo) {
-            TipoWidget.PATRIMONIO -> patrimonio(contexto, d?.let { ConteudoWidgets.patrimonio(it, f, hoje) }, nivel > 0, repo.configurado)
+            TipoWidget.PATRIMONIO -> patrimonio(contexto, d?.let { ConteudoWidgets.patrimonio(it, f, hoje) }, nivel, repo.configurado)
             TipoWidget.OBJETIVOS -> objetivos(
                 contexto,
                 d?.let { ConteudoWidgets.objetivos(it, MoedaComparacao.de(repo.moedaObjetivos)) },
-                nivel > 0,
+                nivel,
                 repo.configurado,
             )
             TipoWidget.FAZER_AGORA -> {
@@ -179,7 +180,8 @@ object Widgets {
 
     // ───────────────────────────── Desenho ─────────────────────────────
 
-    private fun patrimonio(ctx: Context, c: ConteudoPatrimonio?, grande: Boolean, configurado: Boolean): RemoteViews {
+    private fun patrimonio(ctx: Context, c: ConteudoPatrimonio?, nivel: Int, configurado: Boolean): RemoteViews {
+        val grande = nivel > 0
         val rv = RemoteViews(ctx.packageName, if (grande) R.layout.widget_patrimonio else R.layout.widget_patrimonio_pequeno)
         rv.setOnClickPendingIntent(android.R.id.background, abrirApp(ctx, "ECRA:Hoje"))
         if (c == null) {
@@ -208,7 +210,9 @@ object Widgets {
             }
             rv.setTextViewText(R.id.variacao, if (texto.isEmpty()) "Sem variação de hoje" else texto)
             rv.setTextViewText(R.id.partes, c.partes)
-            rv.setViewVisibility(R.id.divisoria, View.VISIBLE)
+            val comPartes = if (nivel > 1) View.VISIBLE else View.GONE
+            rv.setViewVisibility(R.id.divisoria, comPartes)
+            rv.setViewVisibility(R.id.partes, comPartes)
             botaoAtualizar(ctx, rv, TipoWidget.PATRIMONIO, configurado)
         } else {
             val texto = SpannableStringBuilder()
@@ -220,7 +224,8 @@ object Widgets {
         return rv
     }
 
-    private fun objetivos(ctx: Context, c: ConteudoObjetivos?, grande: Boolean, configurado: Boolean): RemoteViews {
+    private fun objetivos(ctx: Context, c: ConteudoObjetivos?, nivel: Int, configurado: Boolean): RemoteViews {
+        val grande = nivel > 0
         val rv = RemoteViews(ctx.packageName, if (grande) R.layout.widget_objetivos else R.layout.widget_objetivos_pequeno)
         rv.setOnClickPendingIntent(android.R.id.background, abrirApp(ctx, "ECRA:Objetivos"))
         if (c == null) {
@@ -247,9 +252,12 @@ object Widgets {
             corDoTexto(ctx, rv, R.id.vs_sp, corVs)
             return rv
         }
+        // Sem altura para a legenda ("por ano desde…"), o "por ano" passa para o número.
+        val completo = nivel > 1
         rv.setTextViewText(R.id.titulo, c.titulo)
-        rv.setTextViewText(R.id.valor, c.valor)
+        rv.setTextViewText(R.id.valor, if (completo || c.vsSp == null) c.valor else "${c.valor}/ano")
         rv.setTextViewText(R.id.legenda, c.legenda)
+        rv.setViewVisibility(R.id.legenda, if (completo || c.vsSp == null) View.VISIBLE else View.GONE)
         if (c.vsSp != null) {
             rv.setViewVisibility(R.id.vs_sp, View.VISIBLE)
             rv.setTextViewText(R.id.vs_sp, c.vsSp)
@@ -282,7 +290,7 @@ object Widgets {
                 },
             )
         }
-        if (c.rodape != null) {
+        if (c.rodape != null && completo) {
             rv.setViewVisibility(R.id.rodape, View.VISIBLE)
             rv.setTextViewText(R.id.rodape, c.rodape)
         } else {

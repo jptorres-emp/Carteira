@@ -1260,11 +1260,14 @@ class EcrasTest {
         tocarSeparador("Mais")
         esperar("3 de 7 objetivos no caminho · à frente do S&P 500 em 1 de 5 anos")
         tocar("Objetivos")
+        // No cartão do topo, "S&P 500" não parte a linha (espaço inquebrável).
+        val sp = "S&P${Formatos.NB}500"
         esperar("Onde me situo · em euros")
         esperar("+6,6%")
-        esperar("4,9${Formatos.NB}pp por ano atrás do S&P 500")
-        esperar("À frente do S&P 500 em 1 de 5 anos")
-        esperar("2026 até agora: carteira +5,4% · S&P 500 +6,7%")
+        esperar("por ano desde set/2022")
+        esperar("4,9${Formatos.NB}pp atrás do $sp")
+        esperar("À frente do $sp em 1 de 5 anos")
+        esperar("2026 até agora: carteira +5,4% · $sp +6,7%")
         foto("60-objetivos")
         // Itens: 0 moeda, 1 onde me situo, 2 objetivos, 3 ano a ano, 4 diferença em cada ano, 5 crescimento, 6 rodapé.
         deslizarPara(2)
@@ -1298,7 +1301,7 @@ class EcrasTest {
         tocarFiltro("Em dólares")
         esperar("Onde me situo · em dólares")
         esperar("+11,0%")
-        esperar("5,1${Formatos.NB}pp por ano atrás do S&P 500")
+        esperar("5,1${Formatos.NB}pp atrás do $sp")
         assertEquals("Em dólares", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("moeda_objetivos", null))
         foto("60g-objetivos-dolares")
         deslizarPara(5)

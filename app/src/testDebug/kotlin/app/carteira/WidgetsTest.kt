@@ -126,11 +126,15 @@ class WidgetsTest {
 
     @Test
     fun patrimonio() {
-        val grande = desenhar("50-widget-patrimonio", TipoWidget.PATRIMONIO, 1, 300, 130)
+        val grande = desenhar("50-widget-patrimonio", TipoWidget.PATRIMONIO, 2, 300, 140)
         contem(grande, "Património")
         contem(grande, "31 894 €")
         contem(grande, "Ações 12 551 € · ETFs 5 344 € · Resto 14 000 €")
         contem(grande, " hoje")
+        // Com menos altura, sem as partes.
+        val medio = desenhar("50c-widget-patrimonio-medio", TipoWidget.PATRIMONIO, 1, 300, 110)
+        contem(medio, "31 894 €")
+        assertFalse(textos(medio).any { it.contains("Ações") })
         val pequeno = desenhar("50b-widget-patrimonio-pequeno", TipoWidget.PATRIMONIO, 0, 170, 64)
         contem(pequeno, "31 894 €")
         assertFalse(textos(pequeno).any { it.contains("Ações") })
@@ -138,7 +142,7 @@ class WidgetsTest {
 
     @Test
     fun ondeMeSituo() {
-        val grande = desenhar("51-widget-objetivos", TipoWidget.OBJETIVOS, 1, 330, 140)
+        val grande = desenhar("51-widget-objetivos", TipoWidget.OBJETIVOS, 2, 330, 140)
         contem(grande, "Onde me situo · em euros")
         contem(grande, "+6,6%")
         contem(grande, "▼ 4,9 pp atrás do S&P 500")
@@ -148,24 +152,30 @@ class WidgetsTest {
         val pequeno = desenhar("51b-widget-objetivos-pequeno", TipoWidget.OBJETIVOS, 0, 170, 64)
         contem(pequeno, "+6,6%/ano")
         contem(pequeno, "▼ 4,9 pp vs S&P 500")
+        // Com menos altura: o "por ano" vai para o número e o rodapé sai.
+        val medio = desenhar("51d-widget-objetivos-medio", TipoWidget.OBJETIVOS, 1, 330, 110)
+        contem(medio, "+6,6%/ano")
+        contem(medio, "Sem risco")
+        assertFalse(textos(medio).any { it.contains("objetivos no caminho") })
         // A moeda é a do ecrã Objetivos.
         app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().putString("moeda_objetivos", "Em dólares").commit()
-        val usd = desenhar("51c-widget-objetivos-dolares", TipoWidget.OBJETIVOS, 1, 330, 140)
+        val usd = desenhar("51c-widget-objetivos-dolares", TipoWidget.OBJETIVOS, 2, 330, 140)
         contem(usd, "Onde me situo · em dólares")
         contem(usd, "+11,0%")
     }
 
     @Test
     fun fazerAgoraConformeAAltura() {
-        // Duas linhas: o reforço e o património por gravar; o título diz que são 8 ao todo.
+        // Duas linhas: o reforço e os dividendos do mês; o título diz que são 8 ao todo.
         val baixo = desenhar("52-widget-fazer-agora-2-linhas", TipoWidget.FAZER_AGORA, 2, 330, 130)
         contem(baixo, "Fazer agora · 8")
         contem(baixo, "por investir")
-        contem(baixo, "Gravar o património de outubro")
-        assertFalse(textos(baixo).any { it.contains("Dividendos de novembro") })
+        contem(baixo, "Dividendos de novembro")
+        assertFalse(textos(baixo).any { it.contains("BORE") })
+        // Cinco: também o que as regras pedem (reduzir a BORE, sair da CAST).
         val alto = desenhar("52b-widget-fazer-agora-5-linhas", TipoWidget.FAZER_AGORA, 5, 330, 250)
-        contem(alto, "Dividendos de novembro")
         contem(alto, "BORE")
+        contem(alto, "Sair")
         contem(alto, "Reforço")
         val pequeno = desenhar("52c-widget-fazer-agora-1-linha", TipoWidget.FAZER_AGORA, 1, 250, 80)
         contem(pequeno, "por investir")
@@ -174,7 +184,7 @@ class WidgetsTest {
     @Test
     fun modoPrivadoEscondeOsValores() {
         app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().putBoolean("privado", true).commit()
-        val v = desenhar("53-widget-patrimonio-privado", TipoWidget.PATRIMONIO, 1, 300, 130)
+        val v = desenhar("53-widget-patrimonio-privado", TipoWidget.PATRIMONIO, 2, 300, 140)
         contem(v, "••• €")
         val comValor = Regex("\\d €")
         assertFalse(textos(v).toString(), textos(v).any { comValor.containsMatchIn(it) })
@@ -193,9 +203,9 @@ class WidgetsTest {
     @Test
     @Config(qualifiers = "+night")
     fun temaEscuro() {
-        desenhar("55-escuro-widget-objetivos", TipoWidget.OBJETIVOS, 1, 330, 140)
+        desenhar("55-escuro-widget-objetivos", TipoWidget.OBJETIVOS, 2, 330, 140)
         desenhar("55b-escuro-widget-fazer-agora", TipoWidget.FAZER_AGORA, 4, 330, 210)
-        desenhar("55c-escuro-widget-patrimonio", TipoWidget.PATRIMONIO, 1, 300, 130)
+        desenhar("55c-escuro-widget-patrimonio", TipoWidget.PATRIMONIO, 2, 300, 140)
     }
 
     /** Um widget no ecrã: o sistema chama o onUpdate; o ↻ pede dados à ponte e a cópia nova fica para a app e os widgets. */

@@ -69,6 +69,9 @@ import kotlin.math.roundToInt
 /** Mundo no gráfico e na tabela: o azul das categorias (o S&P 500 é o dourado de toda a app). */
 private val corMundo = Paleta.categoria(1)
 
+/** "S&P 500" sem partir a linha entre as duas palavras. */
+private val SP = "S&P${Formatos.NB}500"
+
 /**
  * Objetivos ("onde me situo?"): a carteira desde set/2022 contra o S&P 500, o mundo e a taxa sem risco, os objetivos da
  * folha, cada ano lado a lado, a diferença de cada ano e quanto valem 100 investidos no início. Tudo da tab Evolução
@@ -124,24 +127,11 @@ private fun CartaoOndeEstou(o: OndeEstou) {
                 style = MaterialTheme.typography.labelLarge,
                 color = branco.copy(alpha = 0.75f),
             )
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    Formatos.pctSinal(o.carteiraPorAno),
-                    style = MaterialTheme.typography.displaySmall.numeros(),
-                    fontWeight = FontWeight.SemiBold,
-                    color = branco,
-                )
-                Text(
-                    " por ano desde ${o.desde ?: "o início"}",
-                    modifier = Modifier.padding(bottom = 6.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = branco.copy(alpha = 0.75f),
-                )
-            }
+            NumeroComLegenda(Formatos.pctSinal(o.carteiraPorAno), "por ano desde ${o.desde ?: "o início"}")
             sp?.diferenca?.let { dif ->
                 SeloHero(
-                    "${if (dif >= 0) "▲" else "▼"} ${Formatos.pp(abs(dif)).removePrefix("+")} por ano " +
-                        (if (dif >= 0) "à frente do S&P 500" else "atrás do S&P 500"),
+                    "${if (dif >= 0) "▲" else "▼"} ${Formatos.pp(abs(dif)).removePrefix("+")} " +
+                        (if (dif >= 0) "à frente do $SP" else "atrás do $SP"),
                     dif >= 0,
                 )
             }
@@ -153,15 +143,44 @@ private fun CartaoOndeEstou(o: OndeEstou) {
                 }
             }
             val linhas = listOfNotNull(
-                sp?.takeIf { it.anosComparados > 0 }?.let { "À frente do S&P 500 em ${it.anosGanhos} de ${it.anosComparados} anos" },
+                sp?.takeIf { it.anosComparados > 0 }?.let { "À frente do $SP em ${it.anosGanhos} de ${it.anosComparados} anos" },
                 o.esteAno?.let { ano ->
                     val x = ano.em(o.moeda)
-                    "${ano.ano} até agora: carteira ${Formatos.pctSinal(x.carteira)} · S&P 500 ${Formatos.pctSinal(x.sp500)}"
+                    "${ano.ano} até agora: carteira ${Formatos.pctSinal(x.carteira)} · $SP ${Formatos.pctSinal(x.sp500)}"
                 },
             )
             if (linhas.isNotEmpty()) {
                 HorizontalDivider(color = branco.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 6.dp))
                 linhas.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = branco.copy(alpha = 0.85f)) }
+            }
+        }
+    }
+}
+
+/**
+ * O número grande e, ao lado, "por ano desde set/2022"; se não couberem lado a lado (ecrã estreito, letra grande), a
+ * legenda passa inteira para a linha de baixo.
+ */
+@Composable
+private fun NumeroComLegenda(numero: String, legenda: String) {
+    val estiloNumero = MaterialTheme.typography.displaySmall.numeros().copy(fontWeight = FontWeight.SemiBold)
+    val estiloLegenda = MaterialTheme.typography.titleSmall
+    val medidor = rememberTextMeasurer()
+    val densidade = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val largura = with(densidade) {
+            (medidor.measure(numero, estiloNumero).size.width + medidor.measure(" $legenda", estiloLegenda).size.width).toDp()
+        }
+        val cor = Color.White.copy(alpha = 0.75f)
+        if (largura <= maxWidth) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(numero, style = estiloNumero, color = Color.White)
+                Text(" $legenda", modifier = Modifier.padding(bottom = 6.dp), style = estiloLegenda, color = cor)
+            }
+        } else {
+            Column {
+                Text(numero, style = estiloNumero, color = Color.White)
+                Text(legenda, style = estiloLegenda, color = cor)
             }
         }
     }
@@ -253,16 +272,17 @@ private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao) {
             val valores = (linhas + rodape).flatMap { l -> listOf(l.r.carteira, l.r.sp500, l.r.mundo, l.r.semRisco).map { Formatos.pctSinal(it) } }
             val base = MaterialTheme.typography.labelLarge.numeros()
             val estiloValor = estiloQueCabeEm(valores, unidade - 4.dp, base.copy(fontWeight = FontWeight.SemiBold))
-            val estiloRotulo = estiloQueCabeEm((linhas + rodape).map { it.rotulo }, unidade * PESO_ROTULO - 4.dp, base.copy(fontWeight = FontWeight.SemiBold))
+            val estiloAno = estiloQueCabeEm(linhas.map { it.rotulo }, unidade * PESO_ROTULO - 4.dp, base.copy(fontWeight = FontWeight.SemiBold))
+            val estiloResumo = estiloQueCabeEm(rodape.map { it.rotulo }, unidade * PESO_ROTULO - 4.dp, base.copy(fontWeight = FontWeight.SemiBold))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     CelulaCabecalho("Ano", Modifier.weight(PESO_ROTULO), TextAlign.Start)
                     COLUNAS.forEach { CelulaCabecalho(it, Modifier.weight(1f), TextAlign.End) }
                 }
-                linhas.forEach { LinhaTabelaAnos(it, estiloRotulo, estiloValor) }
+                linhas.forEach { LinhaTabelaAnos(it, estiloAno, estiloValor) }
                 if (rodape.isNotEmpty()) {
                     HorizontalDivider(color = corBordaCartao())
-                    rodape.forEach { LinhaTabelaAnos(it, estiloRotulo, estiloValor) }
+                    rodape.forEach { LinhaTabelaAnos(it, estiloResumo, estiloValor) }
                 }
             }
         }
@@ -359,7 +379,7 @@ private fun CartaoDiferencas(o: OndeEstou) {
         dica = "A rentabilidade da carteira menos a da referência, em pontos percentuais, em cada ano (${o.moeda.rotulo.lowercase()}). " +
             "O primeiro ano começa no fim de setembro e o corrente vai até hoje.",
     ) {
-        Filtros(Referencia.entries.map { it.rotulo }, r.rotulo, compacto = true) { rotulo = it }
+        Filtros(Referencia.entries.map { it.rotulo }, r.rotulo, compacto = true, quebrar = true) { rotulo = it }
         if (c.diferencas.isEmpty()) {
             TextoPequeno("A folha ainda não tem ${r.minusculas} nos anos da tabela.")
             return@Cartao
@@ -370,24 +390,31 @@ private fun CartaoDiferencas(o: OndeEstou) {
             fontWeight = FontWeight.Medium,
         )
         val escala = c.diferencas.maxOf { abs(it.diferenca) }.takeIf { it > 0 } ?: 1.0
-        c.diferencas.forEach { dAno ->
+        // O ano e os pp com a largura do maior, para os eixos das barras ficarem alinhados.
+        val estiloAno = MaterialTheme.typography.labelLarge.numeros()
+        val estiloPp = estiloAno.copy(fontWeight = FontWeight.SemiBold)
+        val medidor = rememberTextMeasurer()
+        val densidade = LocalDensity.current
+        val rotulos = c.diferencas.map { it.ano.ano.toString() + if (it.ano.parcial) "*" else "" }
+        val larguraAno = with(densidade) { rotulos.maxOf { medidor.measure(it, estiloAno).size.width }.toDp() } + 2.dp
+        val larguraPp = with(densidade) { c.diferencas.maxOf { medidor.measure(Formatos.pp(it.diferenca), estiloPp).size.width }.toDp() } + 2.dp
+        c.diferencas.forEachIndexed { k, dAno ->
             Row(
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    dAno.ano.ano.toString() + if (dAno.ano.parcial) "*" else "",
-                    modifier = Modifier.widthIn(min = 48.dp),
-                    style = MaterialTheme.typography.labelLarge.numeros(),
+                    rotulos[k],
+                    modifier = Modifier.width(larguraAno),
+                    style = estiloAno,
                     maxLines = 1,
                     softWrap = false,
                 )
                 BarraDivergente(dAno.diferenca, escala, Modifier.weight(1f).padding(horizontal = 8.dp))
                 Text(
                     Formatos.pp(dAno.diferenca),
-                    modifier = Modifier.widthIn(min = 64.dp),
-                    style = MaterialTheme.typography.labelLarge.numeros(),
-                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.width(larguraPp),
+                    style = estiloPp,
                     color = legivel(if (dAno.diferenca >= 0) Paleta.verde else Paleta.vermelho),
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -459,7 +486,7 @@ private fun GraficoCrescimento(
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
     val corBase = MaterialTheme.colorScheme.outline
     val corFundo = corCartao()
-    val (baixo, alto) = remember(pontos) {
+    val (baixo, alto, intervalos) = remember(pontos) {
         escalaCrescimento(pontos.flatMap { listOfNotNull(it.carteira, it.sp500, it.mundo, it.semRisco) } + 100.0)
     }
     val n = pontos.size
@@ -485,8 +512,8 @@ private fun GraficoCrescimento(
             val h = size.height
             val x = { k: Int -> w * k / (n - 1) }
             val y = { v: Double -> (h - (v - baixo) / (alto - baixo) * h).toFloat() }
-            for (g in 0..3) {
-                val yy = h * g / 3
+            for (g in 0..intervalos) {
+                val yy = h * g / intervalos
                 drawLine(corGrelha, Offset(0f, yy), Offset(w, yy), strokeWidth = 1f)
             }
             // Os 100 do início.
@@ -524,9 +551,9 @@ private fun GraficoCrescimento(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.End,
         ) {
-            for (g in 3 downTo 0) {
+            for (g in intervalos downTo 0) {
                 Text(
-                    Formatos.numero(baixo + (alto - baixo) * g / 3, 0),
+                    Formatos.numero(baixo + (alto - baixo) * g / intervalos, 0),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -535,15 +562,21 @@ private fun GraficoCrescimento(
     }
 }
 
-/** Dezenas redondas à volta dos valores, com um pouco de folga. */
-private fun escalaCrescimento(valores: List<Double>): Pair<Double, Double> {
-    val minimo = valores.minOrNull() ?: 100.0
-    val maximo = valores.maxOrNull() ?: 100.0
-    var baixo = floor((minimo - 2) / 10) * 10
-    var alto = ceil((maximo + 2) / 10) * 10
-    if (alto - baixo < 30) alto = baixo + 30
-    if (baixo < 0) baixo = 0.0
-    return baixo to alto
+/**
+ * A escala do gráfico: de [baixo] a [alto] em [intervalos] passos redondos (5, 10, 20, 25, 50…), com um pouco de
+ * folga à volta dos valores.
+ */
+private data class Escala(val baixo: Double, val alto: Double, val intervalos: Int)
+
+private fun escalaCrescimento(valores: List<Double>): Escala {
+    val minimo = (valores.minOrNull() ?: 100.0) - 2
+    val maximo = (valores.maxOrNull() ?: 100.0) + 2
+    for (passo in listOf(5.0, 10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0)) {
+        val baixo = (floor(minimo / passo) * passo).coerceAtLeast(0.0)
+        val n = ceil((maximo - baixo) / passo).toInt().coerceAtLeast(2)
+        if (n <= 5) return Escala(baixo, baixo + n * passo, n)
+    }
+    return Escala(0.0, ceil(maximo / 1000) * 1000, 4)
 }
 
 private fun pontoEm(px: Float, largura: Float, n: Int): Int =
