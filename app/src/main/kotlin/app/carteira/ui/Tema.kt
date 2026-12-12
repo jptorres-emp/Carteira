@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import app.carteira.dados.NivelEstado
+import app.carteira.dados.nivelDoEstado
 
 // Azuis da folha (quadros e cabeçalhos).
 private val Marinho = Color(0xFF1F2A44)
@@ -154,13 +156,9 @@ fun corBordaCartao(): Color = MaterialTheme.colorScheme.outlineVariant.copy(alph
 fun TextStyle.numeros(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /** Verde, âmbar ou vermelho a partir de um estado da folha ("🟢 OK", "No limite", "Acima do plano", ...). */
-fun corDoEstado(estado: String?): Color {
-    val e = estado?.trim().orEmpty()
-    val minusculas = e.lowercase()
-    return when {
-        e.startsWith("🟢") || e.startsWith("✓") || "acima do plano" in minusculas || "no caminho" in minusculas -> Paleta.verde
-        e.startsWith("🔴") || "abaixo" in minusculas -> Paleta.vermelho
-        e.startsWith("🟡") || e.startsWith("🟠") || e.startsWith("⚠") || "limite" in minusculas -> Paleta.ambar
-        else -> Paleta.cinzento
-    }
+fun corDoEstado(estado: String?): Color = when (nivelDoEstado(estado)) {
+    NivelEstado.BOM -> Paleta.verde
+    NivelEstado.MAU -> Paleta.vermelho
+    NivelEstado.ATENCAO -> Paleta.ambar
+    NivelEstado.NEUTRO -> Paleta.cinzento
 }

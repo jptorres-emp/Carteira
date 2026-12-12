@@ -3,4 +3,25 @@
     <!-- Azul-escuro dos quadros da folha. -->
     <color name="ic_launcher_background">#1F2A44</color>
     <color name="fundo_arranque">#FFF8F9FC</color>
+    <!-- Widgets do ecrã inicial (as cores de texto são as "legíveis" da app; o escuro está em values-night). -->
+    <color name="widget_fundo">#FFFFFFFF</color>
+    <color name="widget_borda">#1F1F2A44</color>
+    <color name="widget_linha">#1A1F2A44</color>
+    <color name="widget_texto">#FF1B1F2A</color>
+    <color name="widget_texto2">#FF5F6878</color>
+    <color name="widget_primaria">#FF2D5497</color>
+    <color name="widget_verde">#FF14724A</color>
+    <color name="widget_vermelho">#FFB3261E</color>
+    <color name="widget_ambar">#FF8A5A00</color>
+    <color name="widget_dourado">#FF7A6000</color>
+    <color name="widget_cinzento">#FF5F6878</color>
+    <!-- O widget do património é sempre azul-escuro, como o cartão principal. -->
+    <color name="widget_marinho">#FF1F2A44</color>
+    <color name="widget_marinho_claro">#FF34497A</color>
+    <color name="widget_branco">#FFFFFFFF</color>
+    <color name="widget_branco_85">#D9FFFFFF</color>
+    <color name="widget_branco_70">#B3FFFFFF</color>
+    <color name="widget_branco_55">#8CFFFFFF</color>
+    <color name="widget_verde_claro">#FF8FE3B0</color>
+    <color name="widget_vermelho_claro">#FFFFA59E</color>
 </resources>

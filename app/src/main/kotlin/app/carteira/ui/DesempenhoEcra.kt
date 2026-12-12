@@ -31,7 +31,7 @@ import app.carteira.dados.Desempenho
 import app.carteira.dados.DesempenhoParte
 import app.carteira.dados.GrupoDesempenho
 import app.carteira.dados.Historico
-import app.carteira.dados.Objetivo
+import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.Obrigacoes
 import app.carteira.dados.Parte
 import app.carteira.dados.Rentabilidade
@@ -39,7 +39,6 @@ import app.carteira.dados.RentabilidadeMensal
 import app.carteira.dados.SerieAcoes
 import java.time.LocalDate
 import kotlin.math.abs
-import kotlin.math.max
 
 /**
  * Separador Desempenho ("como estou a ir?"): só as ações (as tuas escolhas), só os ETFs e a carteira toda, cada
@@ -62,7 +61,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
                     TextButton(onClick = { vm.irPara(Ecra.Definicoes) }) { Text("Como atualizar") }
                 }
             }
-            itensCarteiraDaFolha(d, vm)
+            itensCarteiraDaFolha(d, estado, vm)
             return@ListaAtualizavel
         }
         val partes = des.partes
@@ -80,7 +79,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
         if (parte == Parte.ETFS) des.obrigacoes?.let { o -> item { CartaoObrigacoes(o) } }
         item { EntradaContraIndice(p) { vm.irPara(Ecra.Indice) } }
         item { EntradaVendas(d, d.historico) { vm.irPara(Ecra.Vendas) } }
-        if (parte == Parte.CARTEIRA) itensCarteiraDaFolha(d, vm)
+        if (parte == Parte.CARTEIRA) itensCarteiraDaFolha(d, estado, vm)
         if (p.semIndice.isNotEmpty()) {
             item {
                 TextoPequeno(
@@ -518,8 +517,11 @@ internal fun EntradaComVer(titulo: String, resumo: String, aoTocar: () -> Unit) 
 
 // ───────────────────────────── Carteira (da folha) ─────────────────────────────
 
-/** O mês a mês contra o S&P 500, o risco, os objetivos e os últimos movimentos, como no Dashboard da folha. */
-private fun LazyListScope.itensCarteiraDaFolha(d: Dados, vm: CarteiraViewModel) {
+/**
+ * O mês a mês contra o S&P 500, o risco, a entrada dos objetivos (com cada ano contra os índices) e os últimos movimentos,
+ * como no Dashboard da folha.
+ */
+private fun LazyListScope.itensCarteiraDaFolha(d: Dados, estado: Estado, vm: CarteiraViewModel) {
     if (d.evolucao.size >= 2) {
         item {
             Cartao(
@@ -532,7 +534,13 @@ private fun LazyListScope.itensCarteiraDaFolha(d: Dados, vm: CarteiraViewModel) 
         item { AvisoPonteAntiga(vm) }
     }
     item { GrelhaRisco(d) }
-    if (d.objetivos.isNotEmpty()) item { CartaoObjetivos(d.objetivos) }
+    if (d.objetivos.isNotEmpty() || d.anoAAno != null) {
+        item {
+            EntradaComVer("Objetivos e onde me situo", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos))) {
+                vm.irPara(Ecra.Objetivos)
+            }
+        }
+    }
     item { CartaoIndicadores(d) }
     if (d.transacoes.isNotEmpty()) item { CartaoMovimentos(d) }
 }
@@ -568,34 +576,6 @@ private fun GrelhaRisco(d: Dados) {
             Modifier.weight(1f).fillMaxHeight(),
             detalhe = volatilidade?.let { "volatilidade ${Formatos.pct(it)}" },
         )
-    }
-}
-
-@Composable
-private fun CartaoObjetivos(objetivos: List<Objetivo>) {
-    Cartao("Estou no caminho?") {
-        objetivos.forEachIndexed { k, o ->
-            if (k > 0) HorizontalDivider(color = corBordaCartao())
-            // Rentabilidades vêm em fração (0,139); património e reforço em euros.
-            val emPercentagem = abs(o.real) < 2 && (o.meta == null || abs(o.meta) < 2)
-            val formatar: (Double?) -> String = { x -> if (emPercentagem) Formatos.pct(x) else Formatos.eur(x, 0) }
-            val cor = corDoEstado(o.estado)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
-                        Text(o.objetivo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        val diferenca = o.meta?.let { m -> if (emPercentagem) Formatos.pp(o.real - m) else Formatos.eurSinal(o.real - m) }
-                        TextoPequeno("${formatar(o.real)} · meta ${formatar(o.meta)}" + (diferenca?.let { " ($it)" } ?: ""))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    SeloEstado(o.estado, cor)
-                }
-                val meta = o.meta
-                if (meta != null && meta > 0 && o.real >= 0) {
-                    BarraComMarca(valor = o.real, marca = meta, escala = max(o.real, meta) * 1.1, cor = cor)
-                }
-            }
-        }
     }
 }
 

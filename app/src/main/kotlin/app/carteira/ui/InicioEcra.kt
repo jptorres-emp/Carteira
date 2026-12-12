@@ -36,15 +36,12 @@ import app.carteira.alertas.Alerta
 import app.carteira.alertas.TipoAlerta
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
+import app.carteira.dados.ResumoPatrimonio
 import app.carteira.dados.Desempenho
-import app.carteira.dados.MesReforco
 import app.carteira.dados.Parte
-import app.carteira.dados.Reforco
 import app.carteira.dados.RentabilidadeMensal
 import app.carteira.dados.Ytd
-import app.carteira.dados.Sinais
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /**
  * Separador Hoje ("o que faço hoje?"): o património e o dia, o que há a fazer (o reforço do mês, o património
@@ -56,15 +53,15 @@ fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados ?: return SemDados(estado, vm)
     val a = remember(d) { AnalisePatrimonio.de(d) }
     val des = remember(d) { Desempenho.de(d) }
-    val atencao = itensAtencao(d)
+    val atencao = remember(d) { Afazeres.atencao(d) }
     val recentes = estado.alertas.filter { recente(it.quando, 3) }.take(3)
 
     ListaAtualizavel(estado, vm) {
         item { CartaoPrincipal(d, a, vm) }
         if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (recentes.isNotEmpty()) item { CartaoAlertasRecentes(recentes, estado.alertasNaoVistos, vm) }
-        item { CartaoFazerAgora(d, estado, atencao.filter { it.nivel != Nivel.COMPRA }, vm) }
-        val compras = atencao.filter { it.nivel == Nivel.COMPRA }
+        item { CartaoFazerAgora(d, estado, atencao.filter { it.tipo != TipoAfazer.COMPRA }, vm) }
+        val compras = atencao.filter { it.tipo == TipoAfazer.COMPRA }
         if (compras.isNotEmpty()) item { CartaoSinaisCompra(compras, vm) }
         if (des != null) item { CartaoContraIndiceHoje(d, des, vm) }
         item { CartaoHoje(d, vm) }
@@ -82,23 +79,6 @@ private fun recente(quando: String, dias: Long): Boolean {
     return !dia.isBefore(LocalDate.now().minusDays(dias))
 }
 
-/** Variação de hoje em euros e em % da carteira, a partir da variação diária de cada posição e ETF. */
-private fun variacaoHojeEur(d: Dados): Pair<Double, Double>? {
-    var mudanca = 0.0
-    var total = 0.0
-    var algum = false
-    val valores = d.posicoes.map { it.valorEur to it.varDiaPct } + d.etfs.map { it.valorEur to it.varDiaPct }
-    valores.forEach { (v, r) ->
-        if (v == null) return@forEach
-        total += v
-        if (r == null) return@forEach
-        mudanca += v * r / (1 + r)
-        algum = true
-    }
-    if (!algum || total <= 0) return null
-    return mudanca to mudanca / (total - mudanca)
-}
-
 // ───────────────────────────── Cartão principal ─────────────────────────────
 
 /**
@@ -107,12 +87,12 @@ private fun variacaoHojeEur(d: Dados): Pair<Double, Double>? {
  */
 @Composable
 private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewModel) {
-    val acoes = d.totaisAcoes?.valorEur ?: d.posicoes.sumOf { it.valorEur ?: 0.0 }
-    val etfs = d.totaisEtfs?.valorEur ?: d.etfs.sumOf { it.valorEur ?: 0.0 }
-    val carteira = d.indicador("VALOR TOTAL (EUR)")?.valor ?: (acoes + etfs)
-    val patrimonio = d.patrimonio?.totalEur ?: d.indicador("PATRIMÓNIO TOTAL (NET WORTH)")?.valor
-    val total = patrimonio ?: carteira
-    val hoje = variacaoHojeEur(d)
+    val r = remember(d, a) { ResumoPatrimonio.de(d, a) }
+    val acoes = r.acoesEur
+    val etfs = r.etfsEur
+    val carteira = r.carteiraEur
+    val patrimonio = r.patrimonioEur
+    val total = r.totalEur
     val branco = Color.White
 
     Box(
@@ -139,12 +119,12 @@ private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewMod
             )
             // Os selos passam para baixo um do outro se não couberem lado a lado.
             LinhaLegendas(espaco = 8.dp) {
+                val hoje = r.hojeEur
                 if (hoje != null) {
-                    val pct = if (patrimonio != null && total - hoje.first > 0) hoje.first / (total - hoje.first) else hoje.second
-                    SeloHero("${if (hoje.first >= 0) "▲" else "▼"} ${Formatos.eurSinal(hoje.first)} (${Formatos.pctSinal(pct, 2)}) hoje", hoje.first >= 0)
+                    SeloHero("${if (hoje >= 0) "▲" else "▼"} ${Formatos.eurSinal(hoje)} (${Formatos.pctSinal(r.hojePct, 2)}) hoje", hoje >= 0)
                 }
-                val mes = a?.vsMesAnteriorEur
-                if (patrimonio != null && mes != null) {
+                val mes = r.mesEur
+                if (mes != null) {
                     SeloHero("${if (mes >= 0) "▲" else "▼"} ${Formatos.eurSinal(mes)} este mês", mes >= 0)
                 }
             }
@@ -157,7 +137,7 @@ private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewMod
                     vm.abrirDesempenho(Parte.ETFS)
                 }
                 if (patrimonio != null) {
-                    ColunaHero("Resto", Formatos.eur(patrimonio - acoes - etfs, 0), Modifier.weight(1f), "Ver o património") {
+                    ColunaHero("Resto", Formatos.eur(r.restoEur, 0), Modifier.weight(1f), "Ver o património") {
                         vm.irPara(Ecra.Patrimonio)
                     }
                 } else {
@@ -171,7 +151,7 @@ private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewMod
 }
 
 @Composable
-private fun SeloHero(texto: String, positivo: Boolean) {
+internal fun SeloHero(texto: String, positivo: Boolean) {
     Surface(color = (if (positivo) Paleta.verde else Paleta.vermelho).copy(alpha = 0.45f), shape = RoundedCornerShape(50)) {
         Text(
             texto,
@@ -263,157 +243,41 @@ fun LinhaAlerta(a: Alerta, aoTocar: () -> Unit) {
     }
 }
 
-// ───────────────────────────── Precisa de atenção ─────────────────────────────
-
-private enum class Nivel { COMPRA, REDUZIR, SAIR, SETOR, REGRA }
-
-private data class ItemAtencao(val nivel: Nivel, val titulo: String, val detalhe: String?, val chave: String?)
-
-/** Pelos SINAIS da folha (as tuas regras), não pelas zonas: é o que manda agir. */
-private fun itensAtencao(d: Dados): List<ItemAtencao> {
-    val itens = mutableListOf<ItemAtencao>()
-    d.posicoes.filter { Sinais.compra(it.sinal) }.sortedByDescending { Sinais.compraForte(it.sinal) }.forEach { p ->
-        itens += ItemAtencao(
-            Nivel.COMPRA,
-            "${p.ticker} · ${Sinais.semEmoji(p.sinal)}",
-            listOfNotNull(p.nome, p.precoUsd?.let { Formatos.preco(it, "USD") }, p.zona?.let { "zona ${Sinais.semEmoji(it)}" }).joinToString(" · "),
-            "P:${p.ticker}",
-        )
-    }
-    d.posicoes.filter { Sinais.reduzir(it.sinal) }.forEach { p ->
-        itens += ItemAtencao(
-            Nivel.REDUZIR,
-            "${p.ticker} · ${Sinais.semEmoji(p.sinal)}",
-            listOfNotNull(
-                p.nome,
-                p.pesoTotal?.let { "peso ${Formatos.pct(it)}" + (p.pesoMaximo?.let { m -> " (máx. ${Formatos.pct(m)})" } ?: "") },
-            ).joinToString(" · "),
-            "P:${p.ticker}",
-        )
-    }
-    // Saídas planeadas, juntas pelo prazo: "Sair até 31/12/2026: AAA, BBB, CCC".
-    d.posicoes.filter { Sinais.sair(it.sinal) }.groupBy { Sinais.semEmoji(it.sinal) }.forEach { (prazo, ps) ->
-        val dias = Regex("""(\d{2})/(\d{2})/(\d{4})""").find(prazo)?.destructured?.let { (dd, mm, aa) ->
-            runCatching { ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.of(aa.toInt(), mm.toInt(), dd.toInt())) }.getOrNull()
-        }
-        val falta = dias?.let { if (it >= 0) " · faltam $it dias" else " · prazo passou" } ?: ""
-        itens += ItemAtencao(
-            Nivel.SAIR,
-            prazo,
-            ps.joinToString(", ") { it.ticker } + falta,
-            if (ps.size == 1) "P:${ps[0].ticker}" else null,
-        )
-    }
-    d.setores.filter { it.acima }.forEach { s ->
-        itens += ItemAtencao(
-            Nivel.SETOR,
-            "Setor acima do limite: ${nomeSetor(s.setor)}",
-            "${Formatos.pct(s.pesoAcoes)} das ações · limite ${Formatos.pct(s.limite, 0)}",
-            null,
-        )
-    }
-    d.regras.filter { it.alerta }.forEach { r ->
-        val detalhe = listOfNotNull(
-            "hoje ${r.hoje}".takeIf { r.hoje.isNotBlank() },
-            "limite ${r.limite}".takeIf { r.limite.isNotBlank() && r.limite != "—" },
-        ).joinToString(" · ")
-        itens += ItemAtencao(Nivel.REGRA, r.regra, detalhe.ifBlank { null }, null)
-    }
-    return itens
-}
+// ───────────────────────────── Fazer agora ─────────────────────────────
 
 /** Uma linha do "Fazer agora": o que é, o detalhe, um selo com o tipo e o que abre ao tocar. */
 private data class Afazer(val titulo: String, val detalhe: String?, val selo: String, val cor: Color, val acao: (() -> Unit)?)
 
-private fun corDoNivel(n: Nivel): Color = when (n) {
-    Nivel.COMPRA -> Paleta.verde
-    Nivel.REDUZIR, Nivel.REGRA -> Paleta.ambar
-    Nivel.SAIR, Nivel.SETOR -> Paleta.vermelho
+/** O que abre cada coisa a fazer, dentro da app (o Voltar regressa ao Hoje). */
+private fun acaoDe(item: ItemAfazer, vm: CarteiraViewModel): (() -> Unit)? = when {
+    item.chave != null -> { { vm.abrir(item.chave) } }
+    item.tipo == TipoAfazer.REFORCO || item.tipo == TipoAfazer.FEITO -> { { vm.irPara(Ecra.Reforco) } }
+    item.tipo == TipoAfazer.PATRIMONIO -> { { vm.irPara(Ecra.AtualizarPatrimonio(item.mes)) } }
+    item.tipo == TipoAfazer.DIVIDENDO -> { { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) } }
+    item.tipo == TipoAfazer.REGRA -> { { vm.irPara(Ecra.Regras) } }
+    else -> null
 }
 
-private fun seloDoNivel(n: Nivel): String = when (n) {
-    Nivel.COMPRA -> "Comprar"
-    Nivel.REDUZIR -> "Reduzir"
-    Nivel.SAIR -> "Sair"
-    Nivel.SETOR -> "Setor"
-    Nivel.REGRA -> "Regra"
-}
+private fun afazerDe(item: ItemAfazer, vm: CarteiraViewModel) =
+    Afazer(item.titulo, item.detalhe, item.tipo.selo, corDoAfazer(item.tipo), acaoDe(item, vm))
 
 /**
  * O que há a fazer agora: o reforço do mês, o património do mês que falta gravar, os dividendos que chegam este
  * mês e o que as tuas regras pedem (reduzir, sair, setores e regras com aviso).
  */
 @Composable
-private fun CartaoFazerAgora(d: Dados, estado: Estado, avisos: List<ItemAtencao>, vm: CarteiraViewModel) {
-    val mesHoje = LocalDate.now().toString().take(7)
-    val nomeMes = mesLongo(mesHoje).substringBefore(" de ")
-    val r = estado.reforco.takeIf { it.mes == mesHoje } ?: MesReforco(mesHoje)
-    val prefs = estado.prefs
-    val habitual = reforcoHabitual(d, prefs)
-    val montante = r.montanteEur ?: habitual?.first ?: 0.0
-    val falta = (montante - r.registadoEur).coerceAtLeast(0.0)
-    val etf = prefs.etfReforco.ifBlank { null }
-    val plano = remember(d, falta, prefs.reforcoFracoes, etf, r.registados) {
-        Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados))
-    }
-    val itens = mutableListOf<Afazer>()
-    itens += when {
-        montante <= 0 -> Afazer("Reforço do mês", "Escolhe quanto investes por mês", "Reforço", Paleta.verde) { vm.irPara(Ecra.Reforco) }
-        falta < 1 -> Afazer("✓ Reforço de $nomeMes registado", "${Formatos.eur(r.registadoEur, 0)} investidos", "Feito", Paleta.cinzento) {
-            vm.irPara(Ecra.Reforco)
-        }
-        else -> Afazer(
-            "Reforço de $nomeMes: ${Formatos.eur(falta, 0)} por investir",
-            if (plano.compras.isEmpty()) null else "→ " + plano.compras.joinToString(", ") { it.ticker } +
-                if (plano.soEtf) " (ações acima do alvo: só o ETF)" else "",
-            "Reforço",
-            Paleta.verde,
-        ) { vm.irPara(Ecra.Reforco) }
-    }
-    // O mês que acabou ainda sem património na folha (o registo da tab Evolução Patrimonial).
-    val hojeFolha = d.meta.hoje.take(7)
-    if (d.versaoPonte >= 3 && hojeFolha.length == 7) {
-        val anterior = AnalisePatrimonio.somarMeses(hojeFolha, -1)
-        val linha = d.evolucao.firstOrNull { it.mes == anterior }
-        if (linha != null && linha.netWorthFolhaEur == null) {
-            itens += Afazer(
-                "Gravar o património de ${mesLongo(anterior).substringBefore(" de ")}",
-                "Ainda não tem valor na folha",
-                "Património",
-                Paleta.ambar,
-            ) { vm.irPara(Ecra.AtualizarPatrimonio(anterior)) }
-        }
-    }
-    // Quem paga dividendos este mês, pelo calendário da folha: para os registares quando chegarem.
-    val k = d.meta.hoje.takeIf { it.length >= 7 }?.substring(5, 7)?.toIntOrNull()?.minus(1)
-    val mesCal = if (k != null && d.dividendos.calendario.size == 12) d.dividendos.calendario[k] else null
-    val pagam = mesCal?.quemPaga?.trim()?.takeIf { it.isNotEmpty() && it != "—" }
-    if (mesCal != null && pagam != null) {
-        itens += Afazer(
-            "Dividendos de ${mesLongo(hojeFolha).substringBefore(" de ")}",
-            pagam + (mesCal.previstoLiquidoEur?.let { " · ≈ ${Formatos.eur(it, 0)} líquidos" } ?: ""),
-            "Dividendo",
-            Paleta.dourado,
-        ) { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) }
-    }
-    itens += avisos.map { item ->
-        val acao: (() -> Unit)? = when {
-            item.chave != null -> { { vm.abrir(item.chave) } }
-            item.nivel == Nivel.REGRA -> { { vm.irPara(Ecra.Regras) } }
-            else -> null
-        }
-        Afazer(item.titulo, item.detalhe, seloDoNivel(item.nivel), corDoNivel(item.nivel), acao)
-    }
-    ListaDeAfazeres("Fazer agora", itens, mostrar = 5)
+private fun CartaoFazerAgora(d: Dados, estado: Estado, avisos: List<ItemAfazer>, vm: CarteiraViewModel) {
+    val privado = Formatos.privado
+    val itens = remember(d, estado.reforco, estado.prefs, privado) {
+        Afazeres.doMes(d, estado.reforco, estado.prefs, LocalDate.now()) { Formatos.eur(it, 0) }
+    } + avisos
+    ListaDeAfazeres("Fazer agora", itens.map { afazerDe(it, vm) }, mostrar = 5)
 }
 
 /** Os sinais de compra da folha (as tuas regras): os 3 primeiros e o resto num toque. */
 @Composable
-private fun CartaoSinaisCompra(compras: List<ItemAtencao>, vm: CarteiraViewModel) {
-    val itens = compras.map { item ->
-        Afazer(item.titulo, item.detalhe, seloDoNivel(item.nivel), corDoNivel(item.nivel), item.chave?.let { c -> { vm.abrir(c) } })
-    }
-    ListaDeAfazeres("Sinais de compra (${compras.size})", itens, mostrar = 3)
+private fun CartaoSinaisCompra(compras: List<ItemAfazer>, vm: CarteiraViewModel) {
+    ListaDeAfazeres("Sinais de compra (${compras.size})", compras.map { afazerDe(it, vm) }, mostrar = 3)
 }
 
 @Composable

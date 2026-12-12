@@ -1510,8 +1510,135 @@
     "realTexto": "8,1%",
     "diferencaTexto": "+1,6 pp",
     "estado": "Acima do plano"
+   },
+   {
+    "objetivo": "Bater o S&P 500 (por ano, desde set/2022)",
+    "meta": 0.1605,
+    "real": 0.1099,
+    "metaTexto": "16,1%",
+    "realTexto": "11,0%",
+    "diferencaTexto": "-5,1 pp",
+    "estado": "Abaixo"
+   },
+   {
+    "objetivo": "Bater o S&P 500 ajustado ao risco (beta 0,94)",
+    "meta": 0.1535,
+    "real": 0.1099,
+    "metaTexto": "15,3%",
+    "realTexto": "11,0%",
+    "diferencaTexto": "-4,4 pp",
+    "estado": "Abaixo"
+   },
+   {
+    "objetivo": "Bater a taxa sem risco em euros (por ano, desde set/2022)",
+    "meta": 0.0266,
+    "real": 0.0664,
+    "metaTexto": "2,7%",
+    "realTexto": "6,6%",
+    "diferencaTexto": "+4,0 pp",
+    "estado": "✓ À frente"
+   },
+   {
+    "objetivo": "Património no fim do plano (dez/2030)",
+    "meta": 61250.0,
+    "real": 31123.37,
+    "metaTexto": "61 250 €",
+    "realTexto": "31 123 €",
+    "diferencaTexto": "-30 127 €",
+    "estado": "No limite"
    }
   ],
+  "anoAAno": {
+   "anos": [
+    {
+     "ano": 2022,
+     "periodo": "out–dez",
+     "cambioFim": 0.94,
+     "carteiraUsd": 0.031,
+     "sp500Usd": 0.052,
+     "mundoUsd": 0.064,
+     "semRiscoUsd": 0.009,
+     "carteiraEur": -0.0499,
+     "sp500Eur": -0.0305,
+     "mundoEur": -0.0195,
+     "semRiscoEur": 0.003
+    },
+    {
+     "ano": 2023,
+     "periodo": "jan–dez",
+     "cambioFim": 0.91,
+     "carteiraUsd": 0.142,
+     "sp500Usd": 0.214,
+     "mundoUsd": 0.183,
+     "semRiscoUsd": 0.049,
+     "carteiraEur": 0.1056,
+     "sp500Eur": 0.1753,
+     "mundoEur": 0.1452,
+     "semRiscoEur": 0.031
+    },
+    {
+     "ano": 2024,
+     "periodo": "jan–dez",
+     "cambioFim": 0.955,
+     "carteiraUsd": 0.067,
+     "sp500Usd": 0.198,
+     "mundoUsd": 0.152,
+     "semRiscoUsd": 0.048,
+     "carteiraEur": 0.1198,
+     "sp500Eur": 0.2572,
+     "mundoEur": 0.209,
+     "semRiscoEur": 0.036
+    },
+    {
+     "ano": 2025,
+     "periodo": "jan–dez",
+     "cambioFim": 0.86,
+     "carteiraUsd": 0.168,
+     "sp500Usd": 0.139,
+     "mundoUsd": 0.187,
+     "semRiscoUsd": 0.041,
+     "carteiraEur": 0.0518,
+     "sp500Eur": 0.0257,
+     "mundoEur": 0.0689,
+     "semRiscoEur": 0.021
+    },
+    {
+     "ano": 2026,
+     "periodo": "jan–16/11",
+     "cambioFim": 0.865,
+     "carteiraUsd": 0.048,
+     "sp500Usd": 0.061,
+     "mundoUsd": 0.055,
+     "semRiscoUsd": 0.035,
+     "carteiraEur": 0.0541,
+     "sp500Eur": 0.0672,
+     "mundoEur": 0.0611,
+     "semRiscoEur": 0.019
+    }
+   ],
+   "porAno": {
+    "carteiraUsd": 0.1099,
+    "sp500Usd": 0.1605,
+    "mundoUsd": 0.1555,
+    "semRiscoUsd": 0.0441,
+    "carteiraEur": 0.0664,
+    "sp500Eur": 0.1151,
+    "mundoEur": 0.1102,
+    "semRiscoEur": 0.0266
+   },
+   "acumulado": {
+    "carteiraUsd": 0.5378,
+    "sp500Usd": 0.849,
+    "mundoUsd": 0.8159,
+    "semRiscoUsd": 0.1951,
+    "carteiraEur": 0.3041,
+    "sp500Eur": 0.5681,
+    "mundoEur": 0.5397,
+    "semRiscoEur": 0.1146
+   },
+   "desde": "set/2022",
+   "nota": "Exemplo: a carteira sem o dinheiro que entrou ou saiu; os índices com dividendos; o ano corrente até hoje."
+  },
   "patrimonio": {
    "totalEur": 31894.41,
    "classes": [

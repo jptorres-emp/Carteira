@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Widget "Fazer agora": o cabeçalho e a lista (as linhas são o widget_linha, uma por coisa a fazer, postas pela app
+    conforme a altura do widget).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/titulo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="Fazer agora"
+            android:textColor="@color/widget_texto"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/quando"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:text="hoje às 09:40"
+            android:textColor="@color/widget_texto2"
+            android:textSize="11sp" />
+
+        <ImageView
+            android:id="@+id/atualizar"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:contentDescription="Atualizar"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_atualizar"
+            android:tint="@color/widget_texto2" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/vazio"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="8dp"
+        android:text="Abre a app para ligar à folha."
+        android:textColor="@color/widget_texto2"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/lista"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:orientation="vertical" />
+
+</LinearLayout>

@@ -190,6 +190,44 @@ class LeitorTest {
     }
 
     @Test
+    fun leARentabilidadeAnoAAnoDaPonteV10() {
+        val v10 = org.json.JSONObject(amostra()).apply {
+            put("versaoPonte", 10)
+            getJSONObject("dados").put(
+                "anoAAno",
+                org.json.JSONObject(
+                    """{"anos":[
+                      {"ano":2022,"periodo":"out–dez","cambioFim":0.94,"carteiraUsd":0.031,"sp500Usd":0.052,"mundoUsd":0.064,
+                       "semRiscoUsd":0.009,"carteiraEur":-0.05,"sp500Eur":-0.03,"mundoEur":-0.02,"semRiscoEur":0.003},
+                      {"ano":2023,"periodo":"jan–dez","cambioFim":0.91,"carteiraUsd":0.142,"sp500Usd":0.214,"mundoUsd":null,
+                       "semRiscoUsd":0.049,"carteiraEur":0.106,"sp500Eur":0.175,"mundoEur":null,"semRiscoEur":0.031},
+                      {"ano":2027,"periodo":"jan–dez","carteiraUsd":null}],
+                     "porAno":{"carteiraUsd":0.11,"sp500Usd":0.16,"mundoUsd":0.155,"semRiscoUsd":0.044,
+                               "carteiraEur":0.066,"sp500Eur":0.115,"mundoEur":0.11,"semRiscoEur":0.027},
+                     "acumulado":{"carteiraUsd":0.54,"sp500Usd":0.85,"mundoUsd":0.82,"semRiscoUsd":0.2,
+                                  "carteiraEur":0.3,"sp500Eur":0.57,"mundoEur":0.54,"semRiscoEur":0.11},
+                     "desde":"set/2022","nota":"Exemplo de nota."}""",
+                ),
+            )
+        }
+        val a = Leitor.lerResposta(v10.toString()).anoAAno!!
+        // Os anos ainda sem a carteira (os que estão para vir) ficam de fora.
+        assertEquals(listOf(2022, 2023), a.anos.map { it.ano })
+        assertTrue("out–dez é parte do ano", a.anos[0].parcial)
+        assertFalse(a.anos[1].parcial)
+        assertNull(a.anos[1].usd.mundo)
+        assertEquals(-0.05, a.anos[0].eur.carteira!!, 1e-12)
+        assertEquals(0.052, a.anos[0].em(app.carteira.dados.MoedaComparacao.USD).sp500!!, 1e-12)
+        assertEquals(0.94, a.anos[0].cambioFim!!, 1e-12)
+        assertEquals(0.115, a.porAno(app.carteira.dados.MoedaComparacao.EUR)!!.sp500!!, 1e-12)
+        assertEquals(0.54, a.acumulado(app.carteira.dados.MoedaComparacao.USD)!!.carteira!!, 1e-12)
+        assertEquals("set/2022", a.desde)
+        assertEquals("Exemplo de nota.", a.nota)
+        // Uma ponte antiga não traz a tabela.
+        assertNull(Leitor.lerResposta(amostra()).anoAAno)
+    }
+
+    @Test
     fun ponteV4NaoTemIndice() {
         val v4 = org.json.JSONObject(amostra()).apply {
             put("versaoPonte", 4)

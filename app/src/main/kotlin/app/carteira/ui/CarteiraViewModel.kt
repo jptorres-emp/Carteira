@@ -13,11 +13,13 @@ import app.carteira.dados.FonteDados
 import app.carteira.dados.Leitor
 import app.carteira.dados.Mercado
 import app.carteira.dados.MesReforco
+import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.Parte
 import app.carteira.dados.Reforco
 import app.carteira.dados.RegistoReforco
 import app.carteira.dados.Ponte
 import app.carteira.dados.Repositorio
+import app.carteira.widgets.Widgets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,9 @@ sealed interface Ecra {
 
     /** Todas as verificações da tab Regras da Carteira. */
     data object Regras : Ecra
+
+    /** Os objetivos da folha e cada ano contra o S&P 500, o mundo e a taxa sem risco (ponte v10). */
+    data object Objetivos : Ecra
     data class Posicao(val ticker: String) : Ecra
     data class Etf(val ticker: String) : Ecra
 
@@ -106,6 +111,8 @@ data class Preferencias(
     val basePesos: String = BasePesos.CARTEIRA.rotulo,
     /** Descontar os 28% de IRS (taxa liberatória) dos dividendos e juros nos rendimentos do separador Património. */
     val irsRendimentos: Boolean = true,
+    /** A moeda do ecrã Objetivos (e do widget dos objetivos): "Em euros" ou "Em dólares". */
+    val moedaObjetivos: String = MoedaComparacao.EUR.rotulo,
 )
 
 /** Ecrãs que podem abrir ao entrar na app. */
@@ -239,12 +246,20 @@ class CarteiraViewModel(
     }
 
     /**
-     * Atalhos do ícone da app ("ECRA:Reforco", "ECRA:Registar", "ECRA:Dividendo", "ECRA:Posicoes", "ECRA:Indice",
-     * "ECRA:Vendas"): abrem por cima do separador a que pertencem (Hoje ou Desempenho), para o Voltar levar lá.
+     * Atalhos do ícone da app e dos widgets ("ECRA:Reforco", "ECRA:Registar", "ECRA:Dividendo", "ECRA:Posicoes",
+     * "ECRA:Indice", "ECRA:Vendas", "ECRA:Objetivos", "ECRA:Regras", "ECRA:Dividendos", "ECRA:Hoje",
+     * "ECRA:AtualizarPatrimonio:aaaa-mm"): abrem por cima do separador a que pertencem (Hoje, Desempenho, Património ou
+     * Mais), para o Voltar levar lá.
      */
     private fun abrirAtalho(nome: String): Boolean {
         // Sem a ponte ligada fica-se nas Definições.
         if (!_estado.value.configurado) return true
+        // O património de um mês por gravar (widget "Fazer agora"): "AtualizarPatrimonio:2026-10".
+        if (nome.startsWith("AtualizarPatrimonio")) {
+            val mes = nome.substringAfter(':', "").takeIf { Regex("\\d{4}-\\d{2}").matches(it) }
+            _estado.update { it.copy(pilha = listOf(Ecra.Patrimonio, Ecra.AtualizarPatrimonio(mes))) }
+            return true
+        }
         val pilha = when (nome) {
             "Reforco" -> listOf(Ecra.Resumo, Ecra.Reforco)
             "Registar" -> listOf(Ecra.Resumo, Ecra.Registar(ModoRegisto.TRANSACAO))
@@ -252,6 +267,10 @@ class CarteiraViewModel(
             "Indice" -> listOf(Ecra.Desempenho, Ecra.Indice)
             "Vendas" -> listOf(Ecra.Desempenho, Ecra.Vendas)
             "Posicoes" -> listOf(Ecra.Posicoes)
+            "Objetivos" -> listOf(Ecra.Mais, Ecra.Objetivos)
+            "Regras" -> listOf(Ecra.Mais, Ecra.Regras)
+            "Dividendos" -> listOf(Ecra.Mais, Ecra.Dividendos)
+            "Hoje" -> listOf(Ecra.Resumo)
             else -> return false
         }
         _estado.update { it.copy(pilha = pilha) }
@@ -273,6 +292,7 @@ class CarteiraViewModel(
         vistaPosicoes = repositorio.vistaPosicoes,
         basePesos = repositorio.basePesos,
         irsRendimentos = repositorio.irsRendimentos,
+        moedaObjetivos = MoedaComparacao.de(repositorio.moedaObjetivos).rotulo,
     )
 
     private fun nomeDoEcra(e: Ecra) = when (e) {
@@ -291,7 +311,10 @@ class CarteiraViewModel(
         repositorio.vistaPosicoes = nova.vistaPosicoes
         repositorio.basePesos = nova.basePesos
         repositorio.irsRendimentos = nova.irsRendimentos
+        repositorio.moedaObjetivos = nova.moedaObjetivos
         _estado.update { it.copy(prefs = nova) }
+        // O reforço habitual, as frações, o ETF e a moeda mudam o que os widgets mostram.
+        Widgets.atualizarTodos(getApplication())
     }
 
     fun escolherOrdemPosicoes(ordem: String) = definirPreferencias(_estado.value.prefs.copy(ordemPosicoes = ordem))
@@ -302,6 +325,8 @@ class CarteiraViewModel(
 
     fun escolherIrsRendimentos(comIrs: Boolean) = definirPreferencias(_estado.value.prefs.copy(irsRendimentos = comIrs))
 
+    fun escolherMoedaObjetivos(moeda: MoedaComparacao) = definirPreferencias(_estado.value.prefs.copy(moedaObjetivos = moeda.rotulo))
+
     // ── Reforço do mês ──
 
     private fun mesAtual(): String = LocalDate.now().toString().take(7)
@@ -309,6 +334,7 @@ class CarteiraViewModel(
     private fun guardarReforco(novo: MesReforco) {
         repositorio.reforcoMes = novo.paraTexto()
         _estado.update { it.copy(reforco = novo) }
+        Widgets.atualizarTodos(getApplication())
     }
 
     /** O reforço de outro mês fica para trás: este começa do zero. */
@@ -343,6 +369,8 @@ class CarteiraViewModel(
         repositorio.privado = novo
         Formatos.privado = novo
         _estado.update { it.copy(privado = novo) }
+        // Os widgets escondem os valores como a app.
+        Widgets.atualizarTodos(getApplication())
     }
 
     /** Só apaga se ainda for a mesma mensagem (entretanto pode ter chegado outra). */
@@ -366,6 +394,7 @@ class CarteiraViewModel(
                 val dados = Leitor.lerResposta(texto)
                 repositorio.guardarCache(texto)
                 _estado.update { it.copy(dados = dados, aCarregar = false, erro = null) }
+                Widgets.atualizarTodos(getApplication())
                 carregarAlertas()
                 if (repositorio.alertasAtivos) procurarAlertas(dados)
             } catch (e: Exception) {

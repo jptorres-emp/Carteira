@@ -48,6 +48,8 @@ data class Dados(
     val alocacao: Alocacao? = null,
     /** Os limites de Core A e Core B (tab Regras da Carteira, ponte v9). */
     val criteriosCamadas: CriteriosCamadas? = null,
+    /** Cada ano contra o S&P 500, o mundo e a taxa sem risco (tab Evolução Patrimonial, ponte v10). */
+    val anoAAno: AnoAAno? = null,
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }
@@ -118,6 +120,56 @@ data class Objetivo(
     val diferencaTexto: String?,
     val estado: String,
 )
+
+/** Em que moeda se comparam a carteira, os índices e a taxa sem risco. */
+enum class MoedaComparacao(val rotulo: String, val simbolo: String) {
+    EUR("Em euros", "€"),
+    USD("Em dólares", "$");
+
+    companion object {
+        fun de(rotulo: String?): MoedaComparacao = entries.firstOrNull { it.rotulo == rotulo } ?: EUR
+    }
+}
+
+/** Rentabilidades de um período, numa moeda (fração: 0,12 = 12%); null quando a folha ainda não tem o valor. */
+data class Retornos(val carteira: Double?, val sp500: Double?, val mundo: Double?, val semRisco: Double?)
+
+/**
+ * Um ano da tabela "Rentabilidade ano a ano" (ponte v10): a carteira (ações e ETFs, com dividendos, sem contar o dinheiro
+ * que entrou ou saiu), o S&P 500 e o mundo com dividendos e a taxa sem risco, em dólares e em euros (ao câmbio do BCE do
+ * fim do ano). [periodo]: "out–dez" no primeiro ano, "jan–dez" nos completos e "jan–11/12" no corrente.
+ */
+data class AnoComparado(
+    val ano: Int,
+    val periodo: String?,
+    val usd: Retornos,
+    val eur: Retornos,
+    /** Euros por dólar no fim do ano (o de hoje, no ano corrente). */
+    val cambioFim: Double? = null,
+) {
+    fun em(moeda: MoedaComparacao): Retornos = if (moeda == MoedaComparacao.EUR) eur else usd
+
+    /** Não é um ano inteiro: o primeiro (começa no fim de setembro) ou o corrente. */
+    val parcial: Boolean get() = periodo != null && periodo.replace('-', '–') != "jan–dez"
+}
+
+/**
+ * A carteira contra os índices e a taxa sem risco (ponte v10): cada ano e, desde o início, por ano e acumulado, nas duas
+ * moedas. [desde]: "set/2022". [nota]: como a folha diz que se lê a tabela.
+ */
+data class AnoAAno(
+    val anos: List<AnoComparado>,
+    val porAnoUsd: Retornos? = null,
+    val porAnoEur: Retornos? = null,
+    val acumuladoUsd: Retornos? = null,
+    val acumuladoEur: Retornos? = null,
+    val desde: String? = null,
+    val nota: String? = null,
+) {
+    fun porAno(moeda: MoedaComparacao): Retornos? = if (moeda == MoedaComparacao.EUR) porAnoEur else porAnoUsd
+
+    fun acumulado(moeda: MoedaComparacao): Retornos? = if (moeda == MoedaComparacao.EUR) acumuladoEur else acumuladoUsd
+}
 
 data class Patrimonio(val totalEur: Double?, val classes: List<ClassePatrimonio>)
 

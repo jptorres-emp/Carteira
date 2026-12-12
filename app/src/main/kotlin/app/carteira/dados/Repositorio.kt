@@ -23,9 +23,23 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getBoolean("privado", false)
         set(v) = preferencias.edit().putBoolean("privado", v).apply()
 
+    /**
+     * Escreve primeiro num ficheiro à parte e só depois troca: a app e os widgets (que podem atualizar sozinhos, em segundo
+     * plano) nunca leem um ficheiro a meio.
+     */
     fun guardarCache(texto: String) {
-        runCatching { ficheiroCache.writeText(texto) }
+        runCatching {
+            val temporario = File(ficheiroCache.parentFile, ficheiroCache.name + ".novo")
+            temporario.writeText(texto)
+            if (!temporario.renameTo(ficheiroCache)) {
+                ficheiroCache.writeText(texto)
+                temporario.delete()
+            }
+        }
     }
+
+    /** O texto da última cópia (o JSON da ponte), para quem a quer ler sem a converter já. */
+    fun textoCache(): String? = runCatching { if (ficheiroCache.exists()) ficheiroCache.readText() else null }.getOrNull()
 
     fun lerCache(): Dados? = runCatching {
         if (ficheiroCache.exists()) Leitor.lerResposta(ficheiroCache.readText()) else null
@@ -81,6 +95,11 @@ class Repositorio(contexto: Context) {
     var irsRendimentos: Boolean
         get() = preferencias.getBoolean("irs_rendimentos", true)
         set(v) = preferencias.edit().putBoolean("irs_rendimentos", v).apply()
+
+    /** A moeda do ecrã Objetivos e do widget dos objetivos: "Em euros" (por omissão) ou "Em dólares". */
+    var moedaObjetivos: String
+        get() = preferencias.getString("moeda_objetivos", MoedaComparacao.EUR.rotulo) ?: MoedaComparacao.EUR.rotulo
+        set(v) = preferencias.edit().putString("moeda_objetivos", v).apply()
 
     // ── Alertas ──
 

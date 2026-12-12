@@ -665,11 +665,11 @@ class EcrasTest {
         esperar("Carteira toda (ações e ETFs)")
         esperar("${Formatos.eur(182.0, 0)} à frente do S&P 500 (1,0%)")
         foto("17-desempenho-carteira")
-        val marcas = listOf("Contra o S&P 500, por parte", "Mês a mês contra o S&P 500", "Últimos 12 meses", "Estou no caminho?",
+        val marcas = listOf("Contra o S&P 500, por parte", "Mês a mês contra o S&P 500", "Últimos 12 meses", "Objetivos e onde me situo",
             "Risco e indicadores da folha", "Últimos movimentos")
         val vistas = mutableSetOf<String>()
         // Itens: 0 partes, 1 resposta, 2 mosaicos, 3 por parte, 4 cada posição, 5 vendas, 6 mês a mês, 7 risco,
-        // 8 objetivos, 9 indicadores, 10 movimentos.
+        // 8 objetivos (abre o ecrã Objetivos), 9 indicadores, 10 movimentos.
         for (k in 3..10) {
             deslizarPara(k)
             registar(marcas, vistas)
@@ -1080,6 +1080,10 @@ class EcrasTest {
         esperar("Com aviso")
         foto("37b-escuro-regras")
         tocarDescricao("Voltar")
+        tocar("Objetivos")
+        esperar("Onde me situo")
+        percorrer("38-escuro-objetivos", maximo = 7)
+        tocarDescricao("Voltar")
         tocar("Dividendos")
         esperar("Mês a mês em 2027")
         deslizarPara(2)
@@ -1192,6 +1196,10 @@ class EcrasTest {
         tocarSeparador("Mais")
         esperar("Regras da carteira")
         foto("25-mais")
+        tocar("Objetivos")
+        esperar("Onde me situo")
+        percorrer("25c-objetivos", maximo = 7)
+        tocarDescricao("Voltar")
         tocar("Dividendos")
         esperar("Mês a mês em 2027")
         percorrer("25b-dividendos")
@@ -1239,6 +1247,90 @@ class EcrasTest {
         deslizarPara(4)
         tocar("Ordenar: Valor ▾")
         fotoDaDica("29c-carteira-ordem")
+    }
+
+    /**
+     * Objetivos (ponte v10): onde me situo desde set/2022, os objetivos da folha, cada ano contra o S&P 500, o mundo e
+     * a taxa sem risco, a diferença de cada ano e quanto valem 100 investidos no início; em euros ou em dólares.
+     */
+    @Test
+    fun ecraDosObjetivos() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Mais")
+        esperar("3 de 7 objetivos no caminho · à frente do S&P 500 em 1 de 5 anos")
+        tocar("Objetivos")
+        esperar("Onde me situo · em euros")
+        esperar("+6,6%")
+        esperar("4,9${Formatos.NB}pp por ano atrás do S&P 500")
+        esperar("À frente do S&P 500 em 1 de 5 anos")
+        esperar("2026 até agora: carteira +5,4% · S&P 500 +6,7%")
+        foto("60-objetivos")
+        // Itens: 0 moeda, 1 onde me situo, 2 objetivos, 3 ano a ano, 4 diferença em cada ano, 5 crescimento, 6 rodapé.
+        deslizarPara(2)
+        esperar("3 de 7 no caminho")
+        esperar("Bater o S&P 500 ajustado ao risco (beta 0,94)")
+        foto("60b-objetivos-da-folha")
+        deslizarPara(3)
+        esperar("Ano a ano · em euros")
+        esperar("Acumulado")
+        esperar("* 2022: out–dez · 2026: jan–16/11")
+        foto("60c-objetivos-ano-a-ano")
+        // A explicação da tabela traz a nota da folha.
+        tocarDescricao("Explicação: Ano a ano · em euros")
+        esperar("Como se lê, na folha:")
+        fotoDaDica("60d-objetivos-dica")
+        fecharDica("Como se lê, na folha:")
+        deslizarPara(4)
+        esperar("À frente do S&P 500 em 1 de 5 anos")
+        tocarFiltro("Sem risco")
+        esperar("À frente da taxa sem risco em 4 de 5 anos")
+        tocarFiltro("Mundo")
+        esperar("À frente do mundo em 0 de 5 anos")
+        foto("60e-objetivos-diferencas")
+        deslizarPara(5)
+        esperar("100 investidos em set/2022")
+        esperar("Hoje valem 130 na carteira, 157 no S&P 500, 154 no mundo e 111 sem risco.")
+        foto("60f-objetivos-crescimento")
+
+        // Em dólares: fica guardado.
+        deslizarPara(0)
+        tocarFiltro("Em dólares")
+        esperar("Onde me situo · em dólares")
+        esperar("+11,0%")
+        esperar("5,1${Formatos.NB}pp por ano atrás do S&P 500")
+        assertEquals("Em dólares", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("moeda_objetivos", null))
+        foto("60g-objetivos-dolares")
+        deslizarPara(5)
+        esperar("Hoje valem 154 na carteira, 185 no S&P 500, 182 no mundo e 120 sem risco.")
+
+        // Voltar leva ao Mais; o atalho dos widgets abre o ecrã por cima do Mais.
+        tocarDescricao("Voltar")
+        esperar("Regras da carteira")
+        compose.runOnIdle { vm.abrir("ECRA:Objetivos") }
+        assentar()
+        esperar("Onde me situo")
+        assertEquals(listOf(Ecra.Mais, Ecra.Objetivos), vm.estado.value.pilha)
+
+        // No modo privado, o património do plano fica escondido.
+        tocarDescricao("Voltar")
+        tocarDescricao("Esconder valores")
+        tocar("Objetivos")
+        deslizarPara(2)
+        esperar("Património no fim do plano (dez/2030)")
+        semValoresAVista()
+    }
+
+    /** Uma ponte antiga (sem a tabela ano a ano): só os objetivos e o aviso para a atualizar. */
+    @Test
+    fun objetivosComPonteAntiga() {
+        abrir(dados = JSONObject(amostra).apply { getJSONObject("dados").remove("anoAAno") }.toString())
+        esperar("Fazer agora")
+        compose.runOnIdle { vm.abrir("ECRA:Objetivos") }
+        assentar()
+        esperar("Os teus objetivos")
+        esperar("Falta a comparação ano a ano")
+        foto("61-objetivos-ponte-antiga")
     }
 
     @Test

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widgets no tema escuro do telemóvel. -->
+    <color name="widget_fundo">#FF1E2433</color>
+    <color name="widget_borda">#33FFFFFF</color>
+    <color name="widget_linha">#1FFFFFFF</color>
+    <color name="widget_texto">#FFE8EAF0</color>
+    <color name="widget_texto2">#FFAEB6C4</color>
+    <color name="widget_primaria">#FF9DBDEB</color>
+    <color name="widget_verde">#FF6FD08C</color>
+    <color name="widget_vermelho">#FFFF8A80</color>
+    <color name="widget_ambar">#FFF2C14E</color>
+    <color name="widget_dourado">#FFE0C25A</color>
+    <color name="widget_cinzento">#FFAEB6C4</color>
+</resources>

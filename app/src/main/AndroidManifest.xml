@@ -29,6 +29,43 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+            Widgets do ecrã inicial. Só o sistema (e o ↻ do próprio widget) lhes fala: não precisam de ser exportados.
+        -->
+        <receiver
+            android:name=".widgets.WidgetPatrimonio"
+            android:exported="false"
+            android:label="@string/widget_patrimonio_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_patrimonio_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WidgetObjetivos"
+            android:exported="false"
+            android:label="@string/widget_objetivos_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_objetivos_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.WidgetFazerAgora"
+            android:exported="false"
+            android:label="@string/widget_fazer_agora_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_fazer_agora_info" />
+        </receiver>
     </application>
 
 </manifest>

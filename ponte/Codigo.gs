@@ -30,7 +30,9 @@ const CHAVE = '__CHAVE__';
 //     para o ecrã de detalhes de cada empresa na app, com a checklist das camadas; e a checklist de cada posição
 //     (tab Regras da Carteira, secção 4: os números de 5 anos, a camada pelos números e a atribuída, as revisões
 //     seguidas a falhar e as notas), no detalhe de cada posição.
-const VERSAO_PONTE = 9;
+// v10: a rentabilidade de cada ano contra o S&P 500, o mundo e a taxa sem risco, em dólares e em euros (tab Evolução
+//     Patrimonial, secção «Rentabilidade ano a ano»), para o ecrã Objetivos e os widgets da app.
+const VERSAO_PONTE = 10;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -231,6 +233,8 @@ function lerTudo_(indice) {
   const criteriosCamadas = opcional_(avisos, 'Regras da Carteira (critérios das camadas)', lerCriteriosCamadas_, null);
   const checklistPosicoes = opcional_(avisos, 'Regras da Carteira (camadas das posições)', lerChecklistPosicoes_, {});
   cart.posicoes.forEach(function (p) { p.checklist = checklistPosicoes[p.ticker] || null; });
+  // Ponte v10: cada ano contra os índices e a taxa sem risco, para o ecrã Objetivos.
+  const anoAAno = opcional_(avisos, 'Evolução Patrimonial (rentabilidade ano a ano)', lerAnoAAno_, null);
   return {
     meta: {
       folha: ss.getName(),
@@ -265,7 +269,8 @@ function lerTudo_(indice) {
     cambioMensal: cambioMensal,
     serieAcoes: serieAcoes,
     alocacao: alocacao,
-    criteriosCamadas: criteriosCamadas
+    criteriosCamadas: criteriosCamadas,
+    anoAAno: anoAAno
   };
 }
 
@@ -809,6 +814,56 @@ function lerObjetivos_() {
       estado: estado
     });
   }
+  return out;
+}
+
+/**
+ * A rentabilidade de cada ano contra os índices e a taxa sem risco (tab Evolução Patrimonial, ponte v10): a carteira
+ * (ações e ETFs, com dividendos, sem contar o dinheiro que entra ou sai), o S&P 500 e o mundo com dividendos e o dinheiro
+ * sem risco, em dólares e em euros. O ano corrente vai até hoje; os anos ainda sem dados ficam de fora. Por baixo, as
+ * linhas "Desde … · por ano" e "Desde … · acumulado" e a nota "Como se lê".
+ */
+function lerAnoAAno_() {
+  const d = grelha_(folha_('Evolução Patrimonial'), 400).valores;
+  const h = acharLinha_(d, ['Ano', 'Período', 'Carteira ($)', 'S&P 500 ($)']);
+  if (h < 0) throw new Error('não encontrei a tabela da rentabilidade ano a ano');
+  const m = indice_(d[h]);
+  const cAno = m[norm_('Ano')];
+  const valores = function (l) {
+    return {
+      carteiraUsd: num_(campo_(l, m, 'Carteira ($)')),
+      sp500Usd: num_(campo_(l, m, 'S&P 500 ($)')),
+      mundoUsd: num_(campo_(l, m, 'Mundo ($)')),
+      semRiscoUsd: num_(campo_(l, m, 'Sem risco ($)')),
+      carteiraEur: num_(campo_(l, m, 'Carteira (€)')),
+      sp500Eur: num_(campo_(l, m, 'S&P 500 (€)')),
+      mundoEur: num_(campo_(l, m, 'Mundo (€)')),
+      semRiscoEur: num_(campo_(l, m, 'Sem risco (€)'))
+    };
+  };
+  const out = { anos: [], porAno: null, acumulado: null, desde: null, nota: null };
+  for (let r = h + 1; r < Math.min(d.length, h + 40); r++) {
+    const a = d[r][cAno];
+    const rotulo = norm_(a);
+    if (typeof a === 'number' && a >= 2000 && a < 2100) {
+      const l = valores(d[r]);
+      if (l.carteiraUsd === null) continue; // ano ainda sem dados
+      l.ano = a;
+      l.periodo = campo_(d[r], m, 'Período');
+      l.cambioFim = num_(campo_(d[r], m, '€ por $ no fim'));
+      out.anos.push(l);
+    } else if (rotulo.indexOf('Desde') === 0) {
+      if (!out.desde) out.desde = norm_(rotulo.replace(/^Desde\s+/, '').split('·')[0]);
+      if (rotulo.indexOf('por ano') >= 0) out.porAno = valores(d[r]);
+      else if (rotulo.indexOf('acumulado') >= 0) out.acumulado = valores(d[r]);
+    } else if (rotulo.indexOf('Como se lê') === 0) {
+      out.nota = rotulo.replace(/^Como se lê:\s*/, '');
+      break;
+    } else if (!rotulo) {
+      break;
+    }
+  }
+  if (!out.anos.length) throw new Error('a tabela da rentabilidade ano a ano não tem anos com dados');
   return out;
 }
 

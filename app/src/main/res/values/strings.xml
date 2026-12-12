@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Carteira</string>
+    <!-- Widgets do ecrã inicial. -->
+    <string name="widget_patrimonio_nome">Património</string>
+    <string name="widget_patrimonio_descricao">O património, o dia e o mês, como no topo do Hoje.</string>
+    <string name="widget_objetivos_nome">Onde me situo</string>
+    <string name="widget_objetivos_descricao">A carteira por ano contra o S&amp;P 500, o mundo e a taxa sem risco.</string>
+    <string name="widget_fazer_agora_nome">Fazer agora</string>
+    <string name="widget_fazer_agora_descricao">O reforço do mês, os dividendos e o que as tuas regras pedem.</string>
 </resources>

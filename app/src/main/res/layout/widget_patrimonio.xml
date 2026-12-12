@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Widget do património (tamanho médio e grande). Os textos daqui são inventados: só se veem na lista de widgets do
+    telemóvel (a pré-visualização); no ecrã inicial, a app escreve os valores da folha.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo_marinho"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/titulo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Património"
+            android:textColor="@color/widget_branco_70"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/quando"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
+            android:text="hoje às 09:40"
+            android:textColor="@color/widget_branco_55"
+            android:textSize="11sp" />
+
+        <ImageView
+            android:id="@+id/atualizar"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:contentDescription="Atualizar"
+            android:padding="6dp"
+            android:src="@drawable/ic_widget_atualizar"
+            android:tint="@color/widget_branco_70" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/valor"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginEnd="8dp"
+        android:autoSizeMaxTextSize="28sp"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:text="48 250 €"
+        android:textColor="@color/widget_branco" />
+
+    <TextView
+        android:id="@+id/variacao"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="▲ +120 € (+0,25%) hoje · ▲ +900 € este mês"
+        android:textColor="@color/widget_branco_85"
+        android:textSize="12sp" />
+
+    <FrameLayout
+        android:id="@+id/divisoria"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:background="#26FFFFFF" />
+
+    <TextView
+        android:id="@+id/partes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="8dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Ações 20 100 € · ETFs 9 800 € · Resto 18 350 €"
+        android:textColor="@color/widget_branco_85"
+        android:textSize="12sp" />
+</LinearLayout>

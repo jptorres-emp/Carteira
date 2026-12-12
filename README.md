@@ -10,7 +10,7 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 9): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 10): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab
@@ -23,8 +23,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   o teste de queda; e, desde a versão 9, a linha toda de cada empresa da Watchlist — números de 5 anos, moat,
   rendibilidade indicativa, teste de troca, porquê e camada mantida —, os limites de Core A e Core B da tab Regras
   da Carteira (secção 1) e, em cada posição, a validação das camadas da mesma tab (secção 4: números de 5 anos,
-  camada pelos números e atribuída, revisões seguidas a falhar e notas)); `GET ?acao=alertas` devolve só preços e
-  sinais,
+  camada pelos números e atribuída, revisões seguidas a falhar e notas); e, desde a versão 10, a rentabilidade de
+  cada ano da tab Evolução Patrimonial — a carteira (sem o dinheiro que entrou ou saiu), o S&P 500 e o mundo com
+  dividendos e a taxa sem risco, em dólares e em euros, e desde set/2022 por ano e acumulado); `GET ?acao=alertas`
+  devolve só preços e sinais,
   para os alertas; `POST` regista uma transação (tab Transações), um dividendo (tab Dividendos Mensais) ou o
   património de um mês (coluna Net Worth (€) da tab Evolução Patrimonial).
   Todos os pedidos levam uma chave secreta. Se uma tab mudar de forma, a resposta traz o resto e um aviso.
@@ -43,7 +45,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende
   por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
   a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
-  contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Dividendos,
+  contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Objetivos (onde me situo: a carteira por
+  ano desde set/2022 contra o S&P 500, o mundo e a taxa sem risco, os objetivos da folha, cada ano lado a lado, a
+  diferença de cada ano e quanto valem 100 investidos no início, em euros ou em dólares — `dados/Objetivos.kt`;
+  precisa da ponte 10), Dividendos,
   Watchlist (com procura no topo: pelo ticker, com ou sem a bolsa, pelo nome ou pelo setor, sem acentos e com
   letras trocadas se nada bater à letra; se a empresa não está na watchlist mas é uma posição, diz que está na
   carteira — `dados/Procura.kt`; e, em cada empresa, «Ver detalhes e checklist»: cada critério de Core A e de Core
@@ -142,6 +147,12 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   ponte antiga, o que é novo fica de fora. Segue o tema claro ou escuro do telemóvel; o texto colorido usa
   tons com contraste de pelo menos 4,5:1 (WCAG AA) nos dois temas, e os gráficos podem mudar de mês com
   setas de 48 dp ou, no TalkBack, com as ações "Mês anterior" e "Mês seguinte".
+- **Widgets** do ecrã inicial (`widgets/`, RemoteViews, sem bibliotecas novas): **Património** (o total, o dia e o
+  mês, como o topo do Hoje), **Onde me situo** (a carteira por ano contra o S&P 500, o mundo e a taxa sem risco,
+  na moeda do ecrã Objetivos) e **Fazer agora** (o reforço, o património por gravar, os dividendos do mês e o que
+  as regras pedem, com mais ou menos linhas conforme a altura). Desenham-se com a última cópia dos dados (a mesma
+  da app), seguem o modo privado e o tema do telemóvel, e cada toque abre o ecrã certo. A app redesenha-os quando
+  lê a folha; o ↻ pede dados novos à ponte e, com algum widget no ecrã, pedem-se sozinhos de 3 em 3 horas.
 - **Alertas**: uma verificação em segundo plano (WorkManager) compara a folha com a verificação anterior
   e avisa quando o **sinal** de uma posição passa a compra (o sinal já aplica as regras da folha), quando
   uma empresa da watchlist passa a subvalorizada e quando há variações grandes de preço.

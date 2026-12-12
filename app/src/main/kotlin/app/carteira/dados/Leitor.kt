@@ -334,6 +334,7 @@ object Leitor {
                 )
             },
             criteriosCamadas = d.optJSONObject("criteriosCamadas")?.let { lerCriteriosCamadas(it) },
+            anoAAno = d.optJSONObject("anoAAno")?.let { lerAnoAAno(it) },
             transacoes = d.lista("transacoes") {
                 Transacao(
                     linha = it.num("linha")?.toInt() ?: 0,
@@ -541,6 +542,29 @@ object Leitor {
             receitas = limite("receitas", base.receitas),
             crescimento = limite("crescimento", base.crescimento),
             porqueMoat = c.optJSONObject("moat")?.texto("porque"),
+        )
+    }
+
+    /** A rentabilidade ano a ano (ponte v10); null se não tiver nenhum ano com a carteira. */
+    private fun lerAnoAAno(o: JSONObject): AnoAAno? {
+        fun usd(x: JSONObject) = Retornos(x.num("carteiraUsd"), x.num("sp500Usd"), x.num("mundoUsd"), x.num("semRiscoUsd"))
+        fun eur(x: JSONObject) = Retornos(x.num("carteiraEur"), x.num("sp500Eur"), x.num("mundoEur"), x.num("semRiscoEur"))
+        val anos = o.lista("anos") { a ->
+            a.num("ano")?.toInt()?.takeIf { it in 2000..2099 }?.let { ano ->
+                AnoComparado(ano, a.texto("periodo"), usd(a), eur(a), a.num("cambioFim"))
+            }
+        }.filterNotNull().filter { it.usd.carteira != null }.sortedBy { it.ano }
+        if (anos.isEmpty()) return null
+        val porAno = o.optJSONObject("porAno")
+        val acumulado = o.optJSONObject("acumulado")
+        return AnoAAno(
+            anos = anos,
+            porAnoUsd = porAno?.let { usd(it) },
+            porAnoEur = porAno?.let { eur(it) },
+            acumuladoUsd = acumulado?.let { usd(it) },
+            acumuladoEur = acumulado?.let { eur(it) },
+            desde = o.texto("desde"),
+            nota = o.texto("nota"),
         )
     }
 
