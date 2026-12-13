@@ -1500,6 +1500,70 @@ class EcrasTest {
         esperar("Esta posição não está na validação das camadas da folha")
     }
 
+    /**
+     * As saídas e as residuais também mostram os preços da avaliação (a zona de compra apagada, porque não compram)
+     * e, quando a folha a tem, a checklist das camadas.
+     */
+    @Test
+    fun saidasEResiduaisComPrecosEChecklist() {
+        abrir(dados = comSaidaEResidual(amostra))
+        esperar("Fazer agora")
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("CAST")) }
+        assentar()
+        esperar("Quando comprar e vender")
+        esperar("A sair: não se compra (o preço de compra é só a zona da avaliação).")
+        esperar("Sai pela data da camada (Sair 2026), não pelo preço; os preços mostram em que zona está hoje.")
+        esperar("Zona de compra")
+        esperar("Reduzir acima de")
+        foto("07e-posicao-a-sair")
+        deslizarAte("Checklist das camadas")
+        esperar("Está no plano de saída (tab Regras da Carteira, secção 7).")
+        foto("07f-posicao-a-sair-checklist")
+        tocarDescricao("Voltar")
+        // A AMS:FARO está abaixo da zona de compra, mas é residual: não compra.
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("AMS:FARO")) }
+        assentar()
+        esperar("Residual: não conta nem se reforça (o preço de compra é só a zona da avaliação).")
+        esperar("na zona · não compra")
+        foto("07g-posicao-residual")
+        deslizarAte("Checklist das camadas")
+        esperar("Posição residual: não conta nem se reforça (regra 1).")
+        foto("07h-posicao-residual-checklist")
+    }
+
+    /** A CAST passa a sair (camada «Sair 2026», como o sinal) e a AMS:FARO, residual, ganha a linha da secção 4. */
+    private fun comSaidaEResidual(json: String): String {
+        val raiz = JSONObject(json)
+        val posicoes = raiz.getJSONObject("dados").getJSONArray("posicoes")
+        for (k in 0 until posicoes.length()) {
+            val p = posicoes.getJSONObject(k)
+            when (p.getString("ticker")) {
+                "CAST" -> {
+                    p.put("camada", "Sair 2026")
+                    p.getJSONObject("checklist").put("camadaAtribuida", "Sair 2026").put("coerente", "✓ sai")
+                }
+                "AMS:FARO" -> p.put(
+                    "checklist",
+                    JSONObject()
+                        .put("roic5a", JSONObject.NULL)
+                        .put("conversaoFcf", JSONObject.NULL)
+                        .put("dividaEbitda", JSONObject.NULL)
+                        .put("receitas5a", -0.06)
+                        .put("moat", "Nenhuma")
+                        .put("ameaca", "Não")
+                        .put("tendenciaMoat", "→")
+                        .put("crescimento", JSONObject.NULL)
+                        .put("camadaNumeros", "Satélite")
+                        .put("camadaAtribuida", "Residual")
+                        .put("coerente", "✓ residual")
+                        .put("revisoesAFalhar", 0)
+                        .put("notas", "Exemplo: intermediário financeiro — ROIC, FCF e dívida não se aplicam."),
+                )
+            }
+        }
+        return raiz.toString()
+    }
+
     /** Uma Core B que falha Core A em vários critérios, e a exceção do goodwill numa Core A. */
     @Test
     fun checklistDeOutrasEmpresas() {

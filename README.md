@@ -61,7 +61,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   e sem compras, desce, sobe) e as notas e a perspetiva da folha. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
-  («compra ≤ … · vende ≥ …») e no detalhe, com uma régua do preço de hoje face a esses preços. Cada posição
+  («compra ≤ … · vende ≥ …») e no detalhe, com uma régua do preço de hoje face a esses preços. As saídas, as
+  residuais e as apostas não compram, mas também mostram os preços da avaliação (a zona de compra apagada, manter,
+  reduzir e vender), para se ver em que zona estão. Cada posição
   mostra também a rentabilidade total desde a primeira compra (valor de hoje + vendas + dividendos − compras,
   com comissões; em euros com o câmbio de cada transação e em dólares sem o câmbio), e o ecrã Vendas lista as
   vendas com uma linha por empresa (sem repetidos: as vendas do mesmo ticker juntam-se, com as unidades e o preço

@@ -44,13 +44,37 @@ class GatilhosTest {
     }
 
     @Test
-    fun apostaNaoCompraESairNaoTemPrecos() {
+    fun apostaNaoCompraMasMostraAZona() {
         val aposta = Gatilhos.de("Aposta", avaliacao(10.0))!!
         assertNull(aposta.comprar)
+        assertEquals(8.0, aposta.zonaCompra!!, 1e-9)
         assertEquals(13.0, aposta.vender!!, 1e-9)
-        val sair = Gatilhos.de("Sair 2027", avaliacao(10.0))!!
-        assertFalse(sair.temPrecos)
-        assertNull(Gatilhos.de("Residual", avaliacao(10.0)))
+        assertFalse(aposta.naZonaDeCompra)
         assertNull(Gatilhos.de("Core A", null))
+    }
+
+    /** As saídas e as residuais não compram, mas mostram os preços da avaliação: comprar, manter, reduzir e vender. */
+    @Test
+    fun saidasEResiduaisMostramOsPrecosDaAvaliacao() {
+        val sair = Gatilhos.de("Sair 2027", avaliacao(12.5))!!
+        assertTrue(sair.temPrecos)
+        assertNull(sair.comprar)
+        assertEquals(8.0, sair.zonaCompra!!, 1e-9)
+        assertEquals(12.0, sair.reduzir!!, 1e-9)
+        assertEquals(13.0, sair.vender!!, 1e-9)
+        assertTrue(sair.acimaDeReduzir)
+        assertTrue(sair.notaVenda.contains("Sair 2027"))
+        assertTrue(sair.notaCompra.startsWith("A sair: não se compra"))
+
+        // Abaixo da zona de compra: está na zona, mas não é uma compra.
+        val residual = Gatilhos.de("Residual", avaliacao(7.5))!!
+        assertNull(residual.comprar)
+        assertFalse(residual.naZonaDeCompra)
+        assertTrue(residual.naZonaDaAvaliacao)
+        assertEquals(13.0, residual.vender!!, 1e-9)
+        assertTrue(residual.notaVenda.contains("compensar mais-valias"))
+
+        // Os ETFs e as linhas sem camada continuam sem preços.
+        assertNull(Gatilhos.de("ETFs", avaliacao(10.0)))
     }
 }

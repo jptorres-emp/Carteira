@@ -582,14 +582,17 @@ private fun CartaoGatilhos(g: Gatilhos) {
         val preco = g.preco
         if (g.temPrecos && preco != null) ReguaPrecos(g, preco)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Nas camadas que não compram (aposta, a sair, residual), mostra a zona de compra da avaliação, apagada.
+            val soZona = g.comprar == null && g.zonaCompra != null
             QuadroGatilho(
                 titulo = "Comprar abaixo de",
-                valor = g.comprar,
+                valor = g.comprar ?: g.zonaCompra,
                 moeda = g.moeda,
-                distancia = g.distancia(g.comprar),
-                atingido = g.naZonaDeCompra,
+                distancia = g.distancia(g.comprar ?: g.zonaCompra),
+                atingido = if (soZona) g.naZonaDaAvaliacao else g.naZonaDeCompra,
                 cor = Paleta.verde,
                 semPreco = "Não compra",
+                soZona = soZona,
                 modifier = Modifier.weight(1f),
             )
             QuadroGatilho(
@@ -626,7 +629,10 @@ private fun nivelComDistancia(nivel: Double, g: Gatilhos, atingido: String?): St
         else -> g.distancia(nivel)?.let { " (${Formatos.pctSinal(it, 0)})" } ?: ""
     }
 
-/** Um preço de decisão em destaque; com contorno quando o preço de hoje já lá chegou. */
+/**
+ * Um preço de decisão em destaque; com contorno quando o preço de hoje já lá chegou. Com [soZona], o preço é só a
+ * zona da avaliação numa camada que não compra: fica apagado, sem contorno, e a nota diz que não compra.
+ */
 @Composable
 private fun QuadroGatilho(
     titulo: String,
@@ -637,18 +643,24 @@ private fun QuadroGatilho(
     cor: Color,
     semPreco: String,
     modifier: Modifier = Modifier,
+    soZona: Boolean = false,
 ) {
-    val texto = legivel(cor)
+    val apagado = MaterialTheme.colorScheme.onSurfaceVariant
+    val texto = if (soZona) apagado else legivel(cor)
+    val marcado = atingido && !soZona
     Surface(
-        color = if (valor == null) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else cor.copy(alpha = if (atingido) 0.16f else 0.08f),
+        color = when {
+            valor == null || soZona -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            else -> cor.copy(alpha = if (marcado) 0.16f else 0.08f)
+        },
         shape = RoundedCornerShape(12.dp),
-        border = if (atingido) BorderStroke(1.5.dp, texto) else null,
+        border = if (marcado) BorderStroke(1.5.dp, texto) else null,
         modifier = modifier,
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(titulo, style = MaterialTheme.typography.labelMedium, color = apagado)
             if (valor == null) {
-                Text(semPreco, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(semPreco, style = MaterialTheme.typography.bodyMedium, color = apagado)
             } else {
                 Text(
                     Formatos.preco(valor, moeda),
@@ -657,6 +669,8 @@ private fun QuadroGatilho(
                     color = texto,
                 )
                 val nota = when {
+                    soZona && atingido -> "na zona · não compra"
+                    soZona -> (distancia?.let { "${Formatos.pctSinal(it, 0)} · " } ?: "") + "não compra"
                     atingido -> "✓ o preço já lá está"
                     distancia != null -> "${Formatos.pctSinal(distancia, 0)} do preço de hoje"
                     else -> null
@@ -673,13 +687,18 @@ private fun QuadroGatilho(
     }
 }
 
-/** Régua do preço: verde onde compra, cinzento onde mantém, âmbar onde reduz e vermelho onde vende; o ponto é hoje. */
+/**
+ * Régua do preço: verde onde compra, cinzento onde mantém, âmbar onde reduz e vermelho onde vende; o ponto é hoje.
+ * Nas camadas que não compram, a zona de compra da avaliação fica num verde apagado («Zona de compra»).
+ */
 @Composable
 private fun ReguaPrecos(g: Gatilhos, preco: Double) {
-    val niveis = listOfNotNull(g.comprar, g.reforcar, g.reforcarForte, g.reduzir, g.vender) + preco
+    val niveis = listOfNotNull(g.comprar, g.zonaCompra, g.reforcar, g.reforcarForte, g.reduzir, g.vender) + preco
     val minimo = niveis.min() * 0.9
     val maximo = niveis.max() * 1.1
     val verde = Paleta.verde
+    val compra = g.comprar ?: g.zonaCompra
+    val verdeCompra = if (g.comprar != null) verde else verde.copy(alpha = 0.4f)
     val ambar = Paleta.ambar
     val vermelho = Paleta.vermelho
     val neutro = MaterialTheme.colorScheme.outlineVariant
@@ -688,6 +707,7 @@ private fun ReguaPrecos(g: Gatilhos, preco: Double) {
     val descricao = buildString {
         append("Preço de hoje ${Formatos.preco(preco, g.moeda)}")
         g.comprar?.let { append(", comprar abaixo de ${Formatos.preco(it, g.moeda)}") }
+        if (g.comprar == null) g.zonaCompra?.let { append(", zona de compra abaixo de ${Formatos.preco(it, g.moeda)} (não compra)") }
         g.reduzir?.let { append(", reduzir acima de ${Formatos.preco(it, g.moeda)}") }
         g.vender?.let { append(", vender acima de ${Formatos.preco(it, g.moeda)}") }
     }
@@ -705,7 +725,7 @@ private fun ReguaPrecos(g: Gatilhos, preco: Double) {
             val barra = Path().apply { addRoundRect(RoundRect(0f, topo, w, topo + altura, CornerRadius(altura / 2))) }
             clipPath(barra) {
                 drawRect(neutro, Offset(0f, topo), Size(w, altura))
-                g.comprar?.let { drawRect(verde, Offset(0f, topo), Size(x(it), altura)) }
+                compra?.let { drawRect(verdeCompra, Offset(0f, topo), Size(x(it), altura)) }
                 g.reduzir?.let { r ->
                     val fim = g.vender?.let { x(it) } ?: w
                     drawRect(ambar, Offset(x(r), topo), Size((fim - x(r)).coerceAtLeast(0f), altura))
@@ -718,7 +738,7 @@ private fun ReguaPrecos(g: Gatilhos, preco: Double) {
         }
         LinhaLegendas(espaco = 12.dp) {
             Legenda(marca, "Hoje", Formatos.preco(preco, g.moeda))
-            if (g.comprar != null) Legenda(verde, "Comprar")
+            if (g.comprar != null) Legenda(verde, "Comprar") else if (g.zonaCompra != null) Legenda(verdeCompra, "Zona de compra")
             Legenda(neutro, "Manter")
             if (g.reduzir != null) Legenda(ambar, "Reduzir")
             if (g.vender != null) Legenda(vermelho, "Vender")

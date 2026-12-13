@@ -196,7 +196,10 @@ private fun falha(c: ChecklistCamadas.Criterio, coreA: Boolean): String {
 
 // ───────────────────────────── Posições ─────────────────────────────
 
-/** Se o detalhe da posição mostra o cartão: com checklist, ou numa camada que conta (as saídas e as residuais não). */
+/**
+ * Se o detalhe da posição mostra o cartão: sempre que a folha tem a checklist (também nas saídas e nas residuais,
+ * desde 13/12/2026); sem ela, só numa camada que conta (aí diz que falta na secção 4).
+ */
 internal fun temChecklistPosicao(p: Posicao): Boolean {
     if (p.checklist != null) return true
     val camada = p.camada ?: return false
@@ -206,7 +209,7 @@ internal fun temChecklistPosicao(p: Posicao): Boolean {
 /**
  * A checklist de uma posição (tab Regras da Carteira, secção 4): os critérios, a camada que os números dão e a
  * atribuída — que só muda com 2 revisões seguidas (regra 9) —, e porquê. Sem a ponte 9, diz como a ter; as
- * saídas e as residuais não têm checklist.
+ * saídas e as residuais sem linha na secção 4 não mostram o cartão.
  */
 @Composable
 internal fun CartaoChecklistPosicao(p: Posicao, criterios: CriteriosCamadas, temPonte9: Boolean) {
