@@ -28,7 +28,7 @@ import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.Regra
 import app.carteira.dados.Sinais
 
-/** Separador Mais: o que não se usa todos os dias (objetivos, dividendos, watchlist, regras, alertas e definições). */
+/** Separador Mais: o que não se usa todos os dias (objetivos, dividendos, vendas, watchlist, regras, alertas e definições). */
 @Composable
 fun MaisEcra(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados
@@ -39,6 +39,8 @@ fun MaisEcra(estado: Estado, vm: CarteiraViewModel) {
             }
         }
         item { EntradaMais(R.drawable.ic_dividendos, "Dividendos", resumoDividendos(d)) { vm.irPara(Ecra.Dividendos) } }
+        // As mesmas Vendas do Desempenho (mais-valias por ano, posições fechadas e "de borla"), à mão no Mais.
+        item { EntradaMais(R.drawable.ic_vendas, "Vendas", resumoVendas(d)) { vm.irPara(Ecra.Vendas) } }
         item { EntradaMais(R.drawable.ic_watchlist, "Watchlist", resumoWatchlist(d)) { vm.irPara(Ecra.Watchlist) } }
         item { EntradaMais(R.drawable.ic_regras, "Regras da carteira", resumoRegras(d)) { vm.irPara(Ecra.Regras) } }
         item { EntradaMais(R.drawable.ic_alertas, "Alertas", resumoAlertas(estado)) { vm.irPara(Ecra.Alertas) } }

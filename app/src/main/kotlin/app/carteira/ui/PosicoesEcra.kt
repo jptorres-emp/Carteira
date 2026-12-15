@@ -65,10 +65,20 @@ private data class Linha(
     val etf: Boolean,
     /** Os preços de comprar e vender pela camada (só nas ações com avaliação). */
     val gatilhos: Gatilhos? = null,
+    /**
+     * O lucro real em % (o Lucro total da Rentabilidade: o que vale + vendas + dividendos − compras), só nas
+     * posições com dividendos; o [ganhoPct] é só o preço.
+     */
+    val lucroComDivPct: Double? = null,
 )
 
 /** As ordens da lista; a escolhida fica guardada para a próxima vez. */
-internal val ORDENS_POSICOES = listOf("Valor", "Ganho", "Hoje", "Peso vs alvo", "Sinal", "A–Z")
+internal val ORDENS_POSICOES = listOf("Valor", "Ganho", ORDEM_COM_DIVIDENDOS, "Hoje", "Peso vs alvo", "Sinal", "A–Z")
+internal const val ORDEM_COM_DIVIDENDOS = "Ganho c/ div."
+
+/** O lucro com dividendos da posição, em %, se já recebeu dividendos (meio euro ou mais). */
+private fun lucroComDividendos(d: Dados, ticker: String): Double? =
+    d.historico.de(ticker)?.takeIf { it.dividendosEur >= 0.5 }?.pctEur
 
 /** Cartões com tudo, só o peso de cada posição numa barra, ou as camadas e os setores (também fica guardada). */
 internal const val VISTA_LISTA = "Lista"
@@ -114,11 +124,13 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
         Linha(
             it.ticker, it.nome, it.camada ?: "—", it.valorEur, it.ganhoPctEur ?: it.ganhoPct, it.varDiaPct, it.pesoTotal, it.zona, it.sinal, false,
             gatilhos = Gatilhos.de(it.camada, it.avaliacao),
+            lucroComDivPct = lucroComDividendos(d, it.ticker),
         )
     } + d.etfs.map {
         Linha(
             it.ticker, it.nome ?: it.ticker, "ETFs", it.valorEur, it.ganhoPct, it.varDiaPct,
             if (totalCarteira > 0 && it.valorEur != null) it.valorEur / totalCarteira else null, null, null, true,
+            lucroComDivPct = lucroComDividendos(d, it.ticker),
         )
     }
     val alvos = d.posicoes.associate { it.ticker to it.pesoAlvo }
@@ -152,6 +164,8 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     }.let { lista ->
         when (ordem) {
             "Ganho" -> lista.sortedByDescending { it.ganhoPct ?: Double.NEGATIVE_INFINITY }
+            // Sem dividendos, o ganho com dividendos é o ganho.
+            ORDEM_COM_DIVIDENDOS -> lista.sortedByDescending { it.lucroComDivPct ?: it.ganhoPct ?: Double.NEGATIVE_INFINITY }
             "Hoje" -> lista.sortedByDescending { it.varDia ?: Double.NEGATIVE_INFINITY }
             "Peso vs alvo" -> lista.sortedByDescending { l ->
                 val alvo = alvos[l.ticker]
@@ -299,6 +313,14 @@ private fun CartaoLinha(l: Linha, alvo: Double?, aoTocar: () -> Unit) {
                     color = corDoSinal(l.ganhoPct),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                // O ganho de cima é só o preço; com os dividendos (e as vendas) é o lucro real, o do detalhe.
+                l.lucroComDivPct?.let {
+                    Text(
+                        "c/ div. ${Formatos.pctSinal(it)}",
+                        color = corDoSinal(it),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
                 Text(
                     "hoje ${Formatos.pctSinal(l.varDia, 2)}",
                     color = corDoSinal(l.varDia),

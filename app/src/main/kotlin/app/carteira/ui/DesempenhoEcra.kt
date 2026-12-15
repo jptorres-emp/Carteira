@@ -30,7 +30,6 @@ import app.carteira.dados.Dados
 import app.carteira.dados.Desempenho
 import app.carteira.dados.DesempenhoParte
 import app.carteira.dados.GrupoDesempenho
-import app.carteira.dados.Historico
 import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.Obrigacoes
 import app.carteira.dados.Parte
@@ -78,7 +77,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
         }
         if (parte == Parte.ETFS) des.obrigacoes?.let { o -> item { CartaoObrigacoes(o) } }
         item { EntradaContraIndice(p) { vm.irPara(Ecra.Indice) } }
-        item { EntradaVendas(d, d.historico) { vm.irPara(Ecra.Vendas) } }
+        item { EntradaVendas(d) { vm.irPara(Ecra.Vendas) } }
         if (parte == Parte.CARTEIRA) itensCarteiraDaFolha(d, estado, vm)
         if (p.semIndice.isNotEmpty()) {
             item {
@@ -489,15 +488,22 @@ private fun EntradaContraIndice(p: DesempenhoParte, aoTocar: () -> Unit) {
 
 /** Atalho para as Vendas: quantas há e as mais-valias do ano (o "de borla" é uma opção desse ecrã). */
 @Composable
-private fun EntradaVendas(d: Dados, h: Historico, aoTocar: () -> Unit) {
+private fun EntradaVendas(d: Dados, aoTocar: () -> Unit) {
+    EntradaComVer("Vendas e mais-valias", resumoVendas(d), aoTocar)
+}
+
+/** O resumo das Vendas (no Desempenho e no Mais): quantas há e as mais-valias do ano, ou as posições fechadas. */
+internal fun resumoVendas(d: Dados?): String {
+    val h = d?.historico
+    if (d == null || h == null || !h.temDados) return "Mais-valias por ano e posições fechadas"
     val ano = d.meta.hoje.take(4).toIntOrNull()
     val esteAno = h.anos.firstOrNull { it.ano == ano }
-    EntradaComVer(
-        "Vendas e mais-valias",
-        if (esteAno != null) "${h.vendas.size} vendas · mais-valias em ${esteAno.ano}: ${Formatos.eurSinal(esteAno.maisValiasEur)}"
-        else "${h.vendas.size} vendas · ${h.fechadas.size} posições fechadas",
-        aoTocar,
-    )
+    val vendas = plural(h.vendas.size, "venda", "vendas")
+    return if (esteAno != null) {
+        "$vendas · mais-valias em ${esteAno.ano}: ${Formatos.eurSinal(esteAno.maisValiasEur)}"
+    } else {
+        "$vendas · ${plural(h.fechadas.size, "posição fechada", "posições fechadas")}"
+    }
 }
 
 /** Um cartão de uma linha que abre outro ecrã: título, o resumo e "Ver". */

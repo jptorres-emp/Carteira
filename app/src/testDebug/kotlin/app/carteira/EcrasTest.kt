@@ -960,6 +960,75 @@ class EcrasTest {
         foto("07h-posicao-de-onde-vem")
     }
 
+    /**
+     * O ganho de cada posição é só o preço. O lucro com dividendos (o real: o que vale + vendas + dividendos −
+     * compras, o Lucro total da Rentabilidade) aparece na lista, numa ordem própria e no detalhe, só nas que já
+     * receberam dividendos.
+     */
+    @Test
+    fun lucroComDividendos() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Carteira")
+        esperar("JADE")
+        val d = vm.estado.value.dados!!
+        val jade = d.historico.de("JADE")!!
+        assertTrue(jade.dividendosEur >= 0.5)
+        esperar("c/ div. ${Formatos.pctSinal(jade.pctEur)}")
+        // O MUND (acumulação) não teve dividendos: sem a linha.
+        val textosMund = compose.onAllNodes(hasText("MUND") and hasClickAction() and !hasSetTextAction()).onFirst()
+            .fetchSemanticsNode().config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text }
+        assertTrue("MUND sem dividendos: $textosMund", textosMund.none { it.startsWith("c/ div.") })
+        foto("02h-carteira-com-dividendos")
+
+        // A ordem "Ganho c/ div.": primeiro a que mais deu com os dividendos (sem eles, pelo ganho).
+        tocar("Ordenar: Valor ▾")
+        fotoDaDica("02i-carteira-ordens")
+        tocar("Ganho c/ div.")
+        esperar("Ordenar: Ganho c/ div.")
+        assertEquals("Ganho c/ div.", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("ordem_posicoes", null))
+        val chave = { t: String, ganho: Double? ->
+            d.historico.de(t)?.takeIf { it.dividendosEur >= 0.5 }?.pctEur ?: ganho ?: Double.NEGATIVE_INFINITY
+        }
+        val primeira = (d.posicoes.map { it.ticker to chave(it.ticker, it.ganhoPctEur ?: it.ganhoPct) } +
+            d.etfs.map { it.ticker to chave(it.ticker, it.ganhoPct) }).maxBy { it.second }.first
+        // Só as linhas já postas no ecrã (a lista compõe a seguinte antes de a mostrar, sem posição).
+        val noEcra = (d.posicoes.map { it.ticker } + d.etfs.map { it.ticker }).mapNotNull { t ->
+            compose.onAllNodes(hasText(t) and hasClickAction() and !hasSetTextAction()).fetchSemanticsNodes()
+                .firstOrNull { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0f }?.let { t to it.boundsInRoot.top }
+        }
+        assertEquals(primeira, noEcra.minBy { it.second }.first)
+        foto("02j-carteira-ordem-com-dividendos")
+
+        // No detalhe, logo a seguir ao ganho em euros e em dólares: o lucro com dividendos, igual ao Lucro total.
+        val alfa = d.historico.de("ALFA")!!
+        val lucro = "${Formatos.eurSinal(alfa.lucroEur)} (${Formatos.pctSinal(alfa.pctEur)})"
+        abrirPosicao("ALFA")
+        esperar("Quando comprar e vender")
+        // Itens do detalhe: 0 cabeçalho, 1 botões, 2 comprar e vender, 3 a tua posição, 4 rentabilidade total.
+        deslizarPara(3)
+        esperar("Ganho em dólares")
+        esperar("Lucro com dividendos")
+        esperar(lucro)
+        esperar("de dividendos brutos e o que já recebeste nas vendas")
+        foto("03c-posicao-lucro-com-dividendos")
+        deslizarPara(4)
+        esperar("Lucro total")
+        esperar(lucro)
+        tocarDescricao("Voltar")
+
+        // Nos ETFs também: o EMRG distribui, o MUND não (sem a linha).
+        abrirPosicao("EMRG")
+        esperar("Peso nos ETF")
+        esperar("Lucro com dividendos")
+        esperar("Inclui ")
+        foto("03d-etf-lucro-com-dividendos")
+        tocarDescricao("Voltar")
+        abrirPosicao("MUND")
+        esperar("Peso nos ETF")
+        assertEquals(0, compose.onAllNodes(hasText("Lucro com dividendos")).fetchSemanticsNodes().size)
+    }
+
     @Test
     fun contraOIndiceESimularVenda() {
         abrir()
@@ -1233,6 +1302,8 @@ class EcrasTest {
         foto("28b-registar")
         tocarDescricao("Voltar")
         tocarSeparador("Mais")
+        // Com a letra grande, as Definições (item 6, depois das Vendas) ficam abaixo do ecrã.
+        deslizarPara(6)
         tocar("Definições")
         esperar("Ligação à folha")
         foto("29-definicoes")
@@ -1618,7 +1689,16 @@ class EcrasTest {
         esperar("4 com aviso · 7 cumpridas")
         esperar("12 empresas · 3 com sinal de compra")
         esperar("Versão ")
+        // As Vendas do Desempenho também estão no Mais, com o mesmo resumo; o Voltar regressa ao Mais.
+        esperar("mais-valias em 2026: ")
         foto("16-mais")
+        tocar("Vendas")
+        esperar("Mais-valias em 2026")
+        assertEquals(Ecra.Vendas, vm.estado.value.ecra)
+        foto("16d-mais-vendas")
+        tocarDescricao("Voltar")
+        esperar("Regras da carteira")
+        assertEquals(Ecra.Mais, vm.estado.value.ecra)
         tocar("Regras da carteira")
         esperar("4 com aviso")
         esperar("Com aviso")

@@ -48,7 +48,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Objetivos (onde me situo: a carteira por
   ano desde set/2022 contra o S&P 500, o mundo e a taxa sem risco, os objetivos da folha, cada ano lado a lado, a
   diferença de cada ano e quanto valem 100 investidos no início, em euros ou em dólares — `dados/Objetivos.kt`;
-  precisa da ponte 10), Dividendos,
+  precisa da ponte 10), Dividendos, Vendas (as mesmas do Desempenho),
   Watchlist (com procura no topo: pelo ticker, com ou sem a bolsa, pelo nome ou pelo setor, sem acentos e com
   letras trocadas se nada bater à letra; se a empresa não está na watchlist mas é uma posição, diz que está na
   carteira — `dados/Procura.kt`; e, em cada empresa, «Ver detalhes e checklist»: cada critério de Core A e de Core
@@ -65,7 +65,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   residuais e as apostas não compram, mas também mostram os preços da avaliação (a zona de compra apagada, manter,
   reduzir e vender), para se ver em que zona estão. Cada posição
   mostra também a rentabilidade total desde a primeira compra (valor de hoje + vendas + dividendos − compras,
-  com comissões; em euros com o câmbio de cada transação e em dólares sem o câmbio), e o ecrã Vendas lista as
+  com comissões; em euros com o câmbio de cada transação e em dólares sem o câmbio). O ganho da lista e do cartão
+  «A tua posição» é só o preço; nas posições que já receberam dividendos, a lista mostra por baixo «c/ div.» e o
+  cartão a linha «Lucro com dividendos» — o lucro real, igual ao Lucro total —, e a ordem «Ganho c/ div.» ordena
+  por ele. O ecrã Vendas (no Desempenho e no Mais) lista as
   vendas com uma linha por empresa (sem repetidos: as vendas do mesmo ticker juntam-se, com as unidades e o preço
   médio; «Ver as N vendas» mostra cada uma), separadas por «se as tivesses mantido, hoje davam lucro» ou
   «continuavam em prejuízo». Cada empresa mostra lado a lado o custo (FIFO, como no IRS), por quanto vendeste (e a

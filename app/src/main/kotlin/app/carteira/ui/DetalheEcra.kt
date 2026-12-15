@@ -61,6 +61,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
     }
     val a = p.avaliacao
     val moedaLocal = a?.moeda ?: "USD"
+    val rent = d.historico.de(p.ticker)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -98,6 +99,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                     "${Formatos.usdSinal(p.ganhoUsd)} (${Formatos.pctSinal(p.ganhoPct)})",
                     cor = corDoSinal(p.ganhoUsd),
                 )
+                rent?.let { LinhaLucroComDividendos(it) }
                 LinhaValor(
                     "Peso na carteira",
                     Formatos.pct(p.pesoTotal) +
@@ -109,7 +111,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 }
             }
         }
-        d.historico.de(p.ticker)?.let { r ->
+        rent?.let { r ->
             item { CartaoRentabilidade(r, d.historico) { vm.irPara(Ecra.Indice) } }
             if (r.aberta && r.lotes.isNotEmpty()) item { CartaoSimularVenda(r, d.historico, p) }
         }
@@ -204,6 +206,7 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
         }
         return
     }
+    val rent = d.historico.de(e.ticker)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -238,10 +241,11 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 LinhaValor("Custo", Formatos.eur(e.custoEur, 0))
                 LinhaValor("Valor", Formatos.eur(e.valorEur, 0), destaque = true)
                 LinhaValor("Ganho", "${Formatos.eurSinal(e.ganhoEur)} (${Formatos.pctSinal(e.ganhoPct)})", cor = corDoSinal(e.ganhoEur))
+                rent?.let { LinhaLucroComDividendos(it) }
                 LinhaValor("Peso nos ETF", Formatos.pct(e.pesoEtfs))
             }
         }
-        d.historico.de(e.ticker)?.let { r ->
+        rent?.let { r ->
             item { CartaoRentabilidade(r, d.historico) { vm.irPara(Ecra.Indice) } }
             if (r.aberta && r.lotes.isNotEmpty()) item { CartaoSimularVenda(r, d.historico, null) }
         }
@@ -249,6 +253,26 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
 }
 
 // ───────────────────────────── Rentabilidade total ─────────────────────────────
+
+/**
+ * No cartão "A tua posição", logo a seguir ao ganho (que é só o preço): o lucro real, com os dividendos
+ * (brutos) e o que já recebeste nas vendas, contra tudo o que pagaste. É o Lucro total da Rentabilidade, mais
+ * abaixo; só aparece se a posição já recebeu dividendos (sem eles, seria o ganho outra vez).
+ */
+@Composable
+private fun LinhaLucroComDividendos(r: Rentabilidade) {
+    if (r.dividendosEur < 0.5) return
+    LinhaValor(
+        "Lucro com dividendos",
+        "${Formatos.eurSinal(r.lucroEur)} (${Formatos.pctSinal(r.pctEur)})",
+        cor = corDoSinal(r.lucroEur),
+        destaque = true,
+    )
+    TextoPequeno(
+        "Inclui ${Formatos.eur(r.dividendosEur, 0)} de dividendos brutos" +
+            (if (r.vendas > 0) " e o que já recebeste nas vendas" else "") + ". É o Lucro total, mais abaixo.",
+    )
+}
 
 /**
  * Tudo o que a posição deu desde a primeira compra: o que vale hoje, o que recebeste nas vendas e os
