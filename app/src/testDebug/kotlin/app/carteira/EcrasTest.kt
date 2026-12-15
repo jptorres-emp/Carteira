@@ -28,7 +28,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.isToggleable
@@ -1339,14 +1338,17 @@ class EcrasTest {
         tocar("Camadas")
         esperar("Alocação")
         percorrer("23c-carteira-camadas", maximo = 3)
-        // A vista Lucro: o chip pode ficar fora do ecrã, à direita (a linha desliza).
+        // A vista Lucro: o chip pode ficar fora do ecrã, à direita; toca-se pela ação (deslizar até ele anima e, com o
+        // relógio parado, não acaba).
         deslizarPara(1)
-        compose.onAllNodes(hasText("Lucro") and hasClickAction() and !eSeparador).onFirst().performScrollTo().performClick()
+        compose.onAllNodes(hasText("Lucro") and hasClickAction() and !eSeparador).onFirst()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assentar()
         esperar("Em lucro sem e com dividendos?")
         percorrer("23d-carteira-lucro", maximo = 8)
         deslizarPara(1)
-        compose.onAllNodes(hasText("Lista") and hasClickAction() and !eSeparador).onFirst().performScrollTo().performClick()
+        compose.onAllNodes(hasText("Lista") and hasClickAction() and !eSeparador).onFirst()
+            .performSemanticsAction(SemanticsActions.OnClick)
         assentar()
         deslizarPara(0)
         // Com letra grande, a ALFA fica abaixo do ecrã: procura-se pela caixa de pesquisa.
