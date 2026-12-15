@@ -964,8 +964,8 @@ class EcrasTest {
 
     /**
      * O ganho de cada posição é só o preço. O lucro com dividendos (o real: o que vale + vendas + dividendos −
-     * compras, o Lucro total da Rentabilidade) aparece na lista, numa ordem própria e no detalhe, só nas que já
-     * receberam dividendos.
+     * compras, o Lucro total da Rentabilidade) aparece na lista e numa ordem própria; no detalhe, o ganho + dividendos
+     * e, se já vendeste, o lucro total (com vendas e dividendos). Só nas que já receberam dividendos.
      */
     @Test
     fun lucroComDividendos() {
@@ -1002,17 +1002,24 @@ class EcrasTest {
         assertEquals(primeira, noEcra.minBy { it.second }.first)
         foto("02j-carteira-ordem-com-dividendos")
 
-        // No detalhe, logo a seguir ao ganho em euros e em dólares: o lucro com dividendos, igual ao Lucro total.
+        // No detalhe, logo a seguir ao ganho em euros e em dólares: o ganho + dividendos e, como a ALFA já teve
+        // vendas, o lucro total (com vendas e dividendos), igual ao Lucro total.
         val alfa = d.historico.de("ALFA")!!
+        assertTrue(alfa.vendas > 0)
+        val pAlfa = d.posicoes.first { it.ticker == "ALFA" }
+        val ganhoDiv = Formatos.eurSinal(pAlfa.ganhoEur!! + alfa.dividendosEur)
         val lucro = "${Formatos.eurSinal(alfa.lucroEur)} (${Formatos.pctSinal(alfa.pctEur)})"
         abrirPosicao("ALFA")
         esperar("Quando comprar e vender")
         // Itens do detalhe: 0 cabeçalho, 1 botões, 2 comprar e vender, 3 a tua posição, 4 rentabilidade total.
         deslizarPara(3)
         esperar("Ganho em dólares")
-        esperar("Lucro com dividendos")
+        esperar("Ganho + dividendos")
+        esperar(ganhoDiv)
+        esperar("de dividendos brutos.")
+        esperar("Lucro total (com vendas e dividendos)")
         esperar(lucro)
-        esperar("de dividendos brutos e o que já recebeste nas vendas")
+        esperar("Conta também o que já recebeste nas vendas")
         foto("03c-posicao-lucro-com-dividendos")
         deslizarPara(4)
         esperar("Lucro total")
@@ -1022,13 +1029,13 @@ class EcrasTest {
         // Nos ETFs também: o EMRG distribui, o MUND não (sem a linha).
         abrirPosicao("EMRG")
         esperar("Peso nos ETF")
-        esperar("Lucro com dividendos")
-        esperar("Inclui ")
+        esperar("Ganho + dividendos")
+        esperar("de dividendos brutos.")
         foto("03d-etf-lucro-com-dividendos")
         tocarDescricao("Voltar")
         abrirPosicao("MUND")
         esperar("Peso nos ETF")
-        assertEquals(0, compose.onAllNodes(hasText("Lucro com dividendos")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(hasText("Ganho + dividendos")).fetchSemanticsNodes().size)
     }
 
     /** Nas Vendas, a procura filtra as vendas, as posições fechadas e a opção De borla, pelo ticker ou pelo nome. */

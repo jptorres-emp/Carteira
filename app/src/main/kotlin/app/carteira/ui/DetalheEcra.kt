@@ -99,7 +99,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                     "${Formatos.usdSinal(p.ganhoUsd)} (${Formatos.pctSinal(p.ganhoPct)})",
                     cor = corDoSinal(p.ganhoUsd),
                 )
-                rent?.let { LinhaLucroComDividendos(it) }
+                rent?.let { LinhaLucroComDividendos(it, p.ganhoEur, p.custoEur) }
                 LinhaValor(
                     "Peso na carteira",
                     Formatos.pct(p.pesoTotal) +
@@ -241,7 +241,7 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 LinhaValor("Custo", Formatos.eur(e.custoEur, 0))
                 LinhaValor("Valor", Formatos.eur(e.valorEur, 0), destaque = true)
                 LinhaValor("Ganho", "${Formatos.eurSinal(e.ganhoEur)} (${Formatos.pctSinal(e.ganhoPct)})", cor = corDoSinal(e.ganhoEur))
-                rent?.let { LinhaLucroComDividendos(it) }
+                rent?.let { LinhaLucroComDividendos(it, e.ganhoEur, e.custoEur) }
                 LinhaValor("Peso nos ETF", Formatos.pct(e.pesoEtfs))
             }
         }
@@ -255,23 +255,38 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
 // ───────────────────────────── Rentabilidade total ─────────────────────────────
 
 /**
- * No cartão "A tua posição", logo a seguir ao ganho (que é só o preço): o lucro real, com os dividendos
- * (brutos) e o que já recebeste nas vendas, contra tudo o que pagaste. É o Lucro total da Rentabilidade, mais
- * abaixo; só aparece se a posição já recebeu dividendos (sem eles, seria o ganho outra vez).
+ * No cartão "A tua posição", logo a seguir ao ganho (que é só o preço), nas posições que já receberam dividendos:
+ * - «Ganho + dividendos»: o ganho das ações que tens mais os dividendos brutos (sobre o custo delas);
+ * - «Lucro total (com vendas e dividendos)», só se já vendeste: conta também o que recebeste nas vendas, com as
+ *   comissões e o câmbio de cada dia (custo FIFO). É o Lucro total da Rentabilidade, mais abaixo.
+ * Sem vendas, o lucro total seria quase o ganho + dividendos, por isso não se repete aqui.
  */
 @Composable
-private fun LinhaLucroComDividendos(r: Rentabilidade) {
+private fun LinhaLucroComDividendos(r: Rentabilidade, ganhoEur: Double?, custoEur: Double?) {
     if (r.dividendosEur < 0.5) return
-    LinhaValor(
-        "Lucro com dividendos",
-        "${Formatos.eurSinal(r.lucroEur)} (${Formatos.pctSinal(r.pctEur)})",
-        cor = corDoSinal(r.lucroEur),
-        destaque = true,
-    )
-    TextoPequeno(
-        "Inclui ${Formatos.eur(r.dividendosEur, 0)} de dividendos brutos" +
-            (if (r.vendas > 0) " e o que já recebeste nas vendas" else "") + ". É o Lucro total, mais abaixo.",
-    )
+    if (ganhoEur != null) {
+        val ganhoDiv = ganhoEur + r.dividendosEur
+        val pct = custoEur?.takeIf { it > 0 }?.let { ganhoDiv / it }
+        LinhaValor(
+            "Ganho + dividendos",
+            Formatos.eurSinal(ganhoDiv) + (pct?.let { " (${Formatos.pctSinal(it)})" } ?: ""),
+            cor = corDoSinal(ganhoDiv),
+            destaque = r.vendas == 0,
+        )
+        TextoPequeno("O ganho das que tens mais ${Formatos.eur(r.dividendosEur, 0)} de dividendos brutos.")
+    }
+    if (r.vendas > 0 || ganhoEur == null) {
+        LinhaValor(
+            if (r.vendas > 0) "Lucro total (com vendas e dividendos)" else "Lucro total (com dividendos)",
+            "${Formatos.eurSinal(r.lucroEur)} (${Formatos.pctSinal(r.pctEur)})",
+            cor = corDoSinal(r.lucroEur),
+            destaque = true,
+        )
+        TextoPequeno(
+            (if (r.vendas > 0) "Conta também o que já recebeste nas vendas, " else "Inclui ${Formatos.eur(r.dividendosEur, 0)} de dividendos brutos, ") +
+                "com as comissões e o câmbio de cada dia. É o Lucro total, mais abaixo.",
+        )
+    }
 }
 
 /**
