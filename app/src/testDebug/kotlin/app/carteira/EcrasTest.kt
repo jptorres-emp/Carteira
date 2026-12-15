@@ -1124,9 +1124,24 @@ class EcrasTest {
         // O filtro também vale aqui (o resumo fica com tudo): só os ETFs.
         deslizarPara(3)
         tocarFiltro("ETFs")
-        esperar("OBRG")
-        assertEquals(0, compose.onAllNodes(hasText("JADE")).fetchSemanticsNodes().size)
         esperar("Em lucro: $sem de ${lucros.size} sem dividendos")
+        // A OBRG fica no grupo 🔴, abaixo do resumo: desliza até ela (a lista é curta).
+        var achou = false
+        for (k in 4 until 30) {
+            try {
+                compose.onNode(hasScrollToIndexAction()).performScrollToIndex(k)
+            } catch (e: IllegalArgumentException) {
+                break // passou do último item
+            }
+            assentar()
+            if (compose.onAllNodes(hasText("OBRG")).fetchSemanticsNodes().isNotEmpty()) {
+                achou = true
+                break
+            }
+        }
+        assertTrue("A OBRG devia aparecer no filtro ETFs", achou)
+        assertEquals(0, compose.onAllNodes(hasText("JADE")).fetchSemanticsNodes().size)
+        foto("02n-carteira-lucro-etfs")
     }
 
     @Test
