@@ -35,9 +35,11 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.GrupoVendas
 import app.carteira.dados.Historico
+import app.carteira.dados.Procura
 import app.carteira.dados.Rentabilidade
 import app.carteira.dados.Venda
 import app.carteira.dados.VendasDoTicker
+import app.carteira.dados.VendasSeparadas
 
 private const val TODAS = "Todas"
 private const val VISTA_VENDAS = "Vendas"
@@ -54,6 +56,7 @@ fun VendasEcra(estado: Estado, vm: CarteiraViewModel) {
     val h = d.historico
     var ano by rememberSaveable { mutableStateOf(TODAS) }
     var vista by rememberSaveable { mutableStateOf(VISTA_VENDAS) }
+    var procura by rememberSaveable { mutableStateOf("") }
     // O ticker com as vendas abertas, uma a uma (só nos que têm mais do que uma).
     var aberto by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -76,25 +79,69 @@ fun VendasEcra(estado: Estado, vm: CarteiraViewModel) {
             return@ListaAtualizavel
         }
         val anoAtual = d.meta.hoje.take(4).toIntOrNull()
-        item { Filtros(listOf(VISTA_VENDAS, VISTA_BORLA), vista) { vista = it } }
+        // A procura e as duas opções no mesmo item: os itens de baixo ficam nos mesmos lugares.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CampoProcura(procura, "Procurar ticker ou empresa", { procura = it })
+                Filtros(listOf(VISTA_VENDAS, VISTA_BORLA), vista) { vista = it }
+            }
+        }
+        val aProcurar = Procura.normalizar(procura).isNotEmpty()
         if (vista == VISTA_BORLA) {
-            item { CartaoDeBorla(h) { r -> vm.irPara(if (r.etf) Ecra.Etf(r.ticker) else Ecra.Posicao(r.ticker)) } }
+            item { CartaoDeBorla(h, procura) { r -> vm.irPara(if (r.etf) Ecra.Etf(r.ticker) else Ecra.Posicao(r.ticker)) } }
             return@ListaAtualizavel
         }
-        item { MosaicosMaisValias(h, anoAtual) }
-        if (h.anos.size > 1) item { CartaoPorAno(h) }
+        // A procurar, os totais de cima saem: ficam só as vendas e as posições fechadas que batem.
+        if (!aProcurar) {
+            item { MosaicosMaisValias(h, anoAtual) }
+            if (h.anos.size > 1) item { CartaoPorAno(h) }
+        }
         item { Filtros(listOf(TODAS) + h.anos.map { it.ano.toString() }, ano) { ano = it } }
         // Uma linha por empresa (as vendas do mesmo ticker juntam-se, com o preço médio), separadas pelo que
         // dariam hoje se as tivesses mantido: lucro ou prejuízo face ao que custaram.
-        val sep = h.vendasSeparadas(ano.toIntOrNull())
-        item {
-            TextoComDica(
-                "Agrupadas pelo que dariam hoje se as tivesses mantido.",
-                dica = "Uma linha por empresa, separadas por: se as tivesses mantido, hoje davam lucro ou continuavam em " +
-                    "prejuízo? Custo: o que pagaste pelas ações vendidas (FIFO). Vendeste por: o que recebeste. Hoje " +
-                    "valeriam: o que valeriam hoje, ao câmbio de hoje (preços da tab Vendas).",
-                tituloDica = "Como se lê",
+        val todasSep = h.vendasSeparadas(ano.toIntOrNull())
+        val todasFechadas = if (ano == TODAS) h.fechadas else emptyList()
+        // Pelo ticker (com ou sem a bolsa) ou pelo nome, sem acentos; com letras trocadas se nada bater à letra.
+        val achados = if (aProcurar) {
+            val candidatos = (todasSep.davamLucro.empresas + todasSep.emPrejuizo.empresas + todasSep.semDados)
+                .map { it.ticker to it.nome } + todasFechadas.map { it.ticker to it.nome }
+            Procura.procurar(candidatos.distinctBy { it.first }, procura, { it.first }, { it.second })
+        } else {
+            null
+        }
+        val tickers = achados?.itens?.map { it.first }?.toSet()
+        val sep = if (tickers == null) {
+            todasSep
+        } else {
+            VendasSeparadas(
+                GrupoVendas(todasSep.davamLucro.empresas.filter { it.ticker in tickers }),
+                GrupoVendas(todasSep.emPrejuizo.empresas.filter { it.ticker in tickers }),
+                todasSep.semDados.filter { it.ticker in tickers },
             )
+        }
+        val fechadas = if (tickers == null) todasFechadas else todasFechadas.filter { it.ticker in tickers }
+        if (achados != null) {
+            val termo = "«${procura.trim()}»"
+            item {
+                TextoPequeno(
+                    when {
+                        achados.itens.isEmpty() ->
+                            (if (ano == TODAS) "Nenhuma venda nem posição fechada" else "Nenhuma venda em $ano") + " com $termo."
+                        achados.parecidos -> "Nada com $termo à letra. Parecidas:"
+                        else -> plural(achados.itens.size, "empresa", "empresas") + " com $termo."
+                    },
+                )
+            }
+        } else {
+            item {
+                TextoComDica(
+                    "Agrupadas pelo que dariam hoje se as tivesses mantido.",
+                    dica = "Uma linha por empresa, separadas por: se as tivesses mantido, hoje davam lucro ou continuavam em " +
+                        "prejuízo? Custo: o que pagaste pelas ações vendidas (FIFO). Vendeste por: o que recebeste. Hoje " +
+                        "valeriam: o que valeriam hoje, ao câmbio de hoje (preços da tab Vendas).",
+                    tituloDica = "Como se lê",
+                )
+            }
         }
         val alternar: (String) -> Unit = { t -> aberto = if (aberto == t) null else t }
         if (sep.davamLucro.empresas.isNotEmpty()) {
@@ -109,14 +156,14 @@ fun VendasEcra(estado: Estado, vm: CarteiraViewModel) {
             item(key = "s-sem") { CabecalhoGrupo("Sem preço de hoje", null, sep.semDados.size) }
             empresas(sep.semDados, h, vm, aberto, alternar)
         }
-        if (ano == TODAS && h.fechadas.isNotEmpty()) {
+        if (fechadas.isNotEmpty()) {
             item {
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Posições fechadas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     TextoPequeno("O que cada uma deu, da primeira compra à última venda, com os dividendos.")
                 }
             }
-            items(h.fechadas, key = { "f${it.ticker}" }) { r -> CartaoFechada(r) }
+            items(fechadas, key = { "f${it.ticker}" }) { r -> CartaoFechada(r) }
         }
         item {
             TextoComDica(
@@ -130,13 +177,18 @@ fun VendasEcra(estado: Estado, vm: CarteiraViewModel) {
     }
 }
 
-/** As posições que tens, da mais perto de ficar de borla à mais longe (as 8 primeiras, ou todas). */
+/**
+ * As posições que tens, da mais perto de ficar de borla à mais longe (as 8 primeiras, ou todas); com [procura],
+ * só as que batem, todas.
+ */
 @Composable
-private fun CartaoDeBorla(h: Historico, abrir: (Rentabilidade) -> Unit) {
+private fun CartaoDeBorla(h: Historico, procura: String, abrir: (Rentabilidade) -> Unit) {
     var todas by rememberSaveable { mutableStateOf(false) }
     // A posição aberta (uma de cada vez): de onde vem o lucro e o que ele tem de pagar.
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
+    val aProcurar = Procura.normalizar(procura).isNotEmpty()
     val lista = h.recuperacao
+    val visiveis = if (aProcurar) Procura.procurar(lista, procura, { it.ticker }, { it.nome }).itens else lista
     val livres = h.deBorla
     Cartao(
         "De borla?",
@@ -156,7 +208,12 @@ private fun CartaoDeBorla(h: Historico, abrir: (Rentabilidade) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
-        (if (todas) lista else lista.take(8)).forEach { r ->
+        if (aProcurar && visiveis.isEmpty()) {
+            TextoPequeno(
+                "Nenhuma posição com «${procura.trim()}» aqui: só entram as que já deram lucro em vendas ou dividendos.",
+            )
+        }
+        (if (todas || aProcurar) visiveis else visiveis.take(8)).forEach { r ->
             val estaAberta = aberta == r.ticker
             LinhaRecuperado(r, estaAberta) { aberta = if (estaAberta) null else r.ticker }
             if (estaAberta) {
@@ -164,7 +221,7 @@ private fun CartaoDeBorla(h: Historico, abrir: (Rentabilidade) -> Unit) {
                 TextButton(onClick = { abrir(r) }) { Text("Abrir a ${r.ticker}") }
             }
         }
-        if (lista.size > 8) {
+        if (!aProcurar && lista.size > 8) {
             TextButton(onClick = { todas = !todas }) {
                 Text(if (todas) "Mostrar menos" else "Mostrar todas (${lista.size})")
             }

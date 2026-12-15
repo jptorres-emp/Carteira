@@ -1029,6 +1029,45 @@ class EcrasTest {
         assertEquals(0, compose.onAllNodes(hasText("Lucro com dividendos")).fetchSemanticsNodes().size)
     }
 
+    /** Nas Vendas, a procura filtra as vendas, as posições fechadas e a opção De borla, pelo ticker ou pelo nome. */
+    @Test
+    fun procurarNasVendas() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Mais")
+        tocar("Vendas")
+        esperar("Mais-valias em 2026")
+        val procurar = { termo: String ->
+            compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(termo)
+            assentar()
+        }
+        // Pelo nome, sem acentos: "farmac" acha a Nora Farmacêutica; os totais de cima saem.
+        procurar("farmac")
+        esperar("1 empresa com «farmac».")
+        esperar("NORA")
+        assertEquals(0, compose.onAllNodes(hasText("Mais-valias em 2026")).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodes(hasText("JADE")).fetchSemanticsNodes().size)
+        foto("07i-vendas-procura")
+        // Uma posição fechada também aparece na procura.
+        procurar("zeta")
+        esperar("1 empresa com «zeta».")
+        esperar("Posições fechadas")
+        // Nada: diz que não há.
+        procurar("xyzw")
+        esperar("Nenhuma venda nem posição fechada com «xyzw».")
+        // Na opção De borla, a mesma procura filtra as posições.
+        procurar("alfa")
+        tocar("🎁 De borla")
+        esperar("ALFA ▾")
+        assertEquals(0, compose.onAllNodes(hasText("JADE ▾")).fetchSemanticsNodes().size)
+        foto("07j-de-borla-procura")
+        // O × limpa e volta tudo.
+        tocarDescricao("Limpar a procura")
+        esperar("JADE ▾")
+        tocar("Vendas")
+        esperar("Mais-valias em 2026")
+    }
+
     @Test
     fun contraOIndiceESimularVenda() {
         abrir()

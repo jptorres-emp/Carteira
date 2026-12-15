@@ -68,8 +68,8 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   com comissões; em euros com o câmbio de cada transação e em dólares sem o câmbio). O ganho da lista e do cartão
   «A tua posição» é só o preço; nas posições que já receberam dividendos, a lista mostra por baixo «c/ div.» e o
   cartão a linha «Lucro com dividendos» — o lucro real, igual ao Lucro total —, e a ordem «Ganho c/ div.» ordena
-  por ele. O ecrã Vendas (no Desempenho e no Mais) lista as
-  vendas com uma linha por empresa (sem repetidos: as vendas do mesmo ticker juntam-se, com as unidades e o preço
+  por ele. O ecrã Vendas (no Desempenho e no Mais) tem uma procura por ticker ou nome (sem acentos, filtra as
+  vendas, as posições fechadas e a opção «De borla») e lista as vendas com uma linha por empresa (sem repetidos: as vendas do mesmo ticker juntam-se, com as unidades e o preço
   médio; «Ver as N vendas» mostra cada uma), separadas por «se as tivesses mantido, hoje davam lucro» ou
   «continuavam em prejuízo». Cada empresa mostra lado a lado o custo (FIFO, como no IRS), por quanto vendeste (e a
   mais-valia) e quanto valeriam hoje (em euros ao câmbio de hoje, com os preços da tab Vendas), e o selo «vendeste
