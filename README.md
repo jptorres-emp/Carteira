@@ -41,7 +41,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 - **App** (Kotlin + Jetpack Compose): cinco separadores, cada um com uma pergunta. **Hoje** (o que faço hoje?):
   o património, o dia e o mês, «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
-  (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos ou Camadas. **Desempenho** (como
+  (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos, Camadas ou Lucro. **Desempenho** (como
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende
   por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
   a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
@@ -124,8 +124,12 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   (líquida, com IRS), sem reforços. No fim, quanto daria levantar 3,5% a 4% ao ano do património mediano. Num
   ecrã estreito ou com letra grande, a tabela passa a duas linhas por horizonte, para o ano e os intervalos não
   ficarem cortados.
-  A Carteira tem três vistas (a escolhida fica guardada): Lista, com os cartões; Camadas, com o peso de cada
-  camada face ao ideal e os setores face ao limite; e Pesos, com o peso de cada
+  A Carteira tem quatro vistas (a escolhida fica guardada): Lista, com os cartões; Camadas, com o peso de cada
+  camada face ao ideal e os setores face ao limite; Lucro (`dados/LucroComDividendos.kt`), que responde «estou em
+  lucro sem os dividendos? e com eles?»: duas colunas alinhadas, sem e com dividendos (o lucro total: o que vale +
+  vendas − compras, com comissões; a única diferença entre as duas são os dividendos brutos), por camada com as
+  cores das outras vistas e quantas estão em lucro de cada forma, e as posições em três grupos (em lucro mesmo sem
+  dividendos, só com eles, em prejuízo mesmo com eles), com a procura e o filtro da Lista; e Pesos, com o peso de cada
   posição e ETF numa barra à mesma escala, o traço no peso máximo da camada, o alvo ao lado, a concentração das
   5 e das 10 maiores, e o peso a âmbar acima do máximo e a vermelho acima de 1,25 × o máximo. Os Pesos têm três
   bases (`dados/Pesos.kt`; a escolhida também fica guardada): **Ações**, só o portefólio de ações, sem os ETFs;

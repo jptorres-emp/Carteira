@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.isToggleable
@@ -39,7 +40,9 @@ import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import app.carteira.alertas.VerificadorAlertas
+import app.carteira.dados.EstadoLucro
 import app.carteira.dados.FonteDados
+import app.carteira.dados.LucroComDividendos
 import app.carteira.dados.Ponte
 import app.carteira.ui.AppCarteira
 import app.carteira.ui.CarteiraViewModel
@@ -1068,6 +1071,65 @@ class EcrasTest {
         esperar("Mais-valias em 2026")
     }
 
+    /**
+     * A vista Lucro da Carteira: em lucro sem e com os dividendos, por camada e posição a posição, em três grupos
+     * pela resposta. As duas colunas diferem só nos dividendos.
+     */
+    @Test
+    fun lucroSemEComDividendos() {
+        abrir()
+        esperar("Fazer agora")
+        tocarSeparador("Carteira")
+        esperar("Ações ›")
+        tocarFiltro("Lucro")
+        esperar("Em lucro sem e com dividendos?")
+        val d = vm.estado.value.dados!!
+        val lucros = LucroComDividendos.de(d)
+        // "Com" é o Lucro total de cada posição; a diferença para "sem" são os dividendos dela.
+        lucros.forEach { l ->
+            val r = d.historico.de(l.ticker)!!
+            assertEquals(l.ticker, r.lucroEur, l.comDividendosEur, 0.01)
+            assertEquals(l.ticker, r.dividendosEur, l.comDividendosEur - l.semDividendosEur, 0.01)
+        }
+        val porTicker = lucros.associateBy { it.ticker }
+        assertEquals(EstadoLucro.MESMO_SEM_DIVIDENDOS, porTicker.getValue("JADE").estado)
+        assertEquals(EstadoLucro.SO_COM_DIVIDENDOS, porTicker.getValue("CAST").estado)
+        assertEquals(EstadoLucro.PREJUIZO, porTicker.getValue("DUNA").estado)
+        val sem = lucros.count { it.emLucroSemDividendos }
+        val com = lucros.count { it.emLucroComDividendos }
+        esperar("Em lucro: $sem de ${lucros.size} sem dividendos · $com de ${lucros.size} com dividendos")
+        esperar("Total do que tens")
+        esperar("Já vendidas: ")
+        foto("02k-carteira-lucro")
+        // Os três grupos; a CAST no do meio, com as duas colunas.
+        val nMesmo = lucros.count { it.estado == EstadoLucro.MESMO_SEM_DIVIDENDOS }
+        val nSo = lucros.count { it.estado == EstadoLucro.SO_COM_DIVIDENDOS }
+        val nPrejuizo = lucros.count { it.estado == EstadoLucro.PREJUIZO }
+        // Itens: 0 resumo das partes, 1 vistas, 2 procura, 3 filtros, 4 cartão por camada, 5 contagem, 6 grupo 🟢 e
+        // as suas linhas, depois o grupo 🟡 e o 🔴 (perto do fim a lista já não sobe mais: basta estarem no ecrã).
+        deslizarPara(7 + nMesmo)
+        esperar("🟡 Em lucro só com os dividendos · $nSo")
+        val cast = porTicker.getValue("CAST")
+        esperar(Formatos.eurSinal(cast.semDividendosEur))
+        esperar(Formatos.eurSinal(cast.comDividendosEur))
+        foto("02l-carteira-lucro-so-com-dividendos")
+        deslizarPara(8 + nMesmo + nSo)
+        esperar("🔴 Em prejuízo, mesmo com dividendos · $nPrejuizo")
+        esperar("DUNA")
+        foto("02m-carteira-lucro-prejuizo")
+        // Tocar numa posição abre o detalhe.
+        compose.onAllNodes(hasText("DUNA") and hasClickAction()).onFirst().performClick()
+        assentar()
+        assertEquals(Ecra.Posicao("DUNA"), vm.estado.value.ecra)
+        tocarDescricao("Voltar")
+        // O filtro também vale aqui (o resumo fica com tudo): só os ETFs.
+        deslizarPara(3)
+        tocarFiltro("ETFs")
+        esperar("OBRG")
+        assertEquals(0, compose.onAllNodes(hasText("JADE")).fetchSemanticsNodes().size)
+        esperar("Em lucro: $sem de ${lucros.size} sem dividendos")
+    }
+
     @Test
     fun contraOIndiceESimularVenda() {
         abrir()
@@ -1277,8 +1339,15 @@ class EcrasTest {
         tocar("Camadas")
         esperar("Alocação")
         percorrer("23c-carteira-camadas", maximo = 3)
+        // A vista Lucro: o chip pode ficar fora do ecrã, à direita (a linha desliza).
         deslizarPara(1)
-        tocarFiltro("Lista")
+        compose.onAllNodes(hasText("Lucro") and hasClickAction() and !eSeparador).onFirst().performScrollTo().performClick()
+        assentar()
+        esperar("Em lucro sem e com dividendos?")
+        percorrer("23d-carteira-lucro", maximo = 8)
+        deslizarPara(1)
+        compose.onAllNodes(hasText("Lista") and hasClickAction() and !eSeparador).onFirst().performScrollTo().performClick()
+        assentar()
         deslizarPara(0)
         // Com letra grande, a ALFA fica abaixo do ecrã: procura-se pela caixa de pesquisa.
         abrirPosicao("ALFA")

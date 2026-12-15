@@ -80,11 +80,15 @@ internal const val ORDEM_COM_DIVIDENDOS = "Ganho c/ div."
 private fun lucroComDividendos(d: Dados, ticker: String): Double? =
     d.historico.de(ticker)?.takeIf { it.dividendosEur >= 0.5 }?.pctEur
 
-/** Cartões com tudo, só o peso de cada posição numa barra, ou as camadas e os setores (também fica guardada). */
+/**
+ * Cartões com tudo, só o peso de cada posição numa barra, as camadas e os setores, ou o lucro sem e com dividendos
+ * (também fica guardada).
+ */
 internal const val VISTA_LISTA = "Lista"
 internal const val VISTA_PESOS = "Pesos"
 internal const val VISTA_CAMADAS = "Camadas"
-internal val VISTAS_POSICOES = listOf(VISTA_LISTA, VISTA_PESOS, VISTA_CAMADAS)
+internal const val VISTA_LUCRO = "Lucro"
+internal val VISTAS_POSICOES = listOf(VISTA_LISTA, VISTA_PESOS, VISTA_CAMADAS, VISTA_LUCRO)
 
 /** Uma parte da base no topo da vista Pesos (uma camada, os ETFs ou o resto do património). */
 private data class Bloco(val nome: String, val peso: Double, val cor: Color)
@@ -200,6 +204,13 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
             )
         }
         item { Filtros(opcoes, filtroAtivo) { filtro = it } }
+        // Estou em lucro sem e com os dividendos? A procura e o filtro também valem aqui; a ordem é a da vista.
+        if (vista == VISTA_LUCRO) {
+            itensLucro(d, visiveis.map { it.ticker }.toSet(), corDaCamada, { vm.irPara(Ecra.Vendas) }) { l ->
+                vm.irPara(if (l.etf) Ecra.Etf(l.ticker) else Ecra.Posicao(l.ticker))
+            }
+            return@ListaAtualizavel
+        }
         // Na base "Ações" os ETFs saem; os pesos, alvos e máximos passam a % da base (o mesmo valor em euros).
         val naBase = if (base == null) visiveis else visiveis.filter { base.incluiEtfs || !it.etf }
         item {
