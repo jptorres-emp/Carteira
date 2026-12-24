@@ -123,7 +123,8 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
             }
             return@ListaAtualizavel
         }
-        if (oportunidades.isNotEmpty()) item { CartaoOportunidades(oportunidades, vm) }
+        // Nos favoritos, as oportunidades (de toda a watchlist) empurravam-nos para baixo.
+        if (oportunidades.isNotEmpty() && filtro != FILTRO_FAVORITOS) item { CartaoOportunidades(oportunidades, vm) }
         item { Filtros(opcoes, filtro) { filtro = it } }
         item {
             TextoPequeno(
@@ -195,10 +196,11 @@ private fun CartaoWatchlist(
     aoTocar: () -> Unit,
 ) {
     CartaoClicavel(aoTocar) {
-        // A estrela ocupa 48 dp à direita: a margem do cartão encolhe desse lado e em cima, para ele não crescer.
+        // A estrela ocupa 48 dp à direita: a margem do cartão encolhe desse lado e em cima, para ele não crescer. Os
+        // 4 dp por cima e por baixo do texto contam quando a letra grande o faz mais alto do que a estrela.
         Column(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 10.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(w.ticker, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(8.dp))

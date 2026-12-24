@@ -1743,7 +1743,7 @@ class EcrasTest {
         tocar("★ Favoritos")
         esperar("3 empresas, das mais baratas")
         assertFalse("a MONT não é favorita", haEstrela("Juntar MONT aos favoritos"))
-        deslizarPara(3)
+        assertTrue("nos favoritos não há oportunidades", compose.onAllNodes(hasText("Oportunidades agora")).fetchSemanticsNodes().isEmpty())
         foto("05h2-watchlist-favoritos")
         // Tirar na lista: sai logo do filtro.
         tocarDescricao("Tirar RIOS dos favoritos")
