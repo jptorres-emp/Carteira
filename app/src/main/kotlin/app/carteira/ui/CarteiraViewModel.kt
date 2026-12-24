@@ -153,6 +153,8 @@ data class Estado(
     val conviteAlertas: Boolean = false,
     /** Empresa da watchlist a abrir e mostrar (vinda de um alerta). */
     val destaqueWatchlist: String? = null,
+    /** Os tickers da Watchlist marcados com a estrela (guardados no telemóvel). */
+    val favoritos: Set<String> = emptySet(),
     /** Modo privado: os valores em dinheiro aparecem escondidos. */
     val privado: Boolean = false,
     /** A parte escolhida no Desempenho (os atalhos do Hoje e da Carteira abrem-no já na parte tocada). */
@@ -190,6 +192,7 @@ class CarteiraViewModel(
                 configurado = configurado,
                 privado = repositorio.privado,
                 prefs = prefs,
+                favoritos = repositorio.favoritos,
                 reforco = MesReforco.deTexto(repositorio.reforcoMes)?.takeIf { r -> r.mes == mesAtual() } ?: MesReforco(mesAtual()),
                 pilha = if (configurado) listOf(prefs.ecraInicial) else listOf(Ecra.Resumo, Ecra.Definicoes),
             )
@@ -326,6 +329,12 @@ class CarteiraViewModel(
     fun escolherIrsRendimentos(comIrs: Boolean) = definirPreferencias(_estado.value.prefs.copy(irsRendimentos = comIrs))
 
     fun escolherMoedaObjetivos(moeda: MoedaComparacao) = definirPreferencias(_estado.value.prefs.copy(moedaObjetivos = moeda.rotulo))
+
+    /** Junta uma empresa da Watchlist aos favoritos ou, se já lá está, tira-a. */
+    fun alternarFavorito(ticker: String) {
+        _estado.update { it.copy(favoritos = if (ticker in it.favoritos) it.favoritos - ticker else it.favoritos + ticker) }
+        repositorio.favoritos = _estado.value.favoritos
+    }
 
     // ── Reforço do mês ──
 

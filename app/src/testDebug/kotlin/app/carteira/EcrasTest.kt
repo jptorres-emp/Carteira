@@ -54,6 +54,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -1370,6 +1371,7 @@ class EcrasTest {
             )
         }
         tocarDescricao("Voltar")
+        compose.runOnIdle { listOf("RIOS", "KAPA").forEach { vm.alternarFavorito(it) } }
         tocar("Watchlist")
         esperar("Core A")
         foto("34-escuro-watchlist")
@@ -1480,9 +1482,13 @@ class EcrasTest {
         esperar("Mês a mês em 2027")
         percorrer("25b-dividendos")
         tocarDescricao("Voltar")
+        compose.runOnIdle { listOf("RIOS", "KAPA").forEach { vm.alternarFavorito(it) } }
         tocar("Watchlist")
         esperar("Core A")
         foto("26-watchlist")
+        // Os cartões com a estrela, e a barra dos filtros: o preço e o nome têm de caber ao lado dela.
+        percorrer("26d-watchlist-cartoes", maximo = 6)
+        deslizarPara(0)
         // Os detalhes com letra grande: a tabela da checklist (critério, valor, A e B) tem de caber.
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("kapa")
         assentar()
@@ -1706,6 +1712,54 @@ class EcrasTest {
         tocarDescricao("Limpar a procura")
         esperar("Oportunidades agora")
         esperar("12 empresas, das mais baratas")
+    }
+
+    /** Watchlist: a estrela guarda favoritos no telemóvel, o filtro mostra só esses e os detalhes têm a mesma estrela. */
+    @Test
+    fun favoritosDaWatchlist() {
+        abrir()
+        esperar("Ações hoje")
+        val guardados = { app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getStringSet("favoritos_watchlist", null) }
+        val haEstrela = { d: String -> compose.onAllNodes(hasContentDescription(d)).fetchSemanticsNodes().isNotEmpty() }
+        tocarSeparador("Mais")
+        tocar("Watchlist")
+        esperar("Oportunidades agora")
+        // Sem favoritos, o filtro diz como os juntar.
+        tocar("★ Favoritos")
+        esperar("Ainda não tens favoritos. Toca na estrela")
+        foto("05h-watchlist-sem-favoritos")
+        tocar("Todas")
+        esperar("12 empresas, das mais baratas")
+        // A estrela marca sem abrir o cartão; aqui, com a procura, uma empresa de cada vez.
+        val campo = { compose.onAllNodes(hasSetTextAction())[0] }
+        listOf("RIOS", "KAPA", "VELA").forEach { t ->
+            campo().performTextReplacement(t)
+            assentar()
+            tocarDescricao("Juntar $t aos favoritos")
+            assertTrue("$t ficou nos favoritos", haEstrela("Tirar $t dos favoritos"))
+        }
+        assertEquals(setOf("RIOS", "KAPA", "VELA"), guardados())
+        tocarDescricao("Limpar a procura")
+        tocar("★ Favoritos")
+        esperar("3 empresas, das mais baratas")
+        assertFalse("a MONT não é favorita", haEstrela("Juntar MONT aos favoritos"))
+        deslizarPara(3)
+        foto("05h2-watchlist-favoritos")
+        // Tirar na lista: sai logo do filtro.
+        tocarDescricao("Tirar RIOS dos favoritos")
+        esperar("2 empresas, das mais baratas")
+        // Nos detalhes, a mesma estrela na barra de cima.
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("KAPA")) }
+        assentar()
+        esperar("Checklist das camadas")
+        foto("05h3-watchlist-detalhes-favorito")
+        tocarDescricao("Tirar KAPA dos favoritos")
+        assertTrue("a KAPA saiu dos favoritos", haEstrela("Juntar KAPA aos favoritos"))
+        tocarDescricao("Voltar")
+        esperar("1 empresa. Toca nela para ver a nota.")
+        // Fica guardado para a próxima vez que a app abrir.
+        assertEquals(setOf("VELA"), guardados())
+        assertEquals(setOf("VELA"), CarteiraViewModel(app) { _, _ -> FonteFalsa(amostra) }.estado.value.favoritos)
     }
 
     /** Watchlist: os detalhes de uma empresa, com a checklist das camadas e a classificação no fim. */

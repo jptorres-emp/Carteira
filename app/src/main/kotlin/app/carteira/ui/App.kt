@@ -129,6 +129,8 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                         IconButton(onClick = { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) }) {
                             Icon(painterResource(R.drawable.ic_adicionar), contentDescription = "Registar dividendo")
                         }
+                    } else if (ecra is Ecra.EmpresaWatchlist && dados?.watchlist?.any { it.ticker == ecra.ticker } == true) {
+                        EstrelaFavorito(ecra.ticker, ecra.ticker in estado.favoritos) { vm.alternarFavorito(ecra.ticker) }
                     }
                 },
             )

@@ -101,6 +101,12 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getString("moeda_objetivos", MoedaComparacao.EUR.rotulo) ?: MoedaComparacao.EUR.rotulo
         set(v) = preferencias.edit().putString("moeda_objetivos", v).apply()
 
+    /** Os favoritos da Watchlist: os tickers marcados com a estrela, como estão na folha. */
+    var favoritos: Set<String>
+        // O conjunto que o SharedPreferences devolve não se pode alterar: sai sempre uma cópia.
+        get() = preferencias.getStringSet("favoritos_watchlist", null)?.toSet() ?: emptySet()
+        set(v) = preferencias.edit().putStringSet("favoritos_watchlist", v.toSet()).apply()
+
     // ── Alertas ──
 
     var alertasAtivos: Boolean

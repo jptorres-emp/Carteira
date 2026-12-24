@@ -145,6 +145,10 @@ fun legivel(cor: Color): Color {
     }
 }
 
+/** O dourado da estrela dos favoritos: 3,8:1 no cartão branco (o da Paleta fica em 2,4:1) e claro no escuro. */
+@Composable
+fun corFavorito(): Color = if (isSystemInDarkTheme()) Color(0xFFF2C14E) else Color(0xFFA87B00)
+
 /** Fundo dos cartões: branco no claro, um cinzento acima do fundo no escuro. */
 @Composable
 fun corCartao(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White

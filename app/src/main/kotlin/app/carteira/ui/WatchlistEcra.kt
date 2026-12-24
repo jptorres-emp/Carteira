@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,9 +25,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.carteira.R
 import app.carteira.dados.ItemWatchlist
 import app.carteira.dados.Posicao
 import app.carteira.dados.Procura
@@ -40,11 +44,12 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
 
     val tabelas = d.watchlist.map { it.tabela }.distinct()
     val nomes = tabelas.associateWith { nomeCurto(it) }
-    val opcoes = listOf("Todas", FILTRO_JUSTO) + tabelas.map { nomes.getValue(it) }
+    val opcoes = listOf("Todas", FILTRO_FAVORITOS, FILTRO_JUSTO) + tabelas.map { nomes.getValue(it) }
     val porMargem = d.watchlist.sortedByDescending { it.margem ?: Double.NEGATIVE_INFINITY }
     val visiveis = porMargem.filter { w ->
         when (filtro) {
             "Todas" -> true
+            FILTRO_FAVORITOS -> w.ticker in estado.favoritos
             // O mesmo critério da folha: 🟢 Subvalorizada ou 🟡 Perto do justo (sem sinal, usa a margem).
             FILTRO_JUSTO -> w.sinal?.let { it.startsWith("🟢") || it.startsWith("🟡") } ?: ((w.margem ?: -1.0) >= -0.20)
             else -> nomes[w.tabela] == filtro
@@ -82,6 +87,19 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
         vm.destaqueMostrado()
     }
 
+    // O mesmo cartão na lista e na procura. O favorito é do ticker (se estiver em duas tabelas, fica nas duas).
+    val cartao: @Composable (ItemWatchlist, Boolean) -> Unit = { w, estaAberto ->
+        val chave = w.tabela + w.ticker
+        CartaoWatchlist(
+            w,
+            aberto = estaAberto,
+            favorito = w.ticker in estado.favoritos,
+            aoFavorito = { vm.alternarFavorito(w.ticker) },
+            aoDetalhes = { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) },
+            aoTocar = { aberto = if (aberto == chave) "" else chave },
+        )
+    }
+
     ListaAtualizavel(estado, vm, lista) {
         item { CampoProcura(procura, "Procurar ticker ou empresa", { procura = it }) }
         if (encontradas != null) {
@@ -100,11 +118,8 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
                 EntradaNaCarteira(p) { vm.irPara(Ecra.Posicao(p.ticker)) }
             }
             items(encontradas.itens, key = { it.tabela + it.ticker }) { w ->
-                val chave = w.tabela + w.ticker
                 // Se só há uma, já vem aberta.
-                CartaoWatchlist(w, aberto == chave || encontradas.itens.size == 1, { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) }) {
-                    aberto = if (aberto == chave) "" else chave
-                }
+                cartao(w, aberto == w.tabela + w.ticker || encontradas.itens.size == 1)
             }
             return@ListaAtualizavel
         }
@@ -112,16 +127,18 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
         item { Filtros(opcoes, filtro) { filtro = it } }
         item {
             TextoPequeno(
-                "${visiveis.size} empresas, das mais baratas para as mais caras face ao valor justo da folha. " +
-                    "Toca numa para ver a nota.",
+                when {
+                    filtro == FILTRO_FAVORITOS && estado.favoritos.isEmpty() ->
+                        "Ainda não tens favoritos. Toca na estrela de uma empresa para a guardares aqui."
+                    filtro == FILTRO_FAVORITOS && visiveis.isEmpty() -> "Os teus favoritos já não estão na watchlist."
+                    visiveis.size == 1 -> "1 empresa. Toca nela para ver a nota."
+                    else ->
+                        "${visiveis.size} empresas, das mais baratas para as mais caras face ao valor justo da folha. " +
+                            "Toca numa para ver a nota."
+                },
             )
         }
-        items(visiveis, key = { it.tabela + it.ticker }) { w ->
-            val chave = w.tabela + w.ticker
-            CartaoWatchlist(w, aberto == chave, { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) }) {
-                aberto = if (aberto == chave) "" else chave
-            }
-        }
+        items(visiveis, key = { it.tabela + it.ticker }) { w -> cartao(w, aberto == w.tabela + w.ticker) }
     }
 }
 
@@ -142,6 +159,21 @@ private fun EntradaNaCarteira(p: Posicao, aoTocar: () -> Unit) {
 
 private const val FILTRO_JUSTO = "🟢🟡 Abaixo ou perto do justo"
 
+/** Só as empresas marcadas com a estrela. */
+private const val FILTRO_FAVORITOS = "★ Favoritos"
+
+/** A estrela dos favoritos: cheia nas empresas guardadas, só o contorno nas outras. */
+@Composable
+internal fun EstrelaFavorito(ticker: String, favorito: Boolean, aoTocar: () -> Unit) {
+    IconToggleButton(checked = favorito, onCheckedChange = { aoTocar() }) {
+        Icon(
+            painterResource(if (favorito) R.drawable.ic_favorito else R.drawable.ic_watchlist),
+            contentDescription = if (favorito) "Tirar $ticker dos favoritos" else "Juntar $ticker aos favoritos",
+            tint = if (favorito) corFavorito() else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** "POTENCIAL CORE A" → "Core A". */
 internal fun nomeCurto(tabela: String): String {
     val t = tabela.removePrefix("POTENCIAL").trim()
@@ -154,12 +186,17 @@ internal fun nomeCurto(tabela: String): String {
 }
 
 @Composable
-private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoDetalhes: () -> Unit, aoTocar: () -> Unit) {
+private fun CartaoWatchlist(
+    w: ItemWatchlist,
+    aberto: Boolean,
+    favorito: Boolean,
+    aoFavorito: () -> Unit,
+    aoDetalhes: () -> Unit,
+    aoTocar: () -> Unit,
+) {
     CartaoClicavel(aoTocar) {
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp).animateContentSize(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+        // A estrela ocupa 48 dp à direita: a margem do cartão encolhe desse lado e em cima, para ele não crescer.
+        Column(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 10.dp).animateContentSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -174,6 +211,7 @@ private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoDetalhes: () ->
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         "${Formatos.numero(w.preco)} → ${Formatos.numero(w.valorJusto)}",
@@ -185,30 +223,33 @@ private fun CartaoWatchlist(w: ItemWatchlist, aberto: Boolean, aoDetalhes: () ->
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                EstrelaFavorito(w.ticker, favorito, aoFavorito)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SeloZona(w.sinal)
-                w.camadaPotencial?.let { TextoPequeno("camada: $it") }
-            }
-            if (aberto) {
-                w.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                w.testeTroca?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = if (it.startsWith("✓")) legivel(Paleta.verde) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            Column(Modifier.padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SeloZona(w.sinal)
+                    w.camadaPotencial?.let { TextoPequeno("camada: $it") }
                 }
-                w.prioridade?.let { LinhaValor("Prioridade", it) }
-                LinhaValor("P/E atual / justo", "${Formatos.numero(w.pe, 1)} / ${Formatos.numero(w.peJusto, 1)}")
-                w.moat?.let { LinhaValor("Moat", it) }
-                w.crescimento?.let { LinhaValor("Crescimento esperado", Formatos.pct(it)) }
-                w.fcfYield?.let { LinhaValor("FCF yield", Formatos.pct(it, 2)) }
-                w.intervalo52s?.let { LinhaValor("Intervalo de 52 semanas", it) }
-                // A checklist das camadas, o valor e a troca, num ecrã só para a empresa.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = aoDetalhes) { Text("Ver detalhes e checklist") }
+                if (aberto) {
+                    w.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    w.testeTroca?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = if (it.startsWith("✓")) legivel(Paleta.verde) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    w.prioridade?.let { LinhaValor("Prioridade", it) }
+                    LinhaValor("P/E atual / justo", "${Formatos.numero(w.pe, 1)} / ${Formatos.numero(w.peJusto, 1)}")
+                    w.moat?.let { LinhaValor("Moat", it) }
+                    w.crescimento?.let { LinhaValor("Crescimento esperado", Formatos.pct(it)) }
+                    w.fcfYield?.let { LinhaValor("FCF yield", Formatos.pct(it, 2)) }
+                    w.intervalo52s?.let { LinhaValor("Intervalo de 52 semanas", it) }
+                    // A checklist das camadas, o valor e a troca, num ecrã só para a empresa.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = aoDetalhes) { Text("Ver detalhes e checklist") }
+                    }
                 }
             }
         }
