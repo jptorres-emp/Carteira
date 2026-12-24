@@ -279,6 +279,18 @@ class EcrasTest {
         fail("Não encontrei \"$texto\" ao deslizar")
     }
 
+    /** Quantos itens tem a lista do ecrã (fica no último). */
+    private fun contarItens(maximo: Int = 40): Int {
+        for (k in 0 until maximo) {
+            try {
+                compose.onNode(hasScrollToIndexAction()).performScrollToIndex(k)
+            } catch (e: IllegalArgumentException) {
+                return k
+            }
+        }
+        return maximo
+    }
+
     /** Os meses (nomes inteiros) que estão no ecrã. */
     private fun mesesNoEcra(vararg meses: String) =
         meses.filter { compose.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
@@ -302,28 +314,36 @@ class EcrasTest {
         tocar("Testar e guardar")
         // A ligação fica guardada, a app volta ao Hoje e mostra os dados da folha.
         esperar("Ligada à folha")
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         foto("00b-ligada")
     }
 
-    /** Hoje: o património e o dia, o que fazer agora, os sinais de compra e as partes contra o S&P 500. */
+    /** Hoje: o património e o dia, as ações hoje, o que fazer agora, os sinais de compra e as partes contra o S&P 500. */
     @Test
     fun separadorHoje() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         foto("01-hoje")
         // O número grande é o património; por baixo, as ações, os ETFs e o resto (31 894 − 12 551 − 5 344).
         esperar("Resto ›")
         esperar(Formatos.eur(14_000.0, 0))
-        val marcas = listOf("Ativar alertas", "Fazer agora", "Sinais de compra (3)", "Contra o S&P 500, desde o início", "Sobem mais")
+        val marcas = listOf("Ações hoje", "Ativar alertas", "Fazer agora", "Sinais de compra (3)", "Contra o S&P 500, desde o início", "Sobem mais")
         val vistas = mutableSetOf<String>()
-        // Itens: 0 principal, 1 convite dos alertas, 2 fazer agora, 3 sinais de compra, 4 contra o S&P 500, 5 hoje, 6 rodapé.
-        // (Desliza por índice: o deslizar "até um texto" anima e, com o relógio parado, não acaba.)
-        for (k in 0..6) {
+        // Itens: 0 principal, 1 ações hoje, 2 convite dos alertas, 3 fazer agora, 4 sinais de compra, 5 contra o S&P 500,
+        // 6 hoje, 7 rodapé. (Desliza por índice: o deslizar "até um texto" anima e, com o relógio parado, não acaba.)
+        for (k in 0..7) {
             deslizarPara(k)
             registar(marcas, vistas)
             when (k) {
-                2 -> {
+                1 -> {
+                    // Só as ações: 12 551 €, +56 € hoje (as que sobem dão 89 € e as que descem tiram 33 €).
+                    listOf(
+                        Formatos.eur(12_551.0, 0), "▲ ${Formatos.eurSinal(56.0)}", "+0,45%",
+                        "6 sobem", Formatos.eurSinal(89.0), "4 descem", Formatos.eurSinal(-33.0),
+                    ).forEach { esperar(it) }
+                    foto("01f-hoje-acoes")
+                }
+                3 -> {
                     // O reforço do mês (400 € do plano: GIRA e MUND), quem paga dividendos em novembro e o que as
                     // regras pedem: 10 coisas, 5 à vista.
                     esperar("${Formatos.eur(400.0, 0)} por investir")
@@ -334,11 +354,11 @@ class EcrasTest {
                     esperar("Ver todos (10)")
                     foto("01b-hoje-fazer-agora")
                 }
-                3 -> {
+                4 -> {
                     esperar("ILHA · Comprar até ao alvo")
                     foto("01c-hoje-sinais")
                 }
-                4 -> {
+                5 -> {
                     // Desde a primeira compra: as ações à frente, os ETFs (com as obrigações) atrás.
                     esperar("▲ ${Formatos.eurSinal(1_119.0)}")
                     esperar("▼ ${Formatos.eurSinal(-937.0)}")
@@ -347,12 +367,29 @@ class EcrasTest {
                     esperar("em dólares): ações ")
                     foto("01d-hoje-contra-indice")
                 }
-                5 -> foto("01e-hoje-dia")
+                6 -> foto("01e-hoje-dia")
             }
         }
         assertEquals(marcas.toSet(), vistas)
+        // As ações hoje: a lista abre num toque, da que mais deu para a que mais tirou, com o valor de cada uma.
+        deslizarPara(1)
+        tocar("Ver as 10 ações")
+        listOf("JADE", Formatos.eur(1_795.0, 0), "+2,31%", Formatos.eurSinal(41.0), "DUNA", "−1,84%", Formatos.eurSinal(-16.0)).forEach { esperar(it) }
+        val alturaDe = { t: String -> compose.onAllNodes(hasText(t) and hasClickAction()).onFirst().fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("JADE antes da DUNA", alturaDe("JADE") < alturaDe("DUNA"))
+        foto("01g-hoje-acoes-lista")
+        tocarDescricao("Explicação: Ações hoje")
+        esperar("O câmbio do dia não conta")
+        fotoDaDica("01h-hoje-acoes-dica")
+        fecharDica("O câmbio do dia não conta")
+        // Tocar numa ação abre o detalhe; o Voltar traz a lista ainda aberta.
+        tocar("JADE")
+        esperar("Quando comprar e vender")
+        assertEquals(Ecra.Posicao("JADE"), vm.estado.value.ecra)
+        tocarDescricao("Voltar")
+        tocar("Mostrar menos")
         // O Fazer agora mostra o resto num toque.
-        deslizarPara(2)
+        deslizarPara(3)
         tocar("Ver todos (10)")
         esperar("Mostrar menos")
         esperar("Setor acima do limite")
@@ -366,7 +403,7 @@ class EcrasTest {
     @Test
     fun percorreOsSeparadores() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("ALFA")
         // Cada posição mostra os preços de compra e venda que contam para a camada (ALFA é Core A: só compra).
@@ -414,14 +451,14 @@ class EcrasTest {
         tocarDescricao("Voltar")
         compose.runOnIdle { assertTrue(vm.voltar()) }
         assentar()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         compose.runOnIdle { assertTrue("no Hoje, o Voltar sai da app", !vm.voltar()) }
     }
 
     @Test
     fun ecraDosDividendos() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         tocar("Dividendos")
         esperar("Mês a mês em 2027")
@@ -455,12 +492,12 @@ class EcrasTest {
     @Test
     fun separadorPatrimonio() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Património")
         esperar("Património total")
         val marcas = listOf("Património total", "Acima da meta base", "Registo na folha", "Mês a mês", "Face ao plano",
             "Onde o plano te leva (dez/30)", "Marcos", "Próximo marco", "Ano a ano", "Composição hoje", "Alocação ideal vs hoje",
-            "Rendimentos por ano", "Rendimentos no futuro")
+            "Rendimentos por ano", "Rendimentos no futuro", "Rentabilidade da carteira por ano")
         val vistas = mutableSetOf<String>()
         registar(marcas, vistas)
         // O topo diz quanto o património rende (577 € brutos por ano, 1,8% dele): por dia, por mês e por ano.
@@ -471,8 +508,8 @@ class EcrasTest {
         esperar("1,8% do património")
         foto("11-patrimonio")
         // Itens: 0 topo, 1 registo, 2 gráfico, 3 plano, 4 marcos, 5 ano a ano, 6 composição, 7 alocação ideal,
-        // 8 rendimentos, 9 rendimentos no futuro (as notas de rodapé passaram para os ⓘ dos cartões).
-        for (k in 1..9) {
+        // 8 rendimentos, 9 rendimentos no futuro, 10 rentabilidade por ano (as notas de rodapé passaram para os ⓘ).
+        for (k in 1..10) {
             deslizarPara(k)
             registar(marcas, vistas)
             when (k) {
@@ -585,6 +622,34 @@ class EcrasTest {
                     esperar(Formatos.eur(3_405.0, 0))
                     esperar("depois dos 28% de IRS")
                 }
+                10 -> {
+                    // De 1 de janeiro a 31 de dezembro, do ano corrente para trás: a percentagem da folha e o que deu.
+                    listOf(
+                        "2026", "jan–16/11", "+5,4%", Formatos.eurSinal(166.0), "2023", "+10,6%", Formatos.eurSinal(-1_932.0), "2022", "out–dez", "−5,0%",
+                        "Por ano, desde set/2022", "+6,6%", "Ganho desde set/2022", Formatos.eurSinal(-3_575.0),
+                    ).forEach { esperar(it) }
+                    assertTrue(
+                        "os anos inteiros não levam período",
+                        compose.onAllNodes(hasText("jan–dez", substring = true)).fetchSemanticsNodes().isEmpty(),
+                    )
+                    foto("11o-patrimonio-rentabilidade-anual")
+                    tocarDescricao("Explicação: Rentabilidade da carteira por ano")
+                    esperar("conta também o que o dólar subiu ou desceu")
+                    fotoDaDica("11p-patrimonio-rentabilidade-anual-dica")
+                    fecharDica("conta também o que o dólar")
+                    // Em dólares, com as contas da folha; a escolha é a mesma do ecrã Objetivos.
+                    tocar("Em dólares")
+                    esperar(Formatos.usdSinal(1_357.0))
+                    esperar("+11,0%")
+                    foto("11q-patrimonio-rentabilidade-anual-dolares")
+                    assertEquals("Em dólares", vm.estado.value.prefs.moedaObjetivos)
+                    tocar("Comparar")
+                    esperar("Onde me situo")
+                    assertEquals(Ecra.Objetivos, vm.estado.value.ecra)
+                    tocarDescricao("Voltar")
+                    tocar("Em euros")
+                    esperar(Formatos.eurSinal(166.0))
+                }
             }
         }
         assertEquals(marcas.toSet(), vistas)
@@ -597,7 +662,7 @@ class EcrasTest {
     @Test
     fun separadorDesempenho() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Desempenho")
         // Só as ações: 13 (10 que tens e 3 vendidas), com os dividendos sem empresa da tabela mensal.
         esperar("Só ações")
@@ -702,7 +767,7 @@ class EcrasTest {
     @Test
     fun pesosDasPosicoes() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("ALFA")
         tocar("Pesos")
@@ -751,7 +816,7 @@ class EcrasTest {
     @Test
     fun pesosNasTresBases() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("ALFA")
         tocar("Pesos")
@@ -798,7 +863,7 @@ class EcrasTest {
     @Test
     fun atualizaOPatrimonioDoMes() {
         val fonte = abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Património")
         deslizarPara(1)
         esperar("por gravar")
@@ -822,7 +887,7 @@ class EcrasTest {
     @Test
     fun modoPrivadoEscondeOsValores() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         val total = compose.onAllNodes(hasText("€", substring = true)).fetchSemanticsNodes().size
         tocarDescricao("Esconder valores")
         assertTrue(Formatos.privado)
@@ -851,7 +916,7 @@ class EcrasTest {
     @Test
     fun vendasERentabilidade() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("ALFA")
         foto("07-carteira")
@@ -970,7 +1035,7 @@ class EcrasTest {
     @Test
     fun lucroComDividendos() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("JADE")
         val d = vm.estado.value.dados!!
@@ -1042,7 +1107,7 @@ class EcrasTest {
     @Test
     fun procurarNasVendas() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         tocar("Vendas")
         esperar("Mais-valias em 2026")
@@ -1084,7 +1149,7 @@ class EcrasTest {
     @Test
     fun lucroSemEComDividendos() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         esperar("Ações ›")
         tocarFiltro("Lucro")
@@ -1154,12 +1219,12 @@ class EcrasTest {
     @Test
     fun contraOIndiceESimularVenda() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Carteira")
         abrirPosicao("ALFA")
         esperar("Quando comprar e vender")
-        // Itens do detalhe: 0 cabeçalho, 1 botões, 2 comprar e vender, 3 a tua posição, 4 rentabilidade total,
-        // 5 simular uma venda.
+        // Itens do detalhe: 0 cabeçalho, 1 botões, 2 comprar e vender, 3 a tua posição, 4 rentabilidade total, …,
+        // simular uma venda (a penúltima) e outros dados.
         deslizarPara(4)
         esperar("Por ano (TIR)")
         esperar("+26,2%")
@@ -1167,8 +1232,12 @@ class EcrasTest {
         esperar("O mesmo dinheiro no VUAA")
         esperar("bateste o índice")
         foto("30-rentabilidade-indice")
-        deslizarPara(5)
+        // A simulação é o penúltimo cartão: a seguir só há os outros dados.
+        deslizarPara(contarItens() - 2)
         esperar("Simular uma venda")
+        esperar("Outros dados")
+        val altura = { t: String -> compose.onAllNodes(hasText(t)).onFirst().fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("simular antes dos outros dados", altura("Simular uma venda") < altura("Outros dados"))
         esperar("Recebes, ao preço de agora")
         esperar("Custo dessas ações (FIFO)")
         esperar("IRS estimado (28%)")
@@ -1183,7 +1252,7 @@ class EcrasTest {
         // A BORE tem sinal de reduzir: o simulador começa na sugestão da folha (470 € ≈ 4 ações).
         abrirPosicao("BORE")
         esperar("Quando comprar e vender")
-        deslizarPara(5)
+        deslizarPara(contarItens() - 2)
         esperar("Sugestão da folha")
         esperar("de 13 ações")
         esperar("Peso na carteira")
@@ -1223,9 +1292,13 @@ class EcrasTest {
     @Config(qualifiers = "+night")
     fun temaEscuro() {
         abrir()
-        esperar("Fazer agora")
-        percorrer("30-escuro-hoje", maximo = 7)
-        deslizarPara(2)
+        esperar("Ações hoje")
+        percorrer("30-escuro-hoje", maximo = 8)
+        deslizarPara(1)
+        tocar("Ver as 10 ações")
+        foto("30b-escuro-hoje-acoes-lista")
+        tocar("Mostrar menos")
+        deslizarPara(3)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         percorrer("35-escuro-reforco", maximo = 6)
@@ -1316,7 +1389,7 @@ class EcrasTest {
     @Config(qualifiers = "pt-rPT-w360dp-h780dp-xhdpi")
     fun ecraEstreitoELetraGrande() {
         abrir(escalaLetra = 1.3f)
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         // Os cinco separadores cabem numa linha (a letra encolhe se for preciso).
         listOf("Hoje", "Carteira", "Desempenho", "Património", "Mais").forEach {
             assertEquals(it, 1, compose.onAllNodes(hasText(it) and eSeparador).fetchSemanticsNodes().size)
@@ -1441,7 +1514,11 @@ class EcrasTest {
         foto("29-definicoes")
         tocarDescricao("Voltar")
         tocarSeparador("Hoje")
-        deslizarPara(2)
+        deslizarPara(1)
+        tocar("Ver as 10 ações")
+        foto("20b-hoje-acoes-lista")
+        tocar("Mostrar menos")
+        deslizarPara(3)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         percorrer("29b-reforco", maximo = 8)
@@ -1459,7 +1536,7 @@ class EcrasTest {
     @Test
     fun ecraDosObjetivos() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         esperar("3 de 7 objetivos no caminho · à frente do S&P 500 em 1 de 5 anos")
         tocar("Objetivos")
@@ -1531,7 +1608,7 @@ class EcrasTest {
     @Test
     fun objetivosComPonteAntiga() {
         abrir(dados = JSONObject(amostra).apply { getJSONObject("dados").remove("anoAAno") }.toString())
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         compose.runOnIdle { vm.abrir("ECRA:Objetivos") }
         assentar()
         esperar("Os teus objetivos")
@@ -1542,7 +1619,7 @@ class EcrasTest {
     @Test
     fun registaUmaCompra() {
         val fonte = abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         // O "+" da barra de cima: compra ou venda, dividendo ou o património do mês.
         tocarDescricao("Registar")
         esperar("Património do mês")
@@ -1567,13 +1644,13 @@ class EcrasTest {
         assertEquals(2.0, pedido.getDouble("unidades"), 1e-9)
         assertEquals(300.5, pedido.getDouble("preco"), 1e-9)
         // Depois de gravar, volta ao Hoje.
-        esperar("Fazer agora")
+        esperar("Ações hoje")
     }
 
     @Test
     fun formularioDeDividendo() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         tocar("Dividendos")
         tocarDescricao("Registar dividendo")
@@ -1592,7 +1669,7 @@ class EcrasTest {
     @Test
     fun procuraNaWatchlist() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         tocar("Watchlist")
         esperar("Oportunidades agora")
@@ -1630,7 +1707,7 @@ class EcrasTest {
     @Test
     fun detalhesDaWatchlist() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         tocar("Watchlist")
         esperar("Oportunidades agora")
@@ -1666,7 +1743,7 @@ class EcrasTest {
     @Test
     fun checklistDasPosicoes() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         // JADE: os números dão Satélite, mas é a 1.ª revisão a falhar — fica Core A, a vigiar.
         compose.runOnIdle { vm.irPara(Ecra.Posicao("JADE")) }
         assentar()
@@ -1710,7 +1787,7 @@ class EcrasTest {
     @Test
     fun saidasEResiduaisComPrecosEChecklist() {
         abrir(dados = comSaidaEResidual(amostra))
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         compose.runOnIdle { vm.irPara(Ecra.Posicao("CAST")) }
         assentar()
         esperar("Quando comprar e vender")
@@ -1771,7 +1848,7 @@ class EcrasTest {
     @Test
     fun checklistDeOutrasEmpresas() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("RIOS")) }
         assentar()
         esperar("Falha em Core A: ROIC 16,0% (mín. 20%), dívida 2,40x (máx. 1,50x), receitas 5,5%/ano (mín. 8%).")
@@ -1803,7 +1880,7 @@ class EcrasTest {
         )
         for (i in 0 until lista.length()) novos.forEach { lista.getJSONObject(i).remove(it) }
         abrir(dados = raiz.toString())
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("MONT")) }
         assentar()
         esperar("Camada na folha")
@@ -1816,7 +1893,7 @@ class EcrasTest {
     @Test
     fun separadorMaisERegras() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         tocarSeparador("Mais")
         esperar("4 com aviso · 7 cumpridas")
         esperar("12 empresas · 3 com sinal de compra")
@@ -1843,7 +1920,7 @@ class EcrasTest {
         esperar("Definições")
         // O Hoje leva às regras com aviso.
         tocarSeparador("Hoje")
-        deslizarPara(2)
+        deslizarPara(3)
         tocar("Ver todos (10)")
         tocar("Satélites acima do alvo de um Core B")
         esperar("As outras")
@@ -1855,7 +1932,8 @@ class EcrasTest {
     fun alertasDoInicioAoFim() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val fonte = abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
+        deslizarPara(2)
         tocar("Ativar alertas")
         // Ao ligar, a app regista o ponto de partida.
         esperarQue("Não guardou o estado dos alertas") { File(app.filesDir, "alertas-estado.json").exists() }
@@ -1896,7 +1974,9 @@ class EcrasTest {
     @Test
     fun reforcoDoMes() {
         val fonte = abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
+        // O Fazer agora vem depois do património, das ações hoje e do convite dos alertas.
+        deslizarPara(3)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         // 400 € do plano da folha: 2 GIRA (Core B em 🟢, até ao Ajuste sugerido) e 2 MUND (o ETF global).
@@ -1959,7 +2039,7 @@ class EcrasTest {
     @Test
     fun atalhosEPreferencias() {
         abrir()
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         foto("41-hoje")
         val preferencias = app.getSharedPreferences("carteira", Context.MODE_PRIVATE)
 
@@ -1968,7 +2048,7 @@ class EcrasTest {
         assentar()
         esperar("Valor bruto recebido")
         tocarDescricao("Voltar")
-        esperar("Fazer agora")
+        esperar("Ações hoje")
         // O das vendas abre por cima do Desempenho.
         compose.runOnIdle { vm.abrir("ECRA:Vendas") }
         assentar()
@@ -2011,6 +2091,7 @@ class EcrasTest {
         assertEquals(1000f, preferencias.getFloat("reforco_valor", 0f))
         tocarDescricao("Voltar")
         tocarSeparador("Hoje")
+        deslizarPara(3)
         tocar("Reforço")
         esperar("Investe 916,56")
         esperar("o teu valor habitual")
@@ -2024,8 +2105,8 @@ class EcrasTest {
     @Test
     fun mesAMesDasAcoesPorFixar() {
         abrir(dados = comSeriePorFixar(amostra))
-        esperar("Fazer agora")
-        deslizarPara(4)
+        esperar("Ações hoje")
+        deslizarPara(5)
         esperar("em dólares): carteira ")
         tocarSeparador("Desempenho")
         deslizarPara(5)

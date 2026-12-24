@@ -44,9 +44,9 @@ import app.carteira.dados.Ytd
 import java.time.LocalDate
 
 /**
- * Separador Hoje ("o que faço hoje?"): o património e o dia, o que há a fazer (o reforço do mês, o património
- * por gravar, os dividendos do mês e os avisos das regras), os sinais de compra, as partes da carteira contra o
- * S&P 500 e quem mais mexeu hoje.
+ * Separador Hoje ("o que faço hoje?"): o património e o dia, as ações hoje (o valor e o movimento de cada uma), o que
+ * há a fazer (o reforço do mês, o património por gravar, os dividendos do mês e os avisos das regras), os sinais de
+ * compra, as partes da carteira contra o S&P 500 e quem mais mexeu hoje, com os ETFs.
  */
 @Composable
 fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
@@ -58,6 +58,7 @@ fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
 
     ListaAtualizavel(estado, vm) {
         item { CartaoPrincipal(d, a, vm) }
+        if (d.posicoes.isNotEmpty()) item { CartaoAcoesHoje(d, vm) }
         if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (recentes.isNotEmpty()) item { CartaoAlertasRecentes(recentes, estado.alertasNaoVistos, vm) }
         item { CartaoFazerAgora(d, estado, atencao.filter { it.tipo != TipoAfazer.COMPRA }, vm) }

@@ -113,7 +113,6 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
         }
         rent?.let { r ->
             item { CartaoRentabilidade(r, d.historico) { vm.irPara(Ecra.Indice) } }
-            if (r.aberta && r.lotes.isNotEmpty()) item { CartaoSimularVenda(r, d.historico, p) }
         }
         if (a != null) {
             item {
@@ -156,6 +155,8 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 }
             }
         }
+        // A simulação de uma venda é a penúltima: primeiro o que a empresa vale, a checklist e a tese.
+        if (rent != null && rent.aberta && rent.lotes.isNotEmpty()) item { CartaoSimularVenda(rent, d.historico, p) }
         item {
             Cartao("Outros dados") {
                 p.setor?.let { LinhaValor("Setor", it) }

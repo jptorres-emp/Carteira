@@ -12,26 +12,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
+import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.ProjecaoRendimentos
 import app.carteira.dados.Rendimentos
 
 /**
  * Separador Património ("quanto tenho?"): o net worth mês a mês face ao plano da folha, o registo do mês, os
- * marcos, o ano a ano, a composição e os rendimentos (hoje e no futuro).
+ * marcos, o ano a ano, a composição, os rendimentos (hoje e no futuro) e quanto a carteira rendeu em cada ano.
  */
 @Composable
 fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados ?: return SemDados(estado, vm)
     val a = remember(d) { AnalisePatrimonio.de(d) }
     ListaAtualizavel(estado, vm) {
-        itensPatrimonio(d, a, vm, comIrs = estado.prefs.irsRendimentos)
+        itensPatrimonio(d, a, vm, comIrs = estado.prefs.irsRendimentos, moeda = MoedaComparacao.de(estado.prefs.moedaObjetivos))
     }
 }
 
 // ───────────────────────────── Património ─────────────────────────────
 
-/** comIrs: descontar os 28% de IRS nos rendimentos (a escolha guardada, que se muda em Rendimentos no futuro). */
-private fun LazyListScope.itensPatrimonio(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewModel, comIrs: Boolean) {
+/**
+ * comIrs: descontar os 28% de IRS nos rendimentos (a escolha guardada, que se muda em Rendimentos no futuro).
+ * moeda: a da rentabilidade por ano, a mesma do ecrã Objetivos.
+ */
+private fun LazyListScope.itensPatrimonio(
+    d: Dados,
+    a: AnalisePatrimonio?,
+    vm: CarteiraViewModel,
+    comIrs: Boolean,
+    moeda: MoedaComparacao,
+) {
     val rendimentos = Rendimentos.de(d)?.takeIf { it.tipos.isNotEmpty() }
     if (a == null) {
         item {
@@ -78,6 +88,14 @@ private fun LazyListScope.itensPatrimonio(d: Dados, a: AnalisePatrimonio?, vm: C
                 TextButton(onClick = { vm.irPara(Ecra.Definicoes) }) { Text("Como atualizar") }
             }
         }
+    }
+    // A última: quanto a carteira rendeu em cada ano, de 1 de janeiro a 31 de dezembro.
+    if (d.anoAAno?.anos?.isNotEmpty() == true) {
+        item {
+            CartaoRentabilidadeAnual(d, moeda, aoMudarMoeda = vm::escolherMoedaObjetivos, aoComparar = { vm.irPara(Ecra.Objetivos) })
+        }
+    } else if (d.versaoPonte in 3..9) {
+        item { AvisoPonteSemRentabilidadeAnual(vm) }
     }
 }
 

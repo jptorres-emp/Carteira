@@ -39,13 +39,15 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   dia (o total da Carteira, ao vivo) e fixa cada fim de mês com o dos últimos 7 dias do mês, depois da última
   compra ou venda de ações desse mês.
 - **App** (Kotlin + Jetpack Compose): cinco separadores, cada um com uma pergunta. **Hoje** (o que faço hoje?):
-  o património, o dia e o mês, «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
+  o património, o dia e o mês, as ações hoje (quanto valem, quanto mexeram e, num toque, o valor e o dia de cada
+  uma — `dados/DiaDasAcoes.kt`), «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
   (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos, Camadas ou Lucro. **Desempenho** (como
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende
   por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
   a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
-  contra a que aceitas, da tab Investimentos) e os rendimentos. **Mais**: Objetivos (onde me situo: a carteira por
+  contra a que aceitas, da tab Investimentos), os rendimentos e quanto a carteira rendeu em cada ano. **Mais**:
+  Objetivos (onde me situo: a carteira por
   ano desde set/2022 contra o S&P 500, o mundo e a taxa sem risco, os objetivos da folha, cada ano lado a lado, a
   diferença de cada ano e quanto valem 100 investidos no início, em euros ou em dólares — `dados/Objetivos.kt`;
   precisa da ponte 10), Dividendos, Vendas (as mesmas do Desempenho),
@@ -99,7 +101,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   Com a ponte v5, o detalhe compara cada posição com o mesmo dinheiro no S&P 500 (VUAA) nas mesmas datas —
   como a tab Validação S&P 500, mas ação a ação — e mostra a rentabilidade por ano (TIR, só quando o dinheiro
   está lá, em média, há mais de um ano); o ecrã «Contra o S&P 500» (atalho no Desempenho) põe todas lado a
-  lado. O simulador de venda do detalhe diz o que recebes ao preço de agora, o custo pelo FIFO, a mais-valia
+  lado. O simulador de venda do detalhe (o penúltimo cartão) diz o que recebes ao preço de agora, o custo pelo FIFO, a mais-valia
   e o IRS estimado (28% do saldo do ano), e começa na sugestão da folha quando ela diz para reduzir.
   No Desempenho, a TIR de cada parte — todas as compras e vendas, os dividendos de cada mês e o valor de hoje,
   em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
@@ -109,6 +111,11 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   IRS) depois dos 28%. A base é a coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam
   distribuições contam pelo que pagaram nos últimos 12 meses. Mostra também os dividendos recebidos nos últimos
   12 meses e no ano.
+  O último cartão, **Rentabilidade da carteira por ano** (`dados/RentabilidadeAnual.kt`), diz quanto as ações e os
+  ETFs renderam de 1 de janeiro a 31 de dezembro de cada ano, em euros ou em dólares. A percentagem é a da tabela
+  «Rentabilidade ano a ano» da folha (ponte v10): com dividendos e sem contar o dinheiro que entrou ou saiu. Por
+  baixo, o ganho em dinheiro: o valor no fim do ano menos o do início, menos os reforços, mais os dividendos (em
+  euros, o início e o fim ao câmbio do BCE do fim de cada ano, por isso o ganho inclui o que o dólar mexeu).
   O cartão **Rendimentos no futuro** (`dados/Projecoes.kt`) projeta o rendimento em dinheiro daqui a 1, 3, 5, 10,
   20 e 30 anos como os simuladores de reforma e as calculadoras de dividendos: Monte Carlo (2 000 percursos de
   mercado, mês a mês, retornos lognormais, semente fixa) com a mediana e o intervalo dos percentis 10 a 90,

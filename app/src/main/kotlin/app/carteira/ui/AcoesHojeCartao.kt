@@ -1,0 +1,159 @@
+package app.carteira.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.carteira.dados.Dados
+import app.carteira.dados.DiaDasAcoes
+import app.carteira.dados.MovimentoDoDia
+import kotlin.math.abs
+
+/**
+ * As ações no dia de hoje, por baixo do património: quanto valem, quanto mexeram (sem os ETFs) e quantas sobem e
+ * descem. A lista abre num toque, com o valor e o dia de cada uma, da que mais deu para a que mais tirou em euros.
+ */
+@Composable
+internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
+    val dia = remember(d) { DiaDasAcoes.de(d) } ?: return
+    var aberta by rememberSaveable { mutableStateOf(false) }
+    Cartao(
+        "Ações hoje",
+        dica = "O valor das tuas ações, sem os ETFs, e quanto mexeram hoje: a variação do preço de cada uma (coluna Var. Dia % " +
+            "da tab Carteira) sobre o que tens. O câmbio do dia não conta. Com a bolsa fechada, é a variação da última sessão.",
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                Formatos.eur(dia.valorEur, 0),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall.numeros(),
+                fontWeight = FontWeight.SemiBold,
+            )
+            dia.mudancaEur?.let { m ->
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        "${seta(m)}${Formatos.eurSinal(m)}",
+                        style = MaterialTheme.typography.titleMedium.numeros(),
+                        fontWeight = FontWeight.SemiBold,
+                        color = corDoSinal(m),
+                    )
+                    dia.mudancaPct?.let {
+                        Text(Formatos.pctSinal(it, 2), style = MaterialTheme.typography.labelLarge.numeros(), color = corDoSinal(it))
+                    }
+                }
+            }
+        }
+        if (dia.mudancaEur == null) {
+            TextoPequeno("A folha ainda não tem a variação de hoje.")
+        } else {
+            SobemEDescem(dia)
+        }
+        if (aberta) TabelaDoDia(dia.movimentos, vm)
+        TextButton(onClick = { aberta = !aberta }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(if (aberta) "Mostrar menos" else if (dia.movimentos.size == 1) "Ver a ação" else "Ver as ${dia.movimentos.size} ações")
+        }
+    }
+}
+
+private fun seta(x: Double) = if (x > 0) "▲ " else if (x < 0) "▼ " else ""
+
+/** O que deram as que sobem contra o que tiraram as que descem: a barra e quantas são de cada lado. */
+@Composable
+private fun SobemEDescem(dia: DiaDasAcoes) {
+    if (dia.ganhosEur > 0 || dia.perdasEur < 0) {
+        BarraEmpilhada(
+            listOf(dia.ganhosEur to Paleta.verde, abs(dia.perdasEur) to Paleta.vermelho).filter { it.first > 0 },
+            altura = 8.dp,
+        )
+    }
+    LinhaLegendas(espaco = 16.dp) {
+        if (dia.aSubir.isNotEmpty()) Legenda(Paleta.verde, contar(dia.aSubir.size, "sobe", "sobem"), Formatos.eurSinal(dia.ganhosEur))
+        if (dia.aDescer.isNotEmpty()) Legenda(Paleta.vermelho, contar(dia.aDescer.size, "desce", "descem"), Formatos.eurSinal(dia.perdasEur))
+        if (dia.semMudar > 0) Legenda(MaterialTheme.colorScheme.outline, contar(dia.semMudar, "sem mudar", "sem mudar"))
+    }
+}
+
+private fun contar(n: Int, um: String, varios: String) = "$n ${if (n == 1) um else varios}"
+
+/** Quanto espaço leva cada coluna: a ação, o valor, a variação e o que isso vale em euros. */
+private const val PESO_ACAO = 1.3f
+private const val PESO_NUMERO = 1f
+
+/** Uma linha por ação; tocar abre o detalhe. */
+@Composable
+private fun TabelaDoDia(movimentos: List<MovimentoDoDia>, vm: CarteiraViewModel) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val unidade = maxWidth / (PESO_ACAO + 3 * PESO_NUMERO)
+        val base = MaterialTheme.typography.labelLarge.numeros()
+        // As letras grandes encolhem o que for preciso para nenhum número ficar cortado.
+        val estiloAcao = estiloQueCabeEm(movimentos.map { it.ticker }, unidade * PESO_ACAO - 6.dp, base)
+        val estiloNumero = estiloQueCabeEm(
+            movimentos.flatMap { listOf(Formatos.eur(it.valorEur, 0), Formatos.pctSinal(it.variacao, 2), Formatos.eurSinal(it.impactoEur)) },
+            unidade * PESO_NUMERO - 6.dp,
+            base.copy(fontWeight = FontWeight.SemiBold),
+        )
+        Column {
+            Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+                CabecalhoDoDia("Ação", Modifier.weight(PESO_ACAO), TextAlign.Start)
+                listOf("Valor", "Hoje", "Em euros").forEach { CabecalhoDoDia(it, Modifier.weight(PESO_NUMERO), TextAlign.End) }
+            }
+            movimentos.forEachIndexed { k, m ->
+                if (k > 0) HorizontalDivider(color = corBordaCartao())
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClickLabel = "Abrir ${m.nome}") { vm.abrir("P:${m.ticker}") }
+                        .padding(vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val neutra = MaterialTheme.colorScheme.onSurfaceVariant
+                    CelulaDoDia(m.ticker, estiloAcao, MaterialTheme.colorScheme.onSurface, Modifier.weight(PESO_ACAO), TextAlign.Start)
+                    CelulaDoDia(Formatos.eur(m.valorEur, 0), estiloNumero.copy(fontWeight = FontWeight.Normal), neutra, Modifier.weight(PESO_NUMERO))
+                    CelulaDoDia(Formatos.pctSinal(m.variacao, 2), estiloNumero, corDoSinal(m.variacao), Modifier.weight(PESO_NUMERO))
+                    CelulaDoDia(Formatos.eurSinal(m.impactoEur), estiloNumero.copy(fontWeight = FontWeight.Normal), neutra, Modifier.weight(PESO_NUMERO))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CabecalhoDoDia(texto: String, modifier: Modifier, alinhar: TextAlign) {
+    Text(
+        texto,
+        modifier = modifier,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = alinhar,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun CelulaDoDia(texto: String, estilo: TextStyle, cor: Color, modifier: Modifier, alinhar: TextAlign = TextAlign.End) {
+    Text(texto, modifier = modifier, style = estilo, color = cor, textAlign = alinhar, maxLines = 1, softWrap = false)
+}
