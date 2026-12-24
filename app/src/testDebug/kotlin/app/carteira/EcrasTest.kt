@@ -3,6 +3,8 @@ package app.carteira
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -40,21 +42,33 @@ import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import app.carteira.alertas.VerificadorAlertas
+import app.carteira.atualizacao.ErroAtualizacao
+import app.carteira.atualizacao.FonteAtualizacoes
+import app.carteira.atualizacao.Instalador
+import app.carteira.atualizacao.InstaladorAndroid
+import app.carteira.atualizacao.Novidade
+import app.carteira.atualizacao.RecetorAtualizada
+import app.carteira.atualizacao.RecetorInstalacao
+import app.carteira.atualizacao.VersaoPublicada
+import app.carteira.atualizacao.sha256De
 import app.carteira.dados.EstadoLucro
 import app.carteira.dados.FonteDados
 import app.carteira.dados.LucroComDividendos
 import app.carteira.dados.Ponte
+import app.carteira.dados.Repositorio
 import app.carteira.ui.AppCarteira
 import app.carteira.ui.CarteiraViewModel
 import app.carteira.ui.Ecra
 import app.carteira.ui.Formatos
 import app.carteira.ui.TemaCarteira
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -74,6 +88,38 @@ private class FonteFalsa(var dados: String) : FonteDados {
     override suspend fun enviar(pedido: JSONObject): String {
         ultimoPedido = pedido
         return """{"ok":true,"mensagem":"Compra registada na linha 141 de Transações: 2 ALFA a 300,50 $.","aviso":null}"""
+    }
+}
+
+private const val VERSAO_NOVA = "99.0"
+
+/** As versões publicadas, sem rede: por omissão, a instalada é a mais recente. [porta] segura a descarga a meio. */
+private class AtualizacoesFalsas(var versao: VersaoPublicada = versaoInstalada, private val apk: ByteArray = ByteArray(0)) : FonteAtualizacoes {
+    var erro: Exception? = null
+    var estragar = false
+    val porta = CompletableDeferred<Unit>()
+    override suspend fun maisRecente(): VersaoPublicada = erro?.let { throw it } ?: versao
+    override suspend fun descarregar(versao: VersaoPublicada, destino: File, aoReceber: (Long) -> Unit) {
+        aoReceber(apk.size / 2L)
+        porta.await()
+        destino.writeBytes(if (estragar) apk.reversedArray() else apk)
+        aoReceber(apk.size.toLong())
+    }
+
+    companion object {
+        val versaoInstalada =
+            VersaoPublicada(BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME, "carteira-${BuildConfig.VERSION_NAME}.apk", 1, "0".repeat(64))
+    }
+}
+
+/** Em vez do Android: guarda o que lhe mandam instalar. */
+private class InstaladorFalso(private val pasta: File, var deixa: Boolean = true) : Instalador {
+    var instalado: ByteArray? = null
+    override fun autorizado() = deixa
+    override fun autorizacao() = Intent("autorizar.teste")
+    override fun preparar(versao: VersaoPublicada) = File(pasta, versao.ficheiro)
+    override fun instalar(apk: File) {
+        instalado = apk.readBytes()
     }
 }
 
@@ -105,7 +151,13 @@ class EcrasTest {
     }
 
     /** escalaLetra: como o tamanho do texto nas definições do telemóvel (1,3 = letra grande). */
-    private fun abrir(configurado: Boolean = true, escalaLetra: Float = 1f, dados: String = amostra): FonteFalsa {
+    private fun abrir(
+        configurado: Boolean = true,
+        escalaLetra: Float = 1f,
+        dados: String = amostra,
+        atualizacoes: FonteAtualizacoes = AtualizacoesFalsas(),
+        instalador: Instalador = InstaladorFalso(app.cacheDir),
+    ): FonteFalsa {
         val preferencias = app.getSharedPreferences("carteira", Context.MODE_PRIVATE)
         if (configurado) {
             preferencias.edit()
@@ -117,7 +169,7 @@ class EcrasTest {
             File(app.filesDir, "dados.json").delete()
         }
         val fonte = FonteFalsa(dados)
-        vm = CarteiraViewModel(app) { _, _ -> fonte }
+        vm = CarteiraViewModel(app, atualizacoes, instalador) { _, _ -> fonte }
         // Relógio à mão: os indicadores de progresso são animações sem fim.
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -2092,6 +2144,108 @@ class EcrasTest {
         esperar("Investe 399,99")
         esperar("0,2348")
         foto("40f-reforco-fracoes")
+    }
+
+    /** Definições: há uma versão nova. Autoriza-se uma vez, descarrega-se, confirma-se e entrega-se ao Android. */
+    @Test
+    fun atualizarAAppNasDefinicoes() {
+        val apk = ByteArray(1_400_000) { (it % 251).toByte() }
+        val nova = VersaoPublicada(
+            BuildConfig.VERSION_CODE + 1, VERSAO_NOVA, "carteira-$VERSAO_NOVA.apk", apk.size.toLong(),
+            File(app.cacheDir, "certo").run { writeBytes(apk); sha256De(this) },
+            listOf(
+                Novidade(VERSAO_NOVA, listOf("Exemplo: um cartão novo no Hoje.", "Exemplo: a lista abre mais depressa.")),
+                Novidade(BuildConfig.VERSION_NAME, listOf("Já instalada: não aparece.")),
+            ),
+        )
+        val versoes = AtualizacoesFalsas(nova, apk)
+        val instalador = InstaladorFalso(app.cacheDir, deixa = false)
+        abrir(atualizacoes = versoes, instalador = instalador)
+        esperar("Ações hoje")
+        tocarSeparador("Mais")
+        tocar("Definições")
+        // Procura sozinho ao abrir o ecrã e diz o que a versão nova traz.
+        esperar("Versão $VERSAO_NOVA disponível")
+        esperar("• Exemplo: um cartão novo no Hoje.")
+        assertTrue(compose.onAllNodes(hasText("Já instalada", substring = true)).fetchSemanticsNodes().isEmpty())
+        esperar("Da primeira vez, o Android pede que autorizes a Carteira")
+        foto("09c-definicoes-versao-nova")
+        // Sem autorização, o botão abre o ecrã do Android; de volta, já autorizado, segue logo.
+        val botao = "Atualizar agora (1${Formatos.NB}MB)"
+        tocar(botao)
+        val abertos = generateSequence { shadowOf(app).nextStartedActivity }.map { it.action }.toList()
+        assertTrue("$abertos", "autorizar.teste" in abertos)
+        assertTrue(Repositorio(app).voltarAsDefinicoes)
+        instalador.deixa = true
+        compose.runOnIdle { vm.voltarDaAutorizacao() }
+        esperar("A descarregar a versão $VERSAO_NOVA")
+        esperar("50% de 1${Formatos.NB}MB")
+        assertFalse(Repositorio(app).voltarAsDefinicoes)
+        foto("09d-definicoes-a-descarregar")
+        versoes.porta.complete(Unit)
+        esperar("A instalar a versão $VERSAO_NOVA")
+        esperarQue("O Android não recebeu o APK") { instalador.instalado != null }
+        assertTrue(apk.contentEquals(instalador.instalado!!))
+        assertTrue(Repositorio(app).atualizacaoPedida)
+        foto("09e-definicoes-a-instalar")
+        // Cancelar no aviso do Android: volta ao botão, com a razão.
+        RecetorInstalacao().onReceive(app, Intent().putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE_ABORTED))
+        esperar("A instalação foi cancelada.")
+        assertFalse(Repositorio(app).atualizacaoPedida)
+        // Um ficheiro que não é o anunciado não chega ao Android.
+        instalador.instalado = null
+        versoes.estragar = true
+        tocar(botao)
+        esperar("O ficheiro chegou incompleto ou estragado.")
+        assertNull(instalador.instalado)
+        foto("09f-definicoes-atualizacao-falhou")
+        // Sem rede, e depois já na mais recente.
+        versoes.erro = java.net.UnknownHostException()
+        tocarDescricao("Voltar")
+        tocar("Definições")
+        esperar("Sem ligação à internet.")
+        versoes.erro = null
+        versoes.versao = AtualizacoesFalsas.versaoInstalada
+        tocar("Procurar")
+        esperar("✓ É a mais recente.")
+        foto("09g-definicoes-em-dia")
+    }
+
+    /** O que o Android manda à app: confirmar, falhar e, já trocada, o aviso para a voltar a abrir. */
+    @Test
+    fun respostasDoAndroidAAtualizacao() {
+        // Pede para confirmar: a app abre o ecrã que o Android mandou.
+        RecetorInstalacao().onReceive(
+            app,
+            Intent().putExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_PENDING_USER_ACTION)
+                .putExtra(Intent.EXTRA_INTENT, Intent("confirmar.teste")),
+        )
+        assertEquals("confirmar.teste", shadowOf(app).nextStartedActivity?.action)
+        assertEquals("A instalação foi cancelada.", RecetorInstalacao.explicar(PackageInstaller.STATUS_FAILURE_ABORTED, "INSTALL_FAILED_ABORTED"))
+        assertEquals("Falta espaço no telemóvel. (sem espaço)", RecetorInstalacao.explicar(PackageInstaller.STATUS_FAILURE_STORAGE, "sem espaço"))
+        // Um ficheiro que não é um APK desta app não chega a abrir uma sessão.
+        val lixo = File(app.cacheDir, "lixo.apk").apply { writeText("isto não é um APK") }
+        assertTrue(runCatching { InstaladorAndroid(app).instalar(lixo) }.exceptionOrNull() is ErroAtualizacao)
+        // Já na versão nova: avisa só se foi a app a pedir a atualização.
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val avisos = { shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.map { it.extras.getCharSequence("android.title").toString() } }
+        val trocada = Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
+        RecetorAtualizada().onReceive(app, trocada)
+        assertEquals(emptyList<String>(), avisos())
+        Repositorio(app).atualizacaoPedida = true
+        RecetorAtualizada().onReceive(app, trocada)
+        assertEquals(listOf("Carteira atualizada"), avisos())
+        assertFalse(Repositorio(app).atualizacaoPedida)
+        // Ao abrir pela primeira vez a versão nova, a app diz qual é; se o Android a fechou ao autorizar, volta às Definições.
+        app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit()
+            .putString("url", "https://script.google.com/macros/s/teste/exec").putString("chave", "chave-de-teste")
+            .putInt("versao_aberta", BuildConfig.VERSION_CODE - 1).putBoolean("voltar_as_definicoes", true).commit()
+        val primeira = CarteiraViewModel(app, AtualizacoesFalsas()) { _, _ -> FonteFalsa(amostra) }.estado.value
+        assertEquals("App atualizada para a versão ${BuildConfig.VERSION_NAME}.", primeira.mensagem)
+        assertEquals(listOf(Ecra.Mais, Ecra.Definicoes), primeira.pilha)
+        val segunda = CarteiraViewModel(app, AtualizacoesFalsas()) { _, _ -> FonteFalsa(amostra) }.estado.value
+        assertNull(segunda.mensagem)
+        assertEquals(listOf(Ecra.Resumo), segunda.pilha)
     }
 
     /** Atalhos do ícone da app, a ordem da Carteira e as preferências (guardadas no telemóvel). */

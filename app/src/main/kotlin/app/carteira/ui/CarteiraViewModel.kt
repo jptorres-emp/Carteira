@@ -1,12 +1,20 @@
 package app.carteira.ui
 
 import android.app.Application
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.carteira.BuildConfig
 import app.carteira.alertas.Alerta
 import app.carteira.alertas.Notificacoes
 import app.carteira.alertas.ServicoAlertas
 import app.carteira.alertas.VerificadorAlertas
+import app.carteira.atualizacao.AtualizacoesGitHub
+import app.carteira.atualizacao.ErroAtualizacao
+import app.carteira.atualizacao.FonteAtualizacoes
+import app.carteira.atualizacao.InstalacoesFalhadas
+import app.carteira.atualizacao.Instalador
+import app.carteira.atualizacao.InstaladorAndroid
 import app.carteira.dados.BasePesos
 import app.carteira.dados.Dados
 import app.carteira.dados.FonteDados
@@ -20,11 +28,15 @@ import app.carteira.dados.RegistoReforco
 import app.carteira.dados.Ponte
 import app.carteira.dados.Repositorio
 import app.carteira.widgets.Widgets
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -155,6 +167,8 @@ data class Estado(
     val destaqueWatchlist: String? = null,
     /** Os tickers da Watchlist marcados com a estrela (guardados no telemóvel). */
     val favoritos: Set<String> = emptySet(),
+    /** Se há uma versão nova da app e em que ponto está a instalação dela (Definições). */
+    val atualizacao: Atualizacao = Atualizacao.PorProcurar,
     /** Modo privado: os valores em dinheiro aparecem escondidos. */
     val privado: Boolean = false,
     /** A parte escolhida no Desempenho (os atalhos do Hoje e da Carteira abrem-no já na parte tocada). */
@@ -168,10 +182,12 @@ data class Estado(
 
 class CarteiraViewModel(
     app: Application,
+    private val atualizacoes: FonteAtualizacoes = AtualizacoesGitHub(BuildConfig.REPOSITORIO, ramo = BuildConfig.RAMO_APK),
+    private val instalador: Instalador = InstaladorAndroid(app),
     private val criarFonte: (url: String, chave: String) -> FonteDados,
 ) : AndroidViewModel(app) {
-    /** O que o Android usa: a ponte a sério. Os testes passam uma fonte falsa. */
-    constructor(app: Application) : this(app, { url, chave -> Ponte(url, chave) })
+    /** O que o Android usa: a ponte, o GitHub e o instalador a sério. Os testes passam substitutos. */
+    constructor(app: Application) : this(app, criarFonte = { url, chave -> Ponte(url, chave) })
 
     private val repositorio = Repositorio(app)
     private val servico = ServicoAlertas(app)
@@ -186,6 +202,10 @@ class CarteiraViewModel(
         val configurado = repositorio.configurado
         Formatos.privado = repositorio.privado
         val prefs = lerPreferencias()
+        val voltarAsDefinicoes = repositorio.voltarAsDefinicoes
+        repositorio.voltarAsDefinicoes = false
+        val versaoAnterior = repositorio.versaoAberta
+        repositorio.versaoAberta = BuildConfig.VERSION_CODE
         _estado.update {
             it.copy(
                 dados = cache,
@@ -194,9 +214,19 @@ class CarteiraViewModel(
                 prefs = prefs,
                 favoritos = repositorio.favoritos,
                 reforco = MesReforco.deTexto(repositorio.reforcoMes)?.takeIf { r -> r.mes == mesAtual() } ?: MesReforco(mesAtual()),
-                pilha = if (configurado) listOf(prefs.ecraInicial) else listOf(Ecra.Resumo, Ecra.Definicoes),
+                pilha = when {
+                    !configurado -> listOf(Ecra.Resumo, Ecra.Definicoes)
+                    voltarAsDefinicoes -> listOf(Ecra.Mais, Ecra.Definicoes)
+                    else -> listOf(prefs.ecraInicial)
+                },
+                mensagem = if (versaoAnterior in 1 until BuildConfig.VERSION_CODE) {
+                    "App atualizada para a versão ${BuildConfig.VERSION_NAME}."
+                } else {
+                    null
+                },
             )
         }
+        viewModelScope.launch { InstalacoesFalhadas.mensagens.collect { falhouAInstalacao(it) } }
         carregarAlertas()
         if (configurado) atualizar()
     }
@@ -334,6 +364,101 @@ class CarteiraViewModel(
     fun alternarFavorito(ticker: String) {
         _estado.update { it.copy(favoritos = if (ticker in it.favoritos) it.favoritos - ticker else it.favoritos + ticker) }
         repositorio.favoritos = _estado.value.favoritos
+    }
+
+    // ── Atualizar a app ──
+
+    private var instalarAoEncontrar = false
+
+    private fun mudarAtualizacao(nova: Atualizacao) = _estado.update { it.copy(atualizacao = nova) }
+
+    /** Vê se há uma versão mais recente do que esta (não interrompe uma que já esteja a chegar). */
+    fun procurarAtualizacao() {
+        val agora = _estado.value.atualizacao
+        if (agora is Atualizacao.AProcurar || agora is Atualizacao.ADescarregar) return
+        mudarAtualizacao(Atualizacao.AProcurar)
+        viewModelScope.launch {
+            val resultado = try {
+                val versao = atualizacoes.maisRecente()
+                if (versao.codigo > BuildConfig.VERSION_CODE) Atualizacao.Disponivel(versao) else Atualizacao.EmDia
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Atualizacao.SemResposta(mensagemDaAtualizacao(e))
+            }
+            mudarAtualizacao(resultado)
+            val instalar = instalarAoEncontrar
+            instalarAoEncontrar = false
+            if (instalar) atualizarApp()
+        }
+    }
+
+    /** O Android já deixa a Carteira instalar apps? (Autoriza-se uma vez.) */
+    fun podeInstalarApps(): Boolean = instalador.autorizado()
+
+    /** O ecrã do Android onde se autoriza. */
+    fun pedirAutorizacao(): Intent {
+        repositorio.voltarAsDefinicoes = true
+        return instalador.autorizacao()
+    }
+
+    /** De volta desse ecrã: se já autoriza, segue logo com a atualização. */
+    fun voltarDaAutorizacao() {
+        repositorio.voltarAsDefinicoes = false
+        if (!podeInstalarApps()) return
+        if (_estado.value.atualizacao is Atualizacao.Disponivel) {
+            atualizarApp()
+        } else {
+            // A app foi fechada entretanto e está outra vez a procurar.
+            instalarAoEncontrar = true
+            procurarAtualizacao()
+        }
+    }
+
+    /** Descarrega a versão nova, confirma que chegou inteira e entrega-a ao Android, que fecha a app para a trocar. */
+    fun atualizarApp() {
+        val versao = (_estado.value.atualizacao as? Atualizacao.Disponivel)?.versao ?: return
+        mudarAtualizacao(Atualizacao.ADescarregar(versao))
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val apk = instalador.preparar(versao)
+                    var mostrados = 0L
+                    atualizacoes.descarregar(versao, apk) { recebidos ->
+                        // De 1% em 1% chega para a barra.
+                        if (recebidos - mostrados >= versao.tamanho / 100) {
+                            mostrados = recebidos
+                            mudarAtualizacao(Atualizacao.ADescarregar(versao, recebidos))
+                        }
+                    }
+                    if (!versao.bateCertoCom(apk)) throw ErroAtualizacao("O ficheiro chegou incompleto ou estragado. Tenta outra vez.")
+                    mudarAtualizacao(Atualizacao.AInstalar(versao))
+                    repositorio.atualizacaoPedida = true
+                    instalador.instalar(apk)
+                }
+                // Se correu bem, a app já fechou. Se ainda aqui está ao fim de dois minutos, ficou a meio.
+                delay(120_000)
+                falhouAInstalacao("A instalação não chegou ao fim. Tenta outra vez.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                repositorio.atualizacaoPedida = false
+                mudarAtualizacao(Atualizacao.Disponivel(versao, mensagemDaAtualizacao(e)))
+            }
+        }
+    }
+
+    private fun falhouAInstalacao(mensagem: String) {
+        val agora = _estado.value.atualizacao as? Atualizacao.AInstalar ?: return
+        repositorio.atualizacaoPedida = false
+        mudarAtualizacao(Atualizacao.Disponivel(agora.versao, mensagem))
+    }
+
+    private fun mensagemDaAtualizacao(e: Exception): String = when (e) {
+        is ErroAtualizacao -> e.message ?: "Não consegui atualizar a app."
+        is java.net.UnknownHostException -> "Sem ligação à internet."
+        is java.net.SocketTimeoutException -> "A ligação demorou demasiado. Tenta outra vez."
+        else -> "Não consegui atualizar a app: ${e.message ?: e.javaClass.simpleName}"
     }
 
     // ── Reforço do mês ──

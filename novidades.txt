@@ -1,0 +1,10 @@
+1.28.0
+- A app atualiza-se nas Definições, sem teres de descarregar o APK.
+
+1.27.0
+- Favoritos na Watchlist: a estrela guarda uma empresa e o filtro «★ Favoritos» mostra só essas.
+
+1.26.0
+- Hoje: cartão das ações com o valor e o movimento do dia de cada uma.
+- Património: quanto a carteira rendeu em cada ano.
+- Detalhe da empresa: «Simular uma venda» passa para penúltimo.

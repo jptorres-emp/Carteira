@@ -14,8 +14,12 @@ android {
         applicationId = "app.carteira"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 36
-        versionName = "1.27.0"
+        versionCode = 37
+        versionName = "1.28.0"
+        // De onde a app descarrega as versões novas: o repositório que a compilou ("dono/nome", dito pelo GitHub Actions)
+        // e o ramo com o APK. Compilada à parte, fica vazio e a app não procura.
+        buildConfigField("String", "REPOSITORIO", "\"${providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("")}\"")
+        buildConfigField("String", "RAMO_APK", "\"${providers.environmentVariable("RAMO_APK").getOrElse("apk")}\"")
     }
 
     // Chave de depuração fixa e pública: cada APK do CI instala-se por cima do anterior sem apagar

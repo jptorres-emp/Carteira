@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Avisos dos alertas (Android 13+ pede autorização ao ligar os alertas). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
+        Atualizar a app nas Definições: pedir ao Android que instale a versão nova (autoriza-se uma vez) e, no
+        Android 12+, sem voltar a perguntar, porque é a própria app a atualizar-se.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!--
         Sem cópias de segurança automáticas: as definições têm a chave da ponte e os dados da
@@ -29,6 +35,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- A resposta do Android à instalação de uma versão nova e o arranque já trocada. -->
+        <receiver
+            android:name=".atualizacao.RecetorInstalacao"
+            android:exported="false" />
+        <receiver
+            android:name=".atualizacao.RecetorAtualizada"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!--
             Widgets do ecrã inicial. Só o sistema (e o ↻ do próprio widget) lhes fala: não precisam de ser exportados.

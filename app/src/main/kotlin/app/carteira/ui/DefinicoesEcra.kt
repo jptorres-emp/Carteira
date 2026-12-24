@@ -41,8 +41,9 @@ fun DefinicoesEcra(estado: Estado, vm: CarteiraViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Com a ponte ligada, o que se muda mais vem primeiro; a ligação fica para baixo.
+        // Com a ponte ligada, a versão da app e o que se muda mais vêm primeiro; a ligação fica para baixo.
         if (estado.configurado) {
+            CartaoAtualizacoes(estado, vm)
             CartaoPreferencias(estado, vm)
             CartaoDefinicoesAlertas(estado, vm)
             CartaoPrivacidade(estado, vm)
@@ -50,6 +51,7 @@ fun DefinicoesEcra(estado: Estado, vm: CarteiraViewModel) {
         } else {
             SeccaoLigacao(vm)
             CartaoPrivacidade(estado, vm)
+            CartaoAtualizacoes(estado, vm)
         }
         Cartao("Atualizar a ponte") {
             Text(

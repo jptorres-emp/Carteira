@@ -159,7 +159,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   Para facilitar: atalhos no ícone da app (carregar sem largar), a ordem da Carteira numa lista (guardada),
   cada ecrã fica como o deixaste ao voltar de outro, o Voltar num separador leva ao de entrada antes de sair, e
   nas Definições escolhe-se o separador de entrada, o valor habitual do reforço, as frações e o ETF do
-  dinheiro novo. O olho no topo
+  dinheiro novo. A app **atualiza-se a si mesma** nas Definições (`atualizacao/`): procura a última versão publicada
+  no ramo `apk`, mostra o que traz, descarrega o APK, confirma o tamanho e o sha256 e entrega-o ao Android, que troca
+  a app sem apagar nada. O Android pede uma vez para autorizar a Carteira a instalar apps; a partir do Android 12
+  não volta a perguntar (salvo se o telemóvel o exigir). O olho no topo
   esconde os valores em dinheiro (modo privado). Os cartões mostram só o necessário: como se calcula, de onde
   vêm os dados e as ressalvas ficam num ⓘ ao lado do título ou da linha (`Dica` em `ui/Componentes.kt`), que abre
   uma caixa com o texto. Guarda a última cópia dos dados para abrir sem rede. Com uma
@@ -185,6 +188,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 Para atualizar a ponte sem mudar o URL: **Implementar > Gerir implementações > lápis > Nova versão**.
 
 ## APK
+
+O que cada versão traz escreve-se no `novidades.txt` (a mais recente em cima); o CI junta-o ao tamanho e ao sha256 do
+APK no `versao.json` (`.github/versao.py`), que a app lê para se atualizar.
 
 Cada envio para o `main` corre os testes (com capturas de cada ecrã, também num ecrã estreito com letra
 grande e no tema escuro, no ramo `screenshots`) e gera o APK no CI. O APK fica no ramo `apk` e nos artefactos

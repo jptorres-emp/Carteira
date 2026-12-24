@@ -107,6 +107,25 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getStringSet("favoritos_watchlist", null)?.toSet() ?: emptySet()
         set(v) = preferencias.edit().putStringSet("favoritos_watchlist", v.toSet()).apply()
 
+    // ── Atualizações da app ──
+
+    /** A app pediu ao Android para se atualizar: quando voltar já trocada, avisa. Escrito logo (o Android fecha-a a seguir). */
+    var atualizacaoPedida: Boolean
+        get() = preferencias.getBoolean("atualizacao_pedida", false)
+        set(v) {
+            preferencias.edit().putBoolean("atualizacao_pedida", v).commit()
+        }
+
+    /** Foste autorizar as instalações no Android, que em alguns telemóveis fecha a app: ao reabrir, volta às Definições. */
+    var voltarAsDefinicoes: Boolean
+        get() = preferencias.getBoolean("voltar_as_definicoes", false)
+        set(v) = preferencias.edit().putBoolean("voltar_as_definicoes", v).apply()
+
+    /** O código da última versão que abriu (0 = nenhuma ainda), para dizer quando mudou. */
+    var versaoAberta: Int
+        get() = preferencias.getInt("versao_aberta", 0)
+        set(v) = preferencias.edit().putInt("versao_aberta", v).apply()
+
     // ── Alertas ──
 
     var alertasAtivos: Boolean
