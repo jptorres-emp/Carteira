@@ -13,13 +13,11 @@ import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.SemanticsMatcher
@@ -27,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -1664,8 +1663,9 @@ class EcrasTest {
         // Também pelo "+" do Hoje.
         tocarSeparador("Hoje")
         tocarDescricao("Registar")
-        // No menu: o Fazer agora também tem um "Dividendo", fora do ecrã.
-        compose.onNode(hasText("Dividendo") and hasClickAction() and hasAnyAncestor(isPopup())).performClick()
+        esperar("Património do mês")
+        // O último é o do menu, que abre por cima: o Fazer agora também tem um "Dividendo", já fora do ecrã.
+        compose.onAllNodes(hasText("Dividendo") and hasClickAction()).onLast().performClick()
         assentar()
         esperar("Valor bruto recebido")
     }
