@@ -1,0 +1,35 @@
+{
+ "codigo": 38,
+ "versao": "1.28.1",
+ "ficheiro": "carteira-1.28.1.apk",
+ "tamanho": 13494525,
+ "sha256": "04c5096193d4db12e8a87ededaca7885158d014f011d27e24046d4241d8d142b",
+ "novidades": [
+  {
+   "versao": "1.28.1",
+   "notas": [
+    "Prova da atualização no emulador."
+   ]
+  },
+  {
+   "versao": "1.28.0",
+   "notas": [
+    "A app atualiza-se nas Definições, sem teres de descarregar o APK."
+   ]
+  },
+  {
+   "versao": "1.27.0",
+   "notas": [
+    "Favoritos na Watchlist: a estrela guarda uma empresa e o filtro «★ Favoritos» mostra só essas."
+   ]
+  },
+  {
+   "versao": "1.26.0",
+   "notas": [
+    "Hoje: cartão das ações com o valor e o movimento do dia de cada uma.",
+    "Património: quanto a carteira rendeu em cada ano.",
+    "Detalhe da empresa: «Simular uma venda» passa para penúltimo."
+   ]
+  }
+ ]
+}
