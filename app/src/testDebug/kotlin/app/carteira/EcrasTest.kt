@@ -13,11 +13,13 @@ import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.SemanticsMatcher
@@ -373,12 +375,13 @@ class EcrasTest {
         assertEquals(marcas.toSet(), vistas)
         // As ações hoje: a lista abre num toque, da que mais deu para a que mais tirou, com o valor de cada uma.
         deslizarPara(1)
-        tocar("Ver as 10 ações")
+        tocar("Ver todas")
         listOf("JADE", Formatos.eur(1_795.0, 0), "+2,31%", Formatos.eurSinal(41.0), "DUNA", "−1,84%", Formatos.eurSinal(-16.0)).forEach { esperar(it) }
         val alturaDe = { t: String -> compose.onAllNodes(hasText(t) and hasClickAction()).onFirst().fetchSemanticsNode().boundsInRoot.top }
         assertTrue("JADE antes da DUNA", alturaDe("JADE") < alturaDe("DUNA"))
         foto("01g-hoje-acoes-lista")
         tocarDescricao("Explicação: Ações hoje")
+        assertTrue("sem \"−0\": a FARO perdeu cêntimos", compose.onAllNodes(hasText("−0${Formatos.NB}€")).fetchSemanticsNodes().isEmpty())
         esperar("O câmbio do dia não conta")
         fotoDaDica("01h-hoje-acoes-dica")
         fecharDica("O câmbio do dia não conta")
@@ -1295,9 +1298,9 @@ class EcrasTest {
         esperar("Ações hoje")
         percorrer("30-escuro-hoje", maximo = 8)
         deslizarPara(1)
-        tocar("Ver as 10 ações")
+        tocar("Ver todas")
         foto("30b-escuro-hoje-acoes-lista")
-        tocar("Mostrar menos")
+        tocar("Fechar a lista")
         deslizarPara(3)
         tocar("Reforço")
         esperar("Quanto investes este mês")
@@ -1515,7 +1518,7 @@ class EcrasTest {
         tocarDescricao("Voltar")
         tocarSeparador("Hoje")
         deslizarPara(1)
-        tocar("Ver as 10 ações")
+        tocar("Ver todas")
         foto("20b-hoje-acoes-lista")
         tocar("Mostrar menos")
         deslizarPara(3)
@@ -1661,7 +1664,9 @@ class EcrasTest {
         // Também pelo "+" do Hoje.
         tocarSeparador("Hoje")
         tocarDescricao("Registar")
-        tocar("Dividendo")
+        // No menu: o Fazer agora também tem um "Dividendo", fora do ecrã.
+        compose.onNode(hasText("Dividendo") and hasClickAction() and hasAnyAncestor(isPopup())).performClick()
+        assentar()
         esperar("Valor bruto recebido")
     }
 

@@ -26,7 +26,7 @@ class DiaDasAcoesTest {
         assertEquals(4, dia.aDescer.size)
         assertEquals(0, dia.semMudar)
         assertEquals(88.57, dia.ganhosEur, 0.01)
-        assertEquals(-32.97, dia.perdasEur, 0.01)
+        assertEquals(-32.96, dia.perdasEur, 0.01)
         assertEquals(dia.mudancaEur!!, dia.ganhosEur + dia.perdasEur, 1e-9)
     }
 

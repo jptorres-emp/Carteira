@@ -41,6 +41,8 @@ internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
     var aberta by rememberSaveable { mutableStateOf(false) }
     Cartao(
         "Ações hoje",
+        acao = if (aberta) "Mostrar menos" else "Ver todas",
+        aoAcao = { aberta = !aberta },
         dica = "O valor das tuas ações, sem os ETFs, e quanto mexeram hoje: a variação do preço de cada uma (coluna Var. Dia % " +
             "da tab Carteira) sobre o que tens. O câmbio do dia não conta. Com a bolsa fechada, é a variação da última sessão.",
     ) {
@@ -54,7 +56,7 @@ internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
             dia.mudancaEur?.let { m ->
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        "${seta(m)}${Formatos.eurSinal(m)}",
+                        "${seta(m)}${ganhoDoDia(m)}",
                         style = MaterialTheme.typography.titleMedium.numeros(),
                         fontWeight = FontWeight.SemiBold,
                         color = corDoSinal(m),
@@ -70,12 +72,16 @@ internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
         } else {
             SobemEDescem(dia)
         }
-        if (aberta) TabelaDoDia(dia.movimentos, vm)
-        TextButton(onClick = { aberta = !aberta }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(if (aberta) "Mostrar menos" else if (dia.movimentos.size == 1) "Ver a ação" else "Ver as ${dia.movimentos.size} ações")
+        if (aberta) {
+            TabelaDoDia(dia.movimentos, vm)
+            // Também no fim: com muitas ações, o do título já ficou para trás.
+            TextButton(onClick = { aberta = false }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Fechar a lista") }
         }
     }
 }
+
+/** Abaixo de 1 € com cêntimos, para uma mudança pequena não aparecer como "−0 €". */
+private fun ganhoDoDia(x: Double?): String = Formatos.eurSinal(x, if (x != null && x != 0.0 && abs(x) < 1) 2 else 0)
 
 private fun seta(x: Double) = if (x > 0) "▲ " else if (x < 0) "▼ " else ""
 
@@ -89,8 +95,8 @@ private fun SobemEDescem(dia: DiaDasAcoes) {
         )
     }
     LinhaLegendas(espaco = 16.dp) {
-        if (dia.aSubir.isNotEmpty()) Legenda(Paleta.verde, contar(dia.aSubir.size, "sobe", "sobem"), Formatos.eurSinal(dia.ganhosEur))
-        if (dia.aDescer.isNotEmpty()) Legenda(Paleta.vermelho, contar(dia.aDescer.size, "desce", "descem"), Formatos.eurSinal(dia.perdasEur))
+        if (dia.aSubir.isNotEmpty()) Legenda(Paleta.verde, contar(dia.aSubir.size, "sobe", "sobem"), ganhoDoDia(dia.ganhosEur))
+        if (dia.aDescer.isNotEmpty()) Legenda(Paleta.vermelho, contar(dia.aDescer.size, "desce", "descem"), ganhoDoDia(dia.perdasEur))
         if (dia.semMudar > 0) Legenda(MaterialTheme.colorScheme.outline, contar(dia.semMudar, "sem mudar", "sem mudar"))
     }
 }
@@ -110,14 +116,14 @@ private fun TabelaDoDia(movimentos: List<MovimentoDoDia>, vm: CarteiraViewModel)
         // As letras grandes encolhem o que for preciso para nenhum número ficar cortado.
         val estiloAcao = estiloQueCabeEm(movimentos.map { it.ticker }, unidade * PESO_ACAO - 6.dp, base)
         val estiloNumero = estiloQueCabeEm(
-            movimentos.flatMap { listOf(Formatos.eur(it.valorEur, 0), Formatos.pctSinal(it.variacao, 2), Formatos.eurSinal(it.impactoEur)) },
+            movimentos.flatMap { listOf(Formatos.eur(it.valorEur, 0), Formatos.pctSinal(it.variacao, 2), ganhoDoDia(it.impactoEur)) },
             unidade * PESO_NUMERO - 6.dp,
             base.copy(fontWeight = FontWeight.SemiBold),
         )
         Column {
             Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
                 CabecalhoDoDia("Ação", Modifier.weight(PESO_ACAO), TextAlign.Start)
-                listOf("Valor", "Hoje", "Em euros").forEach { CabecalhoDoDia(it, Modifier.weight(PESO_NUMERO), TextAlign.End) }
+                listOf("Valor", "Hoje", "Ganho").forEach { CabecalhoDoDia(it, Modifier.weight(PESO_NUMERO), TextAlign.End) }
             }
             movimentos.forEachIndexed { k, m ->
                 if (k > 0) HorizontalDivider(color = corBordaCartao())
@@ -133,7 +139,7 @@ private fun TabelaDoDia(movimentos: List<MovimentoDoDia>, vm: CarteiraViewModel)
                     CelulaDoDia(m.ticker, estiloAcao, MaterialTheme.colorScheme.onSurface, Modifier.weight(PESO_ACAO), TextAlign.Start)
                     CelulaDoDia(Formatos.eur(m.valorEur, 0), estiloNumero.copy(fontWeight = FontWeight.Normal), neutra, Modifier.weight(PESO_NUMERO))
                     CelulaDoDia(Formatos.pctSinal(m.variacao, 2), estiloNumero, corDoSinal(m.variacao), Modifier.weight(PESO_NUMERO))
-                    CelulaDoDia(Formatos.eurSinal(m.impactoEur), estiloNumero.copy(fontWeight = FontWeight.Normal), neutra, Modifier.weight(PESO_NUMERO))
+                    CelulaDoDia(ganhoDoDia(m.impactoEur), estiloNumero.copy(fontWeight = FontWeight.Normal), neutra, Modifier.weight(PESO_NUMERO))
                 }
             }
         }

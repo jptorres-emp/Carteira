@@ -122,7 +122,8 @@ private fun dicaRentabilidadeAnual(moeda: MoedaComparacao): String =
         } else {
             " Em dólares, o câmbio não conta."
         } +
-        "\n\nEm «Comparar» vês os mesmos anos ao lado do S&P 500, do mundo e da taxa sem risco."
+        "\n\nA percentagem não depende de quando puseste o dinheiro e o ganho depende: num ano em que reforçaste antes de uma " +
+        "queda, podem ter sinais diferentes.\n\nEm «Comparar» vês os mesmos anos ao lado do S&P 500, do mundo e da taxa sem risco."
 
 /** Com uma ponte anterior à 10, que não traz a tabela ano a ano. */
 @Composable
