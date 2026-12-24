@@ -1,0 +1,12 @@
+22:47:09 API 30 11
+22:47:17 Performing Streamed Install
+Success
+22:47:18 instalada 37
+22:47:48 autorizar fechou a app? sim
+22:48:02 o Android pediu para confirmar
+22:48:12 trocada para 38 | confirmação: sim | segundo toque: não
+22:48:12 aviso no telemóvel: sim
+22:48:18 mensagem ao abrir: sim
+22:48:20 dados mantidos: sim
+22:48:20 cache limpa: sim
+22:48:20 PASSOU
