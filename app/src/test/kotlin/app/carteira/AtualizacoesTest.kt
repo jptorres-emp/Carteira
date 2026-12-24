@@ -115,7 +115,8 @@ class AtualizacoesTest {
                 pedido.use { s ->
                     val leitor = s.getInputStream().bufferedReader()
                     val caminho = leitor.readLine()?.split(' ')?.getOrNull(1).orEmpty()
-                    while (!leitor.readLine().isNullOrEmpty()) Unit
+                    // Os cabeçalhos do pedido, até à linha vazia.
+                    do { val linha = leitor.readLine() } while (!linha.isNullOrEmpty())
                     val corpo = ficheiros.entries.firstOrNull { caminho == "/dono/nome/apk/${it.key}" }?.value
                     val saida = s.getOutputStream()
                     saida.write(
