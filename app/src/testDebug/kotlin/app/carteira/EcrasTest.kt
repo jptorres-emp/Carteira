@@ -569,21 +569,23 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         val marcas = listOf("Património total", "Acima da meta base", "Registo na folha", "Mês a mês", "Face ao plano",
-            "Onde o plano te leva (dez/30)", "Marcos", "Próximo marco", "Ano a ano", "Composição hoje", "Alocação ideal vs hoje",
-            "Rendimentos por ano", "Rendimentos no futuro", "Rentabilidade da carteira por ano")
+            "Onde o plano te leva (dez/30)", "da meta base para hoje", "Marcos", "Próximo marco", "Ano a ano", "Composição hoje", "Alocação: hoje e ideal",
+            "Segurança", "Quanto rende hoje", "Rendimentos no futuro", "Rentabilidade da carteira por ano")
         val vistas = mutableSetOf<String>()
         registar(marcas, vistas)
-        // O topo diz quanto o património rende (577 € brutos por ano, 1,8% dele): por dia, por mês e por ano.
-        esperar("Quanto rende (bruto): dividendos e juros")
-        listOf("Por dia", Formatos.eur(1.58, 2), "Por mês", Formatos.eur(48.0, 0), "Por ano", Formatos.eur(577.0, 0)).forEach { texto ->
-            assertTrue("falta \"$texto\" no topo", compose.onAllNodes(hasText(texto)).fetchSemanticsNodes().isNotEmpty())
-        }
-        esperar("1,8% do património")
+        // O topo: o total e, em três colunas, o ano, desde o início e o ritmo.
+        listOf("Em 2026", "+24,2%", "Desde set/22", "×4,5", "Por mês", Formatos.eurSinal(543.0)).forEach { esperar(it) }
         foto("11-patrimonio")
-        // Itens: 0 topo, 1 registo, 2 gráfico, 3 plano, 4 marcos, 5 ano a ano, 6 composição, 7 alocação ideal,
-        // 8 rendimentos, 9 rendimentos no futuro, 10 rentabilidade por ano (as notas de rodapé passaram para os ⓘ).
+        // Em cada vista: 0 topo, 1 seletor e, a partir do 2, os cartões.
+        val sitios = listOf(
+            "Evolução" to 5, "Evolução" to 2, "Plano" to 2, "Plano" to 3, "Evolução" to 3,
+            "Ativos" to 2, "Ativos" to 3, "Rendimento" to 2, "Rendimento" to 3, "Evolução" to 4,
+        )
         for (k in 1..10) {
-            deslizarPara(k)
+            val (vista, indice) = sitios[k - 1]
+            deslizarPara(1)
+            tocar(vista)
+            deslizarPara(indice)
             registar(marcas, vistas)
             when (k) {
                 1 -> foto("11b-patrimonio-registo")
@@ -604,21 +606,30 @@ class EcrasTest {
                 }
                 3 -> foto("11e-patrimonio-plano")
                 4 -> foto("11f-patrimonio-marcos")
-                5 -> foto("11g-patrimonio-anos")
+                5 -> {
+                    foto("11g-patrimonio-anos")
+                    esperar("Ver os 5 anos")
+                }
                 6 -> foto("11h-patrimonio-composicao")
                 7 -> {
-                    // A alocação ideal (tab Investimentos): a reserva (cash e certificados, 34,3%) acima do mínimo e a
-                    // queda num crash como o de 2008 (−27%) dentro da que aceitas (−40%).
-                    esperar("Reserva (cash e certificados)")
-                    esperar("34,3% · mínimo 20%")
-                    esperar("−27,0% · aceitas −40%")
                     esperar("faltam ${Formatos.eur(2_837.0, 0)} para o ideal")
                     foto("11h2-patrimonio-alocacao")
                     tocar("PPR ▾")
                     esperar("Reforço só no fim do ano.")
+                    // A reserva (cash e certificados, 34,3%) acima do mínimo e a queda num crash como o de 2008 (−27%)
+                    // dentro da que aceitas (−40%).
+                    deslizarPara(4)
+                    registar(marcas, vistas)
+                    esperar("Dentro dos teus limites.")
+                    esperar("Reserva (cash e certificados)")
+                    esperar("34,3% · mínimo 20%")
+                    esperar("−27,0% · aceitas −40%")
+                    foto("11h3-patrimonio-seguranca")
                 }
                 8 -> {
                     foto("11i-patrimonio-rendimentos")
+                    esperar("${Formatos.eur(48.0, 0)} por mês")
+                    esperar("${Formatos.eur(577.0, 0)} por ano · ${Formatos.eur(1.58, 2)} por dia · 1,8% do património")
                     // Os ETFs estão a 0% na folha: contam pelo que o EMRG pagou nos últimos 12 meses.
                     esperar("ETFs 61")
                     esperar("pagos em 12 meses")
@@ -679,7 +690,7 @@ class EcrasTest {
                     rolarEtocar("O teu ${Formatos.eur(446.0, 0)}")
                     esperar("${Formatos.eur(3_405.0, 0)} por ano")
                     // Sem IRS: tudo bruto e os dividendos reinvestidos por inteiro (5 181 € em 2056, 432 €/mês, mais
-                    // património); os Rendimentos por ano deixam de mostrar o líquido.
+                    // património); o «Quanto rende hoje» deixa de mostrar o líquido.
                     rolarEtocar("Sem")
                     esperar("${Formatos.eur(5_181.0, 0)} por ano")
                     esperar("${Formatos.eur(432.0, 0)} por mês")
@@ -941,9 +952,9 @@ class EcrasTest {
         val fonte = abrir()
         esperar("Ações hoje")
         tocarSeparador("Património")
-        deslizarPara(1)
-        esperar("por gravar")
-        tocar("Atualizar património")
+        deslizarPara(5)
+        esperar("Novembro de 2026: por gravar")
+        tocar("Registo na folha")
         esperar("Gravar na folha")
         foto("13-atualizar-patrimonio")
         // Novembro ainda não está na folha: o campo vem com o valor de agora.
@@ -954,7 +965,8 @@ class EcrasTest {
         assertEquals("2026-11", pedido.getString("mes"))
         assertEquals(31_894.41, pedido.getDouble("valor"), 1e-6)
         // Outubro já tem valor na folha: o campo mostra-o para o corrigir.
-        tocar("Atualizar património")
+        deslizarPara(5)
+        tocar("Registo na folha")
         tocar("out/26")
         esperar("31123,37")
         foto("13b-atualizar-outubro")
@@ -1392,14 +1404,17 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         percorrer("31-escuro-patrimonio", maximo = 4)
-        deslizarPara(7)
-        esperar("Alocação ideal vs hoje")
+        deslizarPara(1)
+        tocar("Ativos")
+        deslizarPara(3)
+        esperar("Alocação: hoje e ideal")
         foto("31a-escuro-alocacao")
-        deslizarPara(8)
-        esperar("Rendimentos por ano")
+        deslizarPara(1)
+        tocar("Rendimento")
+        esperar("Quanto rende hoje")
         foto("31b-escuro-rendimentos")
         // A caixa de um ⓘ no tema escuro tem de se distinguir dos cartões.
-        tocarDescricao("Explicação: Rendimentos por ano")
+        tocarDescricao("Explicação: Quanto rende hoje")
         esperar("taxa liberatória")
         fotoDaDica("31c-escuro-dica")
         fecharDica("taxa liberatória")
@@ -1475,6 +1490,11 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         percorrer("21-patrimonio")
+        listOf("Plano", "Ativos", "Rendimento").forEach { vista ->
+            deslizarPara(1)
+            tocar(vista)
+            percorrer("21-patrimonio-${vista.lowercase()}")
+        }
         esperar("Mercados maus")
         tocarSeparador("Desempenho")
         esperar("Só ações")
@@ -1569,7 +1589,9 @@ class EcrasTest {
         tocarDescricao("Voltar")
         tocarSeparador("Património")
         deslizarPara(1)
-        tocar("Atualizar património")
+        tocar("Evolução")
+        deslizarPara(5)
+        tocar("Registo na folha")
         esperar("Gravar na folha")
         foto("27-atualizar-patrimonio")
         tocarDescricao("Voltar")

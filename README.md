@@ -108,13 +108,14 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   e o IRS estimado (28% do saldo do ano), e começa na sugestão da folha quando ela diz para reduzir.
   No Desempenho, a TIR de cada parte — todas as compras e vendas, os dividendos de cada mês e o valor de hoje,
   em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
-  No Património, o topo diz quanto o património rende por dia (o ano a dividir por 365), por mês e por ano, em
-  bruto, e o cartão «Rendimentos por ano» (`dados/Rendimentos.kt`) separa os dividendos (ações e ETFs), os juros
+  O Património tem o total no topo e quatro vistas: Evolução (mês a mês, ano a ano, rentabilidade por ano e o registo do
+  mês), Plano (face ao plano e marcos), Ativos (composição, alocação ideal e segurança) e Rendimento. Nesta, o cartão
+  «Quanto rende hoje» (`dados/Rendimentos.kt`) diz quanto o património rende por mês, por ano e por dia, em bruto, e separa os dividendos (ações e ETFs), os juros
   (certificados, depósitos e saldos das contas), o P2P e o resto, com o total por mês, em % do património e (com
   IRS) depois dos 28%. A base é a coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam
   distribuições contam pelo que pagaram nos últimos 12 meses. Mostra também os dividendos recebidos nos últimos
   12 meses e no ano.
-  O último cartão, **Rentabilidade da carteira por ano** (`dados/RentabilidadeAnual.kt`), diz quanto as ações e os
+  Na Evolução, **Rentabilidade da carteira por ano** (`dados/RentabilidadeAnual.kt`), diz quanto as ações e os
   ETFs renderam de 1 de janeiro a 31 de dezembro de cada ano, em euros ou em dólares. A percentagem é a da tabela
   «Rentabilidade ano a ano» da folha (ponte v10): com dividendos e sem contar o dinheiro que entrou ou saiu. Por
   baixo, o ganho em dinheiro: o valor no fim do ano menos o do início, menos os reforços, mais os dividendos (em
@@ -125,7 +126,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   IRS à escolha e valores em euros de hoje (2% de inflação; nominais à escolha). Com os 28% de IRS (taxa
   liberatória, por omissão), os dividendos reinvestem-se líquidos e os valores são o que fica depois do imposto;
   sem IRS, reinvestem-se por inteiro e tudo fica bruto. A escolha fica guardada e vale também para o cartão
-  Rendimentos por ano.
+  «Quanto rende hoje».
   Ajusta-se sozinho à tua evolução: parte do património e das taxas de hoje (tab Investimentos), usa o teu
   reforço real (a média dos últimos 12 meses fechados; o do plano à escolha) e a volatilidade da tua carteira
   (Dashboard). A rendibilidade mediana é a do cenário base do plano (linha 3 da tab Evolução Patrimonial), e não a

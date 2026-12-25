@@ -21,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,7 +69,7 @@ internal fun textoPosicao(p: PosicaoPlano): Pair<String, Color> = when (p) {
 // ───────────────────────────── Topo ─────────────────────────────
 
 @Composable
-internal fun TopoPatrimonio(a: AnalisePatrimonio, rendimentos: Rendimentos? = null) {
+internal fun TopoPatrimonio(a: AnalisePatrimonio) {
     val branco = Color.White
     val ano = a.mesAtual.take(4)
     Box(
@@ -95,55 +96,23 @@ internal fun TopoPatrimonio(a: AnalisePatrimonio, rendimentos: Rendimentos? = nu
                     SeloTopo(texto, cor)
                 }
             }
-            a.esteAnoEur?.let { v ->
-                Text(
-                    "Em $ano: ${Formatos.eurSinal(v)}" + (a.esteAnoPct?.let { " (${Formatos.pctSinal(it)})" } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium.numeros(),
-                    color = if (v >= 0) Paleta.verdeClaro else Paleta.vermelhoClaro,
-                )
-            }
             HorizontalDivider(color = branco.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                a.esteAnoEur?.let { v ->
+                    ColunaTopo("Em $ano", Formatos.eurSinal(v), a.esteAnoPct?.let { Formatos.pctSinal(it) }, Modifier.weight(1f))
+                }
                 ColunaTopo(
                     "Desde ${mesCurto(a.inicio.mes)}",
                     Formatos.eurSinal(a.desdeInicioEur),
                     if (a.inicio.valorEur > 0) "×${Formatos.numero(a.atualEur / a.inicio.valorEur, 1)}" else null,
                     Modifier.weight(1f),
                 )
-                ColunaTopo(
-                    "Ritmo (12 meses)",
-                    a.ritmoMensal12mEur?.let { Formatos.eurSinal(it) + "/mês" } ?: "—",
-                    "reforços incluídos",
-                    Modifier.weight(1f),
-                )
-            }
-            // Quanto rende: o mesmo valor (bruto, da tab Investimentos) por dia, por mês e por ano.
-            if (rendimentos != null && rendimentos.totalEur > 0) {
-                HorizontalDivider(color = branco.copy(alpha = 0.15f), modifier = Modifier.padding(vertical = 6.dp))
-                Text(
-                    "Quanto rende (bruto): ${listaDeTipos(rendimentos)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = branco.copy(alpha = 0.75f),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ColunaTopo("Por dia", Formatos.eur(rendimentos.porDiaEur, 2), null, Modifier.weight(1f))
-                    ColunaTopo("Por mês", Formatos.eur(rendimentos.porMesEur, 0), null, Modifier.weight(1f))
-                    ColunaTopo(
-                        "Por ano",
-                        Formatos.eur(rendimentos.totalEur, 0),
-                        rendimentos.taxa?.let { "${Formatos.pct(it)} do património" },
-                        Modifier.weight(1f),
-                    )
+                a.ritmoMensal12mEur?.let {
+                    ColunaTopo("Por mês", Formatos.eurSinal(it), "em 12 meses", Modifier.weight(1f))
                 }
             }
         }
     }
-}
-
-/** "dividendos, juros e P2P". */
-private fun listaDeTipos(r: Rendimentos): String {
-    val nomes = r.tipos.map { if (it.tipo == Rendimentos.P2P) it.tipo else it.tipo.lowercase() }
-    return if (nomes.size <= 1) nomes.joinToString() else nomes.dropLast(1).joinToString(", ") + " e " + nomes.last()
 }
 
 @Composable
@@ -192,6 +161,14 @@ internal fun CartaoPlano(a: AnalisePatrimonio) {
         val hoje = a.metaHoje
         val base = hoje?.baseEur
         if (hoje != null && base != null) {
+            val dif = a.atualEur - base
+            Text(
+                "${Formatos.eur(kotlin.math.abs(dif), 0)} ${if (dif >= 0) "acima" else "abaixo"}",
+                style = MaterialTheme.typography.headlineSmall.numeros(),
+                fontWeight = FontWeight.SemiBold,
+                color = legivel(if (dif >= 0) Paleta.verde else Paleta.ambar),
+            )
+            TextoPequeno("da meta base para hoje")
             ReguaPlano(a.atualEur, hoje.referenciaEur, base, hoje.alargadaEur)
             LinhaLegendas {
                 Legenda(MaterialTheme.colorScheme.primary, "Hoje", Formatos.eur(a.atualEur, 0))
@@ -202,47 +179,33 @@ internal fun CartaoPlano(a: AnalisePatrimonio) {
                     Legenda(Paleta.dourado.copy(alpha = 0.45f), "Intervalo", Formatos.intervaloEur(r, al))
                 }
             }
-            val dif = a.atualEur - base
-            Text(
-                if (dif >= 0) {
-                    "Estás ${Formatos.eur(dif, 0)} acima da meta base para hoje."
-                } else {
-                    "Estás ${Formatos.eur(-dif, 0)} abaixo da meta base para hoje."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        val doMes = a.metaDoMes?.baseEur
-        if (doMes != null) {
             HorizontalDivider(color = corBordaCartao())
+        }
+        a.metaDoMes?.baseEur?.let { doMes ->
             val falta = doMes - a.atualEur
-            LinhaValor("Meta base para o fim de ${mesLongo(a.mesAtual).substringBefore(" de")}", Formatos.eur(doMes, 0))
-            Text(
-                if (falta > 0) "Faltam ${Formatos.eur(falta, 0)} até ao fim do mês." else "Já passaste a meta do fim do mês.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (falta > 0) MaterialTheme.colorScheme.onSurface else legivel(Paleta.verde),
+            LinhaValor("Meta do fim de ${mesLongo(a.mesAtual).substringBefore(" de")}", Formatos.eur(doMes, 0))
+            TextoPequeno(
+                if (falta > 0) "Faltam ${Formatos.eur(falta, 0)}." else "Já a passaste.",
+                cor = if (falta > 0) Color.Unspecified else Paleta.verde,
             )
         }
         val reforcoPlano = plano?.reforcoMensalEur
-        val reforcoReal = a.reforcoMedio12mEur
-        if (reforcoReal != null) {
-            HorizontalDivider(color = corBordaCartao())
+        a.reforcoMedio12mEur?.let { real ->
             LinhaValor(
-                "Reforço médio (12 meses)",
-                Formatos.eur(reforcoReal, 0) + "/mês",
-                cor = if (reforcoPlano != null && reforcoReal < reforcoPlano * 0.9) Paleta.ambar else Color.Unspecified,
+                "O teu reforço (média de 12 meses)",
+                Formatos.eur(real, 0) + "/mês",
+                cor = if (reforcoPlano != null && real < reforcoPlano * 0.9) Paleta.ambar else Color.Unspecified,
             )
             if (reforcoPlano != null) TextoPequeno("O plano assume ${Formatos.eur(reforcoPlano, 0)} por mês.")
         }
         val fim = a.fimDoPlano
         if (fim != null && fim.mes > a.mesAtual) {
             HorizontalDivider(color = corBordaCartao())
-            Text("Onde o plano te leva (${mesCurto(fim.mes)})", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            fim.baseEur?.let { LinhaValor("Meta base", Formatos.eur(it, 0), destaque = true) }
+            fim.baseEur?.let { LinhaValor("Onde o plano te leva (${mesCurto(fim.mes)})", Formatos.eur(it, 0), destaque = true) }
             val r = fim.referenciaEur
             val al = fim.alargadaEur
-            if (r != null && al != null) LinhaValor("Intervalo", Formatos.intervaloEur(r, al))
-            fim.historicaEur?.let { LinhaValor("Ao ritmo histórico (TTWROR real)", Formatos.eur(it, 0)) }
+            if (r != null && al != null) LinhaValor("Entre a referência e a alargada", Formatos.intervaloEur(r, al))
+            fim.historicaEur?.let { LinhaValor("Ao ritmo a que a carteira rendeu", Formatos.eur(it, 0)) }
         }
     }
 }
@@ -281,7 +244,7 @@ private fun ReguaPlano(atual: Double, referencia: Double?, base: Double, alargad
 internal fun CartaoMarcos(a: AnalisePatrimonio) {
     val proximo = a.proximoMarcoEur ?: return
     val anterior = a.marcoAnteriorEur ?: 0.0
-    Cartao("Marcos") {
+    Cartao("Marcos", dica = "O ritmo dos últimos 12 meses inclui reforços e mercado: um ano mau no mercado atrasa a data. Nos marcos que já passaste, os meses são o tempo que cada um levou.") {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 TextoPequeno("Próximo marco")
@@ -303,12 +266,9 @@ internal fun CartaoMarcos(a: AnalisePatrimonio) {
         a.marcoPeloPlano?.let { m ->
             LinhaValor("Pela meta base da folha", mesCurto(m))
         }
-        if (a.marcoAoRitmo != null) {
-            TextoPequeno("O ritmo inclui reforços e mercado; um ano mau no mercado atrasa a data.")
-        }
         if (a.marcosAtingidos.isNotEmpty()) {
             HorizontalDivider(color = corBordaCartao())
-            TextoPequeno("Já passaste (e quantos meses levou cada um)")
+            TextoPequeno("Já passaste")
             val cronologico = a.marcosAtingidos.reversed()
             a.marcosAtingidos.forEach { m ->
                 val k = cronologico.indexOf(m)
@@ -334,7 +294,12 @@ internal fun CartaoMarcos(a: AnalisePatrimonio) {
 
 @Composable
 internal fun CartaoAnoAAno(a: AnalisePatrimonio) {
-    Cartao("Ano a ano") {
+    var todos by rememberSaveable { mutableStateOf(false) }
+    Cartao(
+        "Ano a ano",
+        dica = "O património no fim de cada ano; o deste ano é o de agora.\n\nA mudança divide-se em compras menos vendas de " +
+            "ações e ETFs (tab Transações) e no resto: a valorização e o que juntaste fora da carteira (contas, certificados…).",
+    ) {
         BarrasAnuais(
             a.anos.map { y ->
                 BarraAno(
@@ -346,19 +311,20 @@ internal fun CartaoAnoAAno(a: AnalisePatrimonio) {
             },
             formatar = { Formatos.compacto(it) },
         )
-        TextoPequeno("Património no fim de cada ano (o deste ano é o de agora).")
         HorizontalDivider(color = corBordaCartao())
         LinhaLegendas {
-            Legenda(MaterialTheme.colorScheme.primary, "Reforços")
-            Legenda(Paleta.dourado, "Mercado e outras poupanças")
+            Legenda(MaterialTheme.colorScheme.primary, "Compras menos vendas")
+            Legenda(Paleta.dourado, "Mercado, contas e poupanças")
         }
-        a.anos.reversed().forEach { y -> LinhaAno(y) }
-        TextoPequeno(
-            "Reforços: compras − vendas de ações e ETFs (tab Transações). O resto é a valorização e o que juntaste " +
-                "fora da carteira (contas, certificados...).",
-        )
+        val anos = a.anos.reversed()
+        (if (todos) anos else anos.take(ANOS_A_VISTA)).forEach { y -> LinhaAno(y) }
+        if (anos.size > ANOS_A_VISTA) {
+            TextButton(onClick = { todos = !todos }) { Text(if (todos) "Mostrar menos" else "Ver os ${anos.size} anos") }
+        }
     }
 }
+
+private const val ANOS_A_VISTA = 3
 
 @Composable
 private fun LinhaAno(y: AnoPatrimonio) {
@@ -389,7 +355,7 @@ private fun LinhaAno(y: AnoPatrimonio) {
                 altura = 8.dp,
             )
         }
-        TextoPequeno("Reforços ${Formatos.eurSinal(y.reforcosEur)} · mercado e outras ${Formatos.eurSinal(resto)}")
+        TextoPequeno("Compras menos vendas ${Formatos.eurSinal(y.reforcosEur)} · o resto ${Formatos.eurSinal(resto)}")
     }
 }
 
@@ -443,7 +409,7 @@ internal fun CartaoAlocacaoIdeal(a: Alocacao) {
     var abertas by rememberSaveable { mutableStateOf(listOf<String>()) }
     val escala = a.classes.maxOf { max(it.hojePct ?: 0.0, it.idealPct ?: 0.0) }.coerceAtLeast(0.01) * 1.05
     Cartao(
-        "Alocação ideal vs hoje",
+        "Alocação: hoje e ideal",
         dica = "Da tab Investimentos: a barra é o peso de hoje no património e o traço o ideal. As linhas recuadas são " +
             "partes da de cima (as ações e os ETFs da carteira). Toca numa classe para ver a regra da folha.",
     ) {
@@ -479,42 +445,58 @@ internal fun CartaoAlocacaoIdeal(a: Alocacao) {
                 if (aberta) c.regra?.let { TextoPequeno(it) }
             }
         }
-        val reserva = a.reservaHoje
-        val minimo = a.reservaMinima
-        val queda = a.quedaHoje
-        val maximo = a.quedaMaxima
-        if (reserva != null || queda != null) HorizontalDivider(color = corBordaCartao())
+    }
+}
+
+/**
+ * Aguentas um crash? A reserva (o que não cai) contra o mínimo, os meses de despesas que ela paga e a queda estimada
+ * num crash como o de 2008 contra a que aceitas.
+ */
+@Composable
+internal fun CartaoSeguranca(a: Alocacao) {
+    val reserva = a.reservaHoje
+    val minimo = a.reservaMinima
+    val queda = a.quedaHoje
+    val maximo = a.quedaMaxima
+    val reservaOk = reserva == null || minimo == null || reserva >= minimo
+    val quedaOk = queda == null || maximo == null || queda <= maximo
+    Cartao("Segurança", dica = a.quedaEstado) {
+        if (minimo != null || maximo != null) {
+            Text(
+                when {
+                    reservaOk && quedaOk -> "Dentro dos teus limites."
+                    !reservaOk && !quedaOk -> "A reserva e a queda estão fora dos teus limites."
+                    !reservaOk -> "A reserva está abaixo do teu mínimo."
+                    else -> "Num crash, a queda passava a que aceitas."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = legivel(if (reservaOk && quedaOk) Paleta.verde else Paleta.vermelho),
+            )
+        }
         if (reserva != null) {
             LinhaValor(
                 "Reserva (cash e certificados)",
                 Formatos.pct(reserva) + (minimo?.let { " · mínimo ${Formatos.pct(it, 0)}" } ?: ""),
-                cor = when {
-                    minimo == null -> Color.Unspecified
-                    reserva >= minimo -> Paleta.verde
-                    else -> Paleta.vermelho
-                },
+                cor = if (minimo == null) Color.Unspecified else if (reservaOk) Paleta.verde else Paleta.vermelho,
             )
+            val total = a.totalEur
+            val despesas = a.despesasMensaisEur
+            if (total != null && despesas != null && despesas > 0) {
+                TextoPequeno("Paga ${Formatos.numero(reserva * total / despesas, 0)} meses das tuas despesas.")
+            }
         }
         if (queda != null) {
             LinhaValor(
                 "Num crash como o de 2008",
                 "−${Formatos.pct(queda)}" + (maximo?.let { " · aceitas −${Formatos.pct(it, 0)}" } ?: ""),
-                cor = when {
-                    maximo == null -> Color.Unspecified
-                    queda <= maximo -> Paleta.verde
-                    else -> Paleta.vermelho
-                },
+                cor = if (maximo == null) Color.Unspecified else if (quedaOk) Paleta.verde else Paleta.vermelho,
             )
-            val extra = listOfNotNull(
-                a.quedaIdeal?.let { "Com a alocação ideal: −${Formatos.pct(it)}." },
-                a.acoesNaCarteiraHoje?.let { h -> "Ações na carteira: ${Formatos.pct(h)}" + (a.acoesNaCarteiraAlvo?.let { " (alvo ${Formatos.pct(it, 0)})" } ?: "") + "." },
-            ).joinToString(" ")
-            val estado = a.quedaEstado
-            if (estado != null) {
-                TextoComDica(extra.ifEmpty { "Pressupostos da queda" }, dica = estado, tituloDica = "Teste de queda")
-            } else if (extra.isNotEmpty()) {
-                TextoPequeno(extra)
-            }
+            a.totalEur?.let { TextoPequeno("Seriam cerca de ${Formatos.eur(queda * it, 0)} a menos.") }
+            a.quedaIdeal?.let { LinhaValor("Com a alocação ideal", "−${Formatos.pct(it)}") }
+        }
+        a.acoesNaCarteiraHoje?.let { h ->
+            LinhaValor("Ações dentro da carteira", Formatos.pct(h) + (a.acoesNaCarteiraAlvo?.let { " · alvo ${Formatos.pct(it, 0)}" } ?: ""))
         }
     }
 }
@@ -536,19 +518,20 @@ internal fun CartaoRendimentos(r: Rendimentos, comIrs: Boolean = true) {
         } else {
             ". O IRS está desligado (escolhe-se em Rendimentos no futuro)."
         }
-    Cartao("Rendimentos por ano", dica = dicaRendimentos) {
+    Cartao("Quanto rende hoje", dica = dicaRendimentos) {
         Text(
-            Formatos.eur(total, 0),
+            "${Formatos.eur(r.porMesEur, 0)} por mês",
             style = MaterialTheme.typography.headlineSmall.numeros(),
             fontWeight = FontWeight.SemiBold,
         )
         TextoPequeno(
             listOfNotNull(
-                "${Formatos.eur(r.porMesEur, 0)} por mês",
+                "${Formatos.eur(total, 0)} por ano",
+                "${Formatos.eur(r.porDiaEur, 2)} por dia",
                 r.taxa?.let { "${Formatos.pct(it)} do património" },
-                if (comIrs) "≈ ${Formatos.eur(r.liquidoEur, 0)} depois dos 28% de IRS" else null,
             ).joinToString(" · "),
         )
+        if (comIrs) TextoPequeno("Bruto. Ficam ≈ ${Formatos.eur(r.liquidoEur / 12, 0)} por mês depois dos 28% de IRS.")
         BarraEmpilhada(r.tipos.mapIndexed { k, t -> t.valorEur to Paleta.categoria(k) })
         r.tipos.forEachIndexed { k, t ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

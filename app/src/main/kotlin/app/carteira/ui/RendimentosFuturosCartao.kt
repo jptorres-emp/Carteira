@@ -259,10 +259,10 @@ private fun dicaProjecao(p: ProjecaoRendimentos, reforco: OpcaoReforco, nominais
         (
             if (comIrs) {
                 "IRS: com 28%, a taxa liberatória sobre dividendos e juros, os valores são o que te fica depois do imposto. " +
-                    "Sem IRS, tudo bruto. Vale também para os Rendimentos por ano.\n\n"
+                    "Sem IRS, tudo bruto. Vale também para o cartão «Quanto rende hoje».\n\n"
             } else {
                 "IRS: desligado, os valores são brutos e os dividendos reinvestem-se por inteiro. Com 28%, ficam depois da " +
-                    "taxa liberatória. Vale também para os Rendimentos por ano.\n\n"
+                    "taxa liberatória. Vale também para o cartão «Quanto rende hoje».\n\n"
             }
         ) +
         "Tudo se recalcula com os dados da folha. " +
