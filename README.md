@@ -39,8 +39,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   dia (o total da Carteira, ao vivo) e fixa cada fim de mês com o dos últimos 7 dias do mês, depois da última
   compra ou venda de ações desse mês.
 - **App** (Kotlin + Jetpack Compose): cinco separadores, cada um com uma pergunta. **Hoje** (o que faço hoje?):
-  o património, o dia e o mês, as ações hoje (quanto valem, quanto mexeram e, num toque, o valor e o dia de cada
-  uma — `dados/DiaDasAcoes.kt`), «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
+  o património, o dia e o mês, as ações hoje (quanto valem, quanto mexeram, o S&P 500 no mesmo dia e, num
+  toque, o valor e o dia de cada uma — `dados/DiaDasAcoes.kt`; o S&P 500 vem da célula por baixo do título
+  «S&P 500 hoje (%)» da Dashboard, que a ponte já manda nos indicadores), «Fazer agora» (o reforço do mês, o património por gravar, quem paga dividendos
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
   (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos, Camadas ou Lucro. **Desempenho** (como
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende

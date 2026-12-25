@@ -1984,6 +1984,11 @@
     "rotulo": "TTWROR Anualizado c/ Dividendos",
     "valor": 0.0834,
     "texto": "8,34%"
+   },
+   {
+    "rotulo": "S&P 500 hoje (%)",
+    "valor": 0.00312,
+    "texto": "0,31%"
    }
   ],
   "regras": [

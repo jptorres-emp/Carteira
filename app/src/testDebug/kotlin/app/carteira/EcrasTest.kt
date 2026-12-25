@@ -394,6 +394,8 @@ class EcrasTest {
                     listOf(
                         Formatos.eur(12_551.0, 0), "▲ ${Formatos.eurSinal(56.0)}", "+0,45%",
                         "6 sobem", Formatos.eurSinal(89.0), "4 descem", Formatos.eurSinal(-33.0),
+                        // O S&P 500 no mesmo dia: +0,31%, 0,13 pontos abaixo das ações.
+                        "S&P 500 hoje", "▲ +0,31%", "As tuas ações estão 0,13${Formatos.NB}pp acima",
                     ).forEach { esperar(it) }
                     foto("01f-hoje-acoes")
                 }

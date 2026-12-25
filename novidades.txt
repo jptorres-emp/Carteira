@@ -1,3 +1,6 @@
+1.29.0
+- Hoje: o cartão das ações mostra quanto mexeu o S&P 500 no dia.
+
 1.28.0
 - A app atualiza-se nas Definições, sem teres de descarregar o APK.
 

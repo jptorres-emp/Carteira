@@ -32,8 +32,9 @@ import app.carteira.dados.MovimentoDoDia
 import kotlin.math.abs
 
 /**
- * As ações no dia de hoje, por baixo do património: quanto valem, quanto mexeram (sem os ETFs) e quantas sobem e
- * descem. A lista abre num toque, com o valor e o dia de cada uma, da que mais deu para a que mais tirou em euros.
+ * As ações no dia de hoje, por baixo do património: quanto valem, quanto mexeram (sem os ETFs), quantas sobem e
+ * descem e quanto mexeu o S&P 500. A lista abre num toque, com o valor e o dia de cada uma, da que mais deu para a que
+ * mais tirou em euros.
  */
 @Composable
 internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
@@ -44,7 +45,8 @@ internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
         acao = if (aberta) "Mostrar menos" else "Ver todas",
         aoAcao = { aberta = !aberta },
         dica = "O valor das tuas ações, sem os ETFs, e quanto mexeram hoje: a variação do preço de cada uma (coluna Var. Dia % " +
-            "da tab Carteira) sobre o que tens. O câmbio do dia não conta. Com a bolsa fechada, é a variação da última sessão.",
+            "da tab Carteira) sobre o que tens. O câmbio do dia não conta. O S&P 500 é o índice em dólares, também só o preço. " +
+            "Com a bolsa fechada, é a variação da última sessão.",
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -72,6 +74,7 @@ internal fun CartaoAcoesHoje(d: Dados, vm: CarteiraViewModel) {
         } else {
             SobemEDescem(dia)
         }
+        dia.sp500Pct?.let { Sp500NoDia(it, dia.contraSp500) }
         if (aberta) {
             TabelaDoDia(dia.movimentos, vm)
             // Também no fim: com muitas ações, o do título já ficou para trás.
@@ -99,6 +102,31 @@ private fun SobemEDescem(dia: DiaDasAcoes) {
         if (dia.aDescer.isNotEmpty()) Legenda(Paleta.vermelho, contar(dia.aDescer.size, "desce", "descem"), ganhoDoDia(dia.perdasEur))
         if (dia.semMudar > 0) Legenda(MaterialTheme.colorScheme.outline, contar(dia.semMudar, "sem mudar", "sem mudar"))
     }
+}
+
+/** O S&P 500 no mesmo dia e a diferença para as ações, em pontos percentuais. */
+@Composable
+private fun Sp500NoDia(sp500: Double, diferenca: Double?) {
+    HorizontalDivider(color = corBordaCartao())
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("S&P 500 hoje", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            diferenca?.let { TextoPequeno(compararComSp500(it)) }
+        }
+        Text(
+            "${seta(sp500)}${Formatos.pctSinal(sp500, 2)}",
+            modifier = Modifier.padding(start = 12.dp),
+            style = MaterialTheme.typography.titleMedium.numeros(),
+            fontWeight = FontWeight.SemiBold,
+            color = corDoSinal(sp500),
+        )
+    }
+}
+
+/** Menos de 0,05 pontos não chega a ser diferença: os preços da folha chegam com minutos de atraso. */
+internal fun compararComSp500(diferenca: Double): String {
+    if (abs(diferenca) < 0.0005) return "As tuas ações estão a par do índice"
+    return "As tuas ações estão " + Formatos.pp(abs(diferenca), 2).removePrefix("+") + if (diferenca > 0) " acima" else " abaixo"
 }
 
 private fun contar(n: Int, um: String, varios: String) = "$n ${if (n == 1) um else varios}"

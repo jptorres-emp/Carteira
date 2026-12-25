@@ -20,7 +20,12 @@ data class DiaDasAcoes(
     val mudancaEur: Double?,
     val mudancaPct: Double?,
     val movimentos: List<MovimentoDoDia>,
+    /** Quanto o S&P 500 subiu ou desceu na mesma sessão, em %; null se a folha não o tiver. */
+    val sp500Pct: Double? = null,
 ) {
+    /** Quanto as ações renderam a mais do que o S&P 500 no dia (0,001 = 0,1 pontos percentuais). */
+    val contraSp500: Double? get() = if (mudancaPct == null || sp500Pct == null) null else mudancaPct - sp500Pct
+
     val aSubir: List<MovimentoDoDia> = movimentos.filter { (it.variacao ?: 0.0) > 0 }
     val aDescer: List<MovimentoDoDia> = movimentos.filter { (it.variacao ?: 0.0) < 0 }
 
@@ -32,6 +37,9 @@ data class DiaDasAcoes(
     val perdasEur: Double get() = aDescer.sumOf { it.impactoEur ?: 0.0 }
 
     companion object {
+        /** O título da célula da Dashboard com a variação do S&P 500 no dia (em dólares, sem dividendos). */
+        const val INDICADOR_SP500 = "S&P 500 hoje (%)"
+
         /** null se não houver ações na carteira. */
         fun de(d: Dados): DiaDasAcoes? {
             if (d.posicoes.isEmpty()) return null
@@ -45,6 +53,7 @@ data class DiaDasAcoes(
                 mudancaEur = mudanca,
                 mudancaPct = mudanca?.takeIf { total - it > 0 }?.let { it / (total - it) },
                 movimentos = movimentos,
+                sp500Pct = d.indicador(INDICADOR_SP500)?.valor,
             )
         }
 
