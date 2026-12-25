@@ -208,7 +208,7 @@ internal fun temChecklistPosicao(p: Posicao): Boolean {
 
 /**
  * A checklist de uma posição (tab Regras da Carteira, secção 4): os critérios, a camada que os números dão e a
- * atribuída — que só muda com 2 revisões seguidas (regra 9) —, e porquê. Sem a ponte 9, diz como a ter; as
+ * atribuída — que só muda com 2 revisões seguidas e desce uma camada de cada vez (regra 9) —, e porquê. Sem a ponte 9, diz como a ter; as
  * saídas e as residuais sem linha na secção 4 não mostram o cartão.
  */
 @Composable
@@ -246,15 +246,22 @@ internal fun CartaoChecklistPosicao(p: Posicao, criterios: CriteriosCamadas, tem
                 atribuida?.let { SeloEstado(it, corDaCamada(it)) } ?: Text("—")
             }
         }
+        val destino = ChecklistCamadas.camadaAoDescer(k, atribuida) ?: pelosNumeros
         val linhas = buildList {
             addAll(linhasDasFalhas(r))
             when (ChecklistCamadas.situacao(k, atribuida)) {
                 Situacao.IGUAL -> add("A camada atribuída é a que os números dão.")
                 Situacao.VIGIAR -> add(
                     "Os números dão $pelosNumeros, mas é a 1.ª revisão a falhar: fica $atribuida, a vigiar e sem compras. " +
-                        "Desce para $pelosNumeros se a próxima revisão também falhar (regra 9).",
+                        "Se a próxima revisão também falhar, desce para $destino, uma camada de cada vez (regra 9).",
                 )
-                Situacao.DESCE -> add("${k.revisoesAFalhar} revisões seguidas a falhar: desce para $pelosNumeros (regra 9).")
+                Situacao.DESCE -> add(
+                    if (ChecklistCamadas.moatAEstreitar(k)) {
+                        "O moat está a estreitar: desce já para $destino (regra 14)."
+                    } else {
+                        "${k.revisoesAFalhar} revisões seguidas a falhar: desce para $destino (regra 9)."
+                    },
+                )
                 Situacao.SOBE -> add("Os números já dão $pelosNumeros: sobe com 2 revisões seguidas a passar (regra 9).")
                 Situacao.RESIDUAL -> add("Posição residual: não conta nem se reforça (regra 1).")
                 Situacao.SAIR -> add("Está no plano de saída (tab Regras da Carteira, secção 7).")

@@ -139,9 +139,10 @@ class ChecklistCamadasTest {
         roic: Double? = 0.25,
         fcf: Double? = 0.9,
         ameaca: String? = "Não",
+        tendencia: String? = "→",
     ) = ChecklistPosicao(
         roic5a = roic, conversaoFcf = fcf, dividaEbitda = 0.5, receitas5a = 0.10, moat = "Larga", ameaca = ameaca,
-        tendenciaMoat = "→", crescimento = 0.09, camadaNumeros = numeros, camadaAtribuida = atribuida, revisoesAFalhar = revisoes,
+        tendenciaMoat = tendencia, crescimento = 0.09, camadaNumeros = numeros, camadaAtribuida = atribuida, revisoesAFalhar = revisoes,
     )
 
     @Test
@@ -165,7 +166,23 @@ class ChecklistCamadasTest {
         assertEquals(Situacao.RESIDUAL, ChecklistCamadas.situacao(posicao("Aposta", "Residual")))
         assertEquals(Situacao.SAIR, ChecklistCamadas.situacao(posicao("Satélite", "Sair 2026")))
         assertEquals(Situacao.DIFERENTE, ChecklistCamadas.situacao(posicao(null, "Core A")))
+        // Com o moat a estreitar não espera pela 2.ª revisão (regra 14); em Satélite já não desce por isso.
+        assertEquals(Situacao.DESCE, ChecklistCamadas.situacao(posicao("Satélite", "Core A", revisoes = 1, tendencia = "↓")))
+        assertEquals(Situacao.IGUAL, ChecklistCamadas.situacao(posicao("Satélite", "Satélite", tendencia = "↓")))
         // A atribuída pode vir da Carteira, quando a secção 4 não a tem.
         assertEquals(Situacao.IGUAL, ChecklistCamadas.situacao(posicao("Core B", null), atribuida = "Core B"))
+    }
+
+    @Test
+    fun desceUmaCamadaDeCadaVez() {
+        // Os números dão Satélite, mas de Core A desce só para Core B (regra 9).
+        assertEquals("Core B", ChecklistCamadas.camadaAoDescer(posicao("Satélite", "Core A", revisoes = 2)))
+        assertEquals("Satélite", ChecklistCamadas.camadaAoDescer(posicao("Satélite", "Core B", revisoes = 2)))
+        assertEquals("Aposta", ChecklistCamadas.camadaAoDescer(posicao("Aposta", "Satélite", revisoes = 2)))
+        // O moat a estreitar é a exceção: vai logo para Satélite (regra 14).
+        assertEquals("Satélite", ChecklistCamadas.camadaAoDescer(posicao("Satélite", "Core A", tendencia = "↓")))
+        // Sem nada abaixo, ou com uma camada que a folha não ordena, não há para onde descer.
+        assertNull(ChecklistCamadas.camadaAoDescer(posicao("Aposta", "Aposta")))
+        assertNull(ChecklistCamadas.camadaAoDescer(posicao("Satélite", "Sair 2026")))
     }
 }

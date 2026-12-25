@@ -1866,7 +1866,7 @@ class EcrasTest {
         esperar("Falha em Core B: ROIC 14,0% (mín. 15%), conversão de FCF 25% (mín. 70%).")
         esperar(
             "Os números dão Satélite, mas é a 1.ª revisão a falhar: fica Core A, a vigiar e sem compras. " +
-                "Desce para Satélite se a próxima revisão também falhar (regra 9).",
+                "Se a próxima revisão também falhar, desce para Core B, uma camada de cada vez (regra 9).",
         )
         esperar("Pelos números")
         esperar("Atribuída (a que conta)")

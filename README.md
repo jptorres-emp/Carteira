@@ -62,8 +62,8 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   mantida pela regra 14), mais o preço face ao valor justo, o intervalo de 52 semanas e o teste de troca com as
   contas; a checklist precisa da ponte 9), Regras (todas as verificações da tab Regras da Carteira), Alertas e
   Definições. No detalhe de cada posição há a mesma checklist, da secção 4 das Regras, com a camada pelos números
-  ao lado da atribuída (a que conta, que só muda com 2 revisões seguidas — regra 9), o que isso quer dizer (a vigiar
-  e sem compras, desce, sobe) e as notas e a perspetiva da folha. O «+» da barra de
+  ao lado da atribuída (a que conta, que só muda com 2 revisões seguidas e desce uma camada de cada vez — regra 9), o
+  que isso quer dizer (a vigiar e sem compras, desce, sobe) e as notas e a perspetiva da folha. O «+» da barra de
   cima (no Hoje e na Carteira) regista uma compra ou venda, um dividendo ou o património do mês. Cada posição
   mostra os preços de comprar e vender que contam para a sua camada (as regras do Sinal da folha): na lista
   («compra ≤ … · vende ≥ …») e no detalhe, com uma régua do preço de hoje face a esses preços. As saídas, as

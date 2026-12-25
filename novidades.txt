@@ -1,3 +1,6 @@
+1.30.0
+- Checklist das camadas: uma empresa que falha duas revisões desce uma camada de cada vez.
+
 1.29.0
 - Hoje: o cartão das ações mostra quanto mexeu o S&P 500 no dia.
 

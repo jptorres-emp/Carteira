@@ -177,9 +177,9 @@ object ChecklistCamadas {
     enum class Situacao {
         /** A atribuída é a dos números. */
         IGUAL,
-        /** Os números dão uma camada abaixo, mas é a 1.ª revisão a falhar: fica, a vigiar e sem compras. */
+        /** Os números dão uma camada mais baixa, mas é a 1.ª revisão a falhar: fica, a vigiar e sem compras. */
         VIGIAR,
-        /** 2 ou mais revisões seguidas a falhar: desce para a camada dos números. */
+        /** 2 ou mais revisões seguidas a falhar, ou o moat a estreitar: desce para a [camadaAoDescer]. */
         DESCE,
         /** Os números já dão uma camada acima: sobe com 2 revisões seguidas a passar. */
         SOBE,
@@ -192,21 +192,37 @@ object ChecklistCamadas {
     fun situacao(p: ChecklistPosicao, atribuida: String? = p.camadaAtribuida): Situacao {
         val l = atribuida?.trim().orEmpty()
         val k = p.camadaNumeros?.trim().orEmpty()
-        fun ordem(c: String) = when (c.lowercase()) {
-            "core a" -> 1
-            "core b" -> 2
-            "satélite" -> 3
-            "aposta" -> 4
-            else -> 9
-        }
         return when {
             l.isNotEmpty() && l.equals(k, ignoreCase = true) -> Situacao.IGUAL
             l.startsWith("Sair", ignoreCase = true) -> Situacao.SAIR
             l.equals("Residual", ignoreCase = true) -> Situacao.RESIDUAL
             ordem(l) == 9 || ordem(k) == 9 -> Situacao.DIFERENTE
-            ordem(l) < ordem(k) -> if ((p.revisoesAFalhar ?: 0) >= 2) Situacao.DESCE else Situacao.VIGIAR
+            ordem(l) < ordem(k) ->
+                if ((p.revisoesAFalhar ?: 0) >= 2 || (moatAEstreitar(p) && ordem(l) < 3)) Situacao.DESCE else Situacao.VIGIAR
             else -> Situacao.SOBE
         }
+    }
+
+    /**
+     * Para onde desce a camada atribuída: uma de cada vez (regra 9), mesmo que os números já deem duas abaixo. Com o
+     * moat a estreitar vai logo para Satélite (regra 14). null se a camada não tiver outra abaixo.
+     */
+    fun camadaAoDescer(p: ChecklistPosicao, atribuida: String? = p.camadaAtribuida): String? = when (ordem(atribuida?.trim().orEmpty())) {
+        1 -> if (moatAEstreitar(p)) "Satélite" else "Core B"
+        2 -> "Satélite"
+        3 -> "Aposta"
+        else -> null
+    }
+
+    /** O moat a perder força, com prova nos resultados (↓ na secção 4). */
+    fun moatAEstreitar(p: ChecklistPosicao): Boolean = p.tendenciaMoat?.trim() == "↓"
+
+    private fun ordem(camada: String) = when (camada.lowercase()) {
+        "core a" -> 1
+        "core b" -> 2
+        "satélite" -> 3
+        "aposta" -> 4
+        else -> 9
     }
 
     /** Como o "=" do Google Sheets, sem diferença entre maiúsculas e minúsculas. */
