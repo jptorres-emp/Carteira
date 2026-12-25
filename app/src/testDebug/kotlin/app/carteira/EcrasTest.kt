@@ -872,13 +872,14 @@ class EcrasTest {
         esperar("acima do limite.")
         foto("02g-carteira-setores")
         assertEquals("Camadas", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("vista_posicoes", null))
+        deslizarPara(1)
         tocarFiltro("Lista")
         esperar("peso 18,3%")
         assertEquals("Lista", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("vista_posicoes", null))
         // O topo resume as ações e os ETFs; tocar abre o Desempenho.
         deslizarPara(0)
-        esperar("Ações ›")
-        tocar("Ações ›")
+        esperar("vs S&P 500")
+        tocar("Ações")
         esperar("Só ações")
     }
 
@@ -897,7 +898,9 @@ class EcrasTest {
         esperar("Ações 70,1% · ETFs 29,9%")
         esperar("As 5 maiores: 55,0% · as 10 maiores: 89,1% da carteira")
         // Só as ações: o alvo de 9% da carteira da ALFA passa a 12,8% das ações.
-        tocar("Ações")
+        // O 1.º "Ações" é o cartão do topo; a base é o 2.º.
+        compose.onAllNodes(hasText("Ações") and hasClickAction())[1].performClick()
+        assentar()
         esperar("Core A 41,0% · Core B 32,6% · Satélite 24,9% · Residual 1,5%")
         esperar("As 5 maiores: 63,3% das ações")
         esperar("10 posições")
@@ -1224,7 +1227,7 @@ class EcrasTest {
         abrir()
         esperar("Ações hoje")
         tocarSeparador("Carteira")
-        esperar("Ações ›")
+        esperar("vs S&P 500")
         tocarFiltro("Lucro")
         esperar("Em lucro sem e com dividendos?")
         val d = vm.estado.value.dados!!
@@ -1489,7 +1492,7 @@ class EcrasTest {
         esperar("(até agora)")
         foto("22d-desempenho-ytd")
         tocarSeparador("Carteira")
-        esperar("Ações ›")
+        esperar("vs S&P 500")
         foto("23-carteira")
         deslizarPara(1)
         tocar("Pesos")
