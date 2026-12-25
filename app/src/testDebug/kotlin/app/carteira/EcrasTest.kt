@@ -573,6 +573,16 @@ class EcrasTest {
                 1 -> foto("11b-patrimonio-registo")
                 2 -> {
                     foto("11c-patrimonio-grafico")
+                    // O mês corrente: quanto mudou e a meta de hoje, a mesma do «Face ao plano».
+                    esperar("Novembro de 2026, até agora")
+                    esperar("${Formatos.eurSinal(771.0)} no mês")
+                    esperar("${Formatos.eur(139.0, 0)} acima da meta base para hoje")
+                    esperar("Quanto mudou em cada mês")
+                    esperar("em média ${Formatos.eurSinal(543.0)} por mês")
+                    // Tocar numa barra escolhe esse mês no gráfico.
+                    tocarMes("Março de 2026")
+                    esperar("Março de 2026")
+                    foto("11c2-patrimonio-mes-escolhido")
                     tocar("Até 2030")
                     foto("11d-patrimonio-ate-2030")
                 }
@@ -603,35 +613,26 @@ class EcrasTest {
                 9 -> {
                     foto("11j-patrimonio-futuro")
                     // Monte Carlo (2 000 simulações) com o teu reforço real (446 €, a média dos últimos 12 meses
-                    // fechados), a taxa base do plano (6,5%), a volatilidade da carteira (14,3%) e euros de hoje.
-                    val nb = Formatos.NB
-                    esperar("O teu ${Formatos.eur(446.0, 0)}")
-                    esperar("Euros de hoje")
-                    esperar("Intervalo/ano")
-                    // Com os 28% de IRS (por omissão): os valores são o que fica depois do imposto.
-                    esperar("Com 28%")
-                    esperar(Formatos.eur(479.0, 0))
-                    esperar("434–${Formatos.eur(533.0, 0)}")
-                    esperar(Formatos.eur(1_124.0, 0))
-                    esperar("0,8–1,7 mil$nb€")
-                    esperar(Formatos.eur(3_405.0, 0))
-                    esperar(Formatos.eur(284.0, 0))
-                    esperar("1,7–7,3 mil$nb€")
-                    esperar("2056")
+                    // fechados), a taxa base do plano (6,5%), a volatilidade da carteira (14,3%), euros de hoje e
+                    // depois dos 28% de IRS. Primeiro a resposta: daqui a 10 anos, 1 124 € por ano.
+                    esperar("Daqui a 10 anos, em 2036")
+                    esperar("${Formatos.eur(94.0, 0)} por mês")
+                    esperar("${Formatos.eur(1_124.0, 0)} por ano · 2,7 vezes os ${Formatos.eur(35.0, 0)} de hoje")
+                    esperar("Mercados maus")
+                    esperar("Quando chegas a")
+                    esperar("${Formatos.eur(446.0, 0)} por mês · euros de hoje · depois de 28% de IRS")
+                    // Os pressupostos só abrem quando se pedem.
                     assertTrue(
-                        "a tabela já vem depois do IRS: não há linha à parte",
-                        compose.onAllNodes(hasText("/mês depois de IRS", substring = true)).fetchSemanticsNodes().isEmpty(),
+                        "as escolhas estão fechadas",
+                        compose.onAllNodes(hasText("Com 28%")).fetchSemanticsNodes().isEmpty(),
                     )
-                    // À vista, só o necessário; o resto nos ⓘ.
-                    esperar(
-                        "Património em 2056: ${Formatos.eur(326_220.0, 0)} · levantar 3,5–4%: " +
-                            "${Formatos.eur(951.0, 0)}–${Formatos.eur(1_087.0, 0)}/mês",
-                    )
-                    esperar("Investes ${Formatos.eur(446.0, 0)}/mês (plano ${Formatos.eur(400.0, 0)}) · a carteira rendeu 8,3%/ano (plano 6,5%)")
-                    assertTrue(
-                        "os pressupostos já não ocupam o cartão",
-                        compose.onAllNodes(hasText("Pressupostos", substring = true)).fetchSemanticsNodes().isEmpty(),
-                    )
+                    // Tocar num ano muda a resposta toda.
+                    tocar("30 anos")
+                    esperar("Daqui a 30 anos, em 2056")
+                    esperar("${Formatos.eur(3_405.0, 0)} por ano")
+                    esperar(Formatos.eur(326_220.0, 0))
+                    esperar("${Formatos.eur(951.0, 0)} a ${Formatos.eur(1_087.0, 0)} por mês")
+                    foto("11j2-patrimonio-futuro-30-anos")
                     // O ⓘ do título: o método, o intervalo e os pressupostos que vêm da folha.
                     tocarDescricao("Explicação: Rendimentos no futuro")
                     esperar("Mediana de ${Formatos.numero(2_000.0, 0)} simulações de mercado")
@@ -641,34 +642,31 @@ class EcrasTest {
                     esperar("IRS: com 28%")
                     fotoDaDica("11l-patrimonio-futuro-dica")
                     fecharDica("Mediana de")
+                    tocar("Mudar")
+                    esperar("Investes ${Formatos.eur(446.0, 0)}/mês (plano ${Formatos.eur(400.0, 0)}) · a carteira rendeu 8,3%/ano (plano 6,5%)")
                     // O ⓘ da tua evolução: porque a projeção usa a taxa do plano.
                     tocarDescricao("Explicação: A tua evolução")
                     esperar("11,2% nos últimos 12 meses")
                     esperar("A projeção usa os 6,5% do plano e não o teu passado")
                     fotoDaDica("11m-patrimonio-tua-evolucao-dica")
                     fecharDica("Investes: a média")
-                    // Nominais: 6 168 € em 2056; com o reforço do plano (400 €), 5 709 €; em euros de hoje, 3 152 €.
-                    tocar("Nominais")
-                    esperar(Formatos.eur(6_168.0, 0))
+                    // Em euros de 2056: 6 168 €; com o reforço do plano (400 €), 5 709 €; em euros de hoje, 3 152 €.
+                    tocar("Euros desse ano")
+                    esperar("${Formatos.eur(6_168.0, 0)} por ano")
                     tocar("Plano ${Formatos.eur(400.0, 0)}")
-                    esperar(Formatos.eur(5_709.0, 0))
+                    esperar("${Formatos.eur(5_709.0, 0)} por ano")
                     foto("11k-patrimonio-futuro-plano-nominal")
                     tocar("Euros de hoje")
-                    esperar(Formatos.eur(3_152.0, 0))
+                    esperar("${Formatos.eur(3_152.0, 0)} por ano")
                     tocar("O teu ${Formatos.eur(446.0, 0)}")
-                    esperar(Formatos.eur(3_405.0, 0))
+                    esperar("${Formatos.eur(3_405.0, 0)} por ano")
                     // Sem IRS: tudo bruto e os dividendos reinvestidos por inteiro (5 181 € em 2056, 432 €/mês, mais
                     // património); os Rendimentos por ano deixam de mostrar o líquido.
-                    esperar("depois dos 28% de IRS")
                     tocar("Sem")
-                    esperar(Formatos.eur(5_181.0, 0))
-                    esperar(Formatos.eur(432.0, 0))
-                    esperar("2,6–11,1 mil$nb€")
-                    esperar("1,2–2,4 mil$nb€")
-                    esperar(
-                        "Património em 2056: ${Formatos.eur(354_837.0, 0)} · levantar 3,5–4%: " +
-                            "${Formatos.eur(1_035.0, 0)}–${Formatos.eur(1_183.0, 0)}/mês",
-                    )
+                    esperar("${Formatos.eur(5_181.0, 0)} por ano")
+                    esperar("${Formatos.eur(432.0, 0)} por mês")
+                    esperar(Formatos.eur(354_837.0, 0))
+                    esperar("euros de hoje · sem IRS")
                     assertTrue(
                         "sem IRS, nada \"depois dos 28%\"",
                         compose.onAllNodes(hasText("depois dos 28% de IRS", substring = true)).fetchSemanticsNodes().isEmpty(),
@@ -676,8 +674,7 @@ class EcrasTest {
                     foto("11n-patrimonio-futuro-sem-irs")
                     // A escolha fica guardada no telemóvel; volta-se a ligar no mesmo sítio.
                     tocar("Com 28%")
-                    esperar(Formatos.eur(3_405.0, 0))
-                    esperar("depois dos 28% de IRS")
+                    esperar("${Formatos.eur(3_405.0, 0)} por ano")
                 }
                 10 -> {
                     // De 1 de janeiro a 31 de dezembro, do ano corrente para trás: a percentagem da folha e o que deu.

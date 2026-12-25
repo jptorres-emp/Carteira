@@ -22,6 +22,27 @@ data class AnoPatrimonio(
     val parcial: Boolean,
 )
 
+/**
+ * Quanto mudou o património num mês: o que entrou na carteira (reforços) e o resto (mercado, juros e o que se juntou
+ * fora da carteira). reforcoEur é null se a folha ainda não tiver o reforço do mês.
+ */
+data class VariacaoMes(val mes: String, val valorEur: Double, val variacaoEur: Double, val reforcoEur: Double?) {
+    val restoEur: Double? get() = reforcoEur?.let { variacaoEur - it }
+}
+
+/** O resumo de vários meses seguidos: de onde veio a subida e quais foram o melhor e o pior. */
+data class ResumoMeses(val meses: List<VariacaoMes>) {
+    val totalEur: Double get() = meses.sumOf { it.variacaoEur }
+    val mediaEur: Double get() = totalEur / meses.size
+    val aSubir: Int get() = meses.count { it.variacaoEur > 0 }
+    val melhor: VariacaoMes get() = meses.maxBy { it.variacaoEur }
+    val pior: VariacaoMes get() = meses.minBy { it.variacaoEur }
+
+    /** Null se faltar o reforço de algum mês: a divisão ficava errada. */
+    val reforcosEur: Double? get() = meses.map { it.reforcoEur ?: return null }.sum()
+    val restoEur: Double? get() = reforcosEur?.let { totalEur - it }
+}
+
 data class Marco(val valorEur: Double, val atingidoEm: String)
 
 /** Onde está o património face às metas do mês (a mesma leitura do "Estou no caminho?" da folha). */
@@ -67,6 +88,15 @@ data class AnalisePatrimonio(
     val plano: Plano?,
 ) {
     val faltaParaMarcoEur: Double? get() = proximoMarcoEur?.let { it - atualEur }
+
+    /** Cada mês contra o anterior; um mês sem o anterior na folha fica de fora. */
+    val variacoes: List<VariacaoMes> by lazy {
+        serie.zipWithNext().filter { (a, b) -> mesesEntre(a.mes, b.mes) == 1L }
+            .map { (a, b) -> VariacaoMes(b.mes, b.valorEur, b.valorEur - a.valorEur, b.reforcoEur) }
+    }
+
+    /** Os últimos 12 meses, com o corrente (até agora). Null com menos de 2 meses. */
+    val ultimos12: ResumoMeses? get() = variacoes.takeLast(12).takeIf { it.size >= 2 }?.let { ResumoMeses(it) }
 
     /** Última linha do plano (dez/2030 na folha). */
     val fimDoPlano: MesPlano? get() = plano?.meses?.lastOrNull { it.baseEur != null || it.referenciaEur != null }

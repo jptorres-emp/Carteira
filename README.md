@@ -45,7 +45,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   este mês e o que as regras pedem), os sinais de compra e as partes da carteira contra o S&P 500. **Carteira**
   (o que tenho?): as ações e os ETFs no topo e as posições em Lista, Pesos, Camadas ou Lucro. **Desempenho** (como
   estou a ir?): só as ações, só os ETFs e a carteira toda. **Património** (quanto tenho?): o total e quanto rende
-  por dia, por mês e por ano, o total mês a mês face ao plano da folha, o registo do mês, os marcos, o ano a ano,
+  por dia, por mês e por ano, o total mês a mês face ao plano da folha (e quanto mudou cada mês: reforços ou mercado), o registo do mês, os marcos, o ano a ano,
   a composição, a alocação ideal face à de hoje (com a reserva contra o mínimo e a queda num crash como o de 2008
   contra a que aceitas, da tab Investimentos), os rendimentos e quanto a carteira rendeu em cada ano. **Mais**:
   Objetivos (onde me situo: a carteira por

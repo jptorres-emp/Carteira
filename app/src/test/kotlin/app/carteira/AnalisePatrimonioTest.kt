@@ -56,6 +56,41 @@ class AnalisePatrimonioTest {
     }
 
     @Test
+    fun mudancaDeCadaMes() {
+        // Dez/25 dá 1 500 € e ago/26 perde 200 €; os outros sobem 500 €, sempre com 300 € de reforço.
+        val valores = mutableListOf(20_000.0)
+        listOf(1_500.0, 500.0, 500.0, 500.0, 500.0, 500.0, 500.0, 500.0, -200.0, 500.0, 500.0, 500.0).forEach { valores += valores.last() + it }
+        val a = AnalisePatrimonio.de(
+            valores.mapIndexed { k, v -> ponto(AnalisePatrimonio.somarMeses("2025-11", k.toLong()), v) },
+            plano = null, agoraEur = null, hoje = "2026-11-16",
+        )!!
+        val r = a.ultimos12!!
+        assertEquals(12, r.meses.size)
+        assertEquals("2025-12", r.melhor.mes)
+        assertEquals("2026-08", r.pior.mes)
+        assertEquals(11, r.aSubir)
+        assertEquals(6_300.0, r.totalEur, 1e-9)
+        // A média é o ritmo do topo do separador.
+        assertEquals(a.ritmoMensal12mEur!!, r.mediaEur, 1e-9)
+        assertEquals(3_600.0, r.reforcosEur!!, 1e-9)
+        assertEquals(2_700.0, r.restoEur!!, 1e-9)
+        assertEquals(-500.0, r.pior.restoEur!!, 1e-9)
+    }
+
+    @Test
+    fun mudancaComMesesEmFalta() {
+        // Falta fev/26: março não se compara com janeiro. Sem o reforço de abril, não há divisão.
+        val a = AnalisePatrimonio.de(
+            listOf(ponto("2025-12", 100.0), ponto("2026-01", 110.0), ponto("2026-03", 150.0), ponto("2026-04", 160.0, reforco = null)),
+            plano = null, agoraEur = null, hoje = "2026-04-16",
+        )!!
+        assertEquals(listOf("2026-01", "2026-04"), a.variacoes.map { it.mes })
+        assertNull(a.variacoes.last().restoEur)
+        assertNull(a.ultimos12!!.reforcosEur)
+        assertEquals(20.0, a.ultimos12!!.totalEur, 1e-9)
+    }
+
+    @Test
     fun anoAAno() {
         val a = AnalisePatrimonio.de(serieLinear(), plano = null, agoraEur = null, hoje = "2026-11-16")!!
         assertEquals(listOf(2024, 2025, 2026), a.anos.map { it.ano })

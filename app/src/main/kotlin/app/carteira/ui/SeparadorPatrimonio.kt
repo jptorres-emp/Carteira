@@ -62,7 +62,9 @@ private fun LazyListScope.itensPatrimonio(
                 Cartao(
                     "Mês a mês",
                     dica = "Da tab Evolução Patrimonial: cada mês é o património no fim do mês; o deste mês é o valor de " +
-                        "agora (tab Investimentos).",
+                        "agora (tab Investimentos).\n\nReforços: compras − vendas de ações e ETFs. O resto da mudança é o " +
+                        "mercado, os juros e o que juntaste fora da carteira (contas, certificados…).\n\nToca no gráfico ou " +
+                        "numa barra para ver um mês.",
                 ) { GraficoPatrimonio(a) }
             }
         }

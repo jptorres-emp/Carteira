@@ -19,6 +19,12 @@ data class Faixa(val p10: Double, val p50: Double, val p90: Double) {
 /** Onde o rendimento (bruto, por ano) e o património estarão daqui a [anos] anos (no fim de [ano]); valores nominais. */
 data class PontoProjecao(val anos: Int, val ano: Int, val rendimento: Faixa, val patrimonio: Faixa)
 
+/** De onde vem o património de um ano da projeção: o que já tens, o que ainda vais pôr e o que cresce. */
+data class PartesPatrimonio(val hojeEur: Double, val reforcosEur: Double, val crescimentoEur: Double)
+
+/** O primeiro ano em que o rendimento por mês chega a [mensalEur]. */
+data class MarcoRendimento(val mensalEur: Double, val ano: Int, val anos: Int)
+
 /**
  * O rendimento passivo em dinheiro daqui a 1 a 30 anos, como o fazem os simuladores de reforma e as calculadoras
  * de dividendos: simulação de Monte Carlo (milhares de percursos de mercado, mês a mês) com o resultado nos
@@ -76,6 +82,37 @@ data class ProjecaoRendimentos(
 
     /** A mesma projeção com os 28% de IRS ou sem imposto nenhum. */
     fun comIrs(sim: Boolean): ProjecaoRendimentos = copy(irs = if (sim) IRS else 0.0)
+
+    /** A mesma projeção com todos os anos até ao último horizonte (os percursos são os mesmos, com a mesma semente). */
+    fun anoAAno(): ProjecaoRendimentos = copy(horizontes = (1..(horizontes.maxOrNull() ?: 0)).toList())
+
+    /**
+     * Divide o património mediano de [ponto] em três. Em euros de hoje ([nominais] = false), cada reforço desconta a
+     * inflação até ao mês em que entra, como o resto.
+     */
+    fun partes(ponto: PontoProjecao, reforcoMensalEur: Double, nominais: Boolean): PartesPatrimonio {
+        val total = if (nominais) ponto.patrimonio.p50 else emEurosDeHoje(ponto.patrimonio.p50, ponto.anos)
+        val reforcos = if (nominais) {
+            reforcoMensalEur * 12 * ponto.anos
+        } else {
+            (1..ponto.anos * 12).sumOf { m -> reforcoMensalEur / (1 + INFLACAO).pow(m / 12.0) }
+        }
+        return PartesPatrimonio(patrimonioHojeEur, reforcos, total - patrimonioHojeEur - reforcos)
+    }
+
+    /**
+     * Os próximos [quantos] marcos de rendimento por mês (o que fica, na mediana) e o ano em que se chega a cada um.
+     * [pontos] tem de vir de [anoAAno].
+     */
+    fun marcos(pontos: List<PontoProjecao>, nominais: Boolean, quantos: Int = 3): List<MarcoRendimento> {
+        val hoje = rendimentoHojeEur * fatorLiquido / 12
+        return MARCOS_MENSAIS.filter { it > hoje }.mapNotNull { alvo ->
+            pontos.firstOrNull { pt ->
+                val v = pt.rendimento.p50 * fatorLiquido / 12
+                (if (nominais) v else emEurosDeHoje(v, pt.anos)) >= alvo
+            }?.let { MarcoRendimento(alvo, it.ano, it.anos) }
+        }.take(quantos)
+    }
 
     val indiceReforcoPadrao: Int get() = 0
     val teuReforco: OpcaoReforco? get() = reforcos.firstOrNull { it.nome == TEU_REFORCO }
@@ -150,6 +187,7 @@ data class ProjecaoRendimentos(
         const val TEU_REFORCO = "O teu"
         const val PLANO = "Plano"
         val HORIZONTES = listOf(1, 3, 5, 10, 20, 30)
+        val MARCOS_MENSAIS = listOf(50.0, 100.0, 250.0, 500.0, 1_000.0, 2_000.0, 3_000.0, 5_000.0)
         const val SIMULACOES = 2_000
         const val SEMENTE = 2026L
         const val IRS = Rendimentos.IRS

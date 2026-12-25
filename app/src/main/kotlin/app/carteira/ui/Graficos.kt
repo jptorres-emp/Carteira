@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -733,6 +734,7 @@ fun BarrasAnuais(itens: List<BarraAno>, modifier: Modifier = Modifier, altura: D
  */
 @Composable
 fun GraficoPatrimonio(a: AnalisePatrimonio) {
+    val doMes = remember(a) { a.variacoes.associateBy { it.mes } }
     val fimPlano = a.fimDoPlano?.mes?.takeIf { it > a.mesAtual }
     val ate = fimPlano?.let { "Até ${it.take(4)}" }
     val opcoes = listOfNotNull("1A", "3A", "Tudo", ate)
@@ -765,15 +767,11 @@ fun GraficoPatrimonio(a: AnalisePatrimonio) {
     val maximo = escalaRedonda((real + alargada + base).filterNotNull().maxOrNull()?.times(1.04) ?: 1.0)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            mesLongo(meses[i]) + if (real[i] == null) " (plano)" else "",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        ResumoDoMes(a, meses[i], real[i], doMes[meses[i]])
         Filtros(opcoes, periodo, compacto = true) { escolha = it }
         LinhaLegendas {
             if (real[i] != null) Legenda(corReal, "Real", Formatos.eur(real[i], 0))
-            if (base[i] != null) Legenda(Paleta.dourado, "Meta base", Formatos.eur(base[i], 0), tracejado = true)
+            if (base[i] != null) Legenda(Paleta.dourado, if (i == hoje) "Meta do fim do mês" else "Meta base", Formatos.eur(base[i], 0), tracejado = true)
             val r = referencia[i]
             val al = alargada[i]
             if (r != null && al != null) {
@@ -873,6 +871,10 @@ fun GraficoPatrimonio(a: AnalisePatrimonio) {
             TextoPequeno(mesCurto(meses.first()), modifier = Modifier.weight(1f))
             if (hoje in 1 until meses.lastIndex) TextoPequeno("hoje: ${mesCurto(meses[hoje])}", modifier = Modifier.weight(1f))
             TextoPequeno(mesCurto(meses.last()))
+        }
+        a.ultimos12?.let { r ->
+            HorizontalDivider(color = corBordaCartao())
+            UltimosMeses(r, meses[i]) { mes -> meses.indexOf(mes).takeIf { it >= 0 }?.let { escolhido = it } }
         }
     }
 }
