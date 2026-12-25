@@ -1570,7 +1570,7 @@ class EcrasTest {
         tocarDescricao("Voltar")
         tocarSeparador("Mais")
         // Com a letra grande, as Definições (item 6, depois das Vendas) ficam abaixo do ecrã.
-        deslizarPara(6)
+        deslizarPara(2)
         tocar("Definições")
         esperar("Ligação à folha")
         foto("29-definicoes")
