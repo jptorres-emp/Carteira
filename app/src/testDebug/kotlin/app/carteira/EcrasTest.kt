@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.isToggleable
@@ -242,6 +243,13 @@ class EcrasTest {
         assertEquals("meses com a descrição \"$mes\"", 1, nos.fetchSemanticsNodes().size)
         nos.onFirst().performClick()
         assentar()
+    }
+
+    /** Num cartão mais alto do que o ecrã: traz [texto] à vista e toca-lhe. */
+    private fun rolarEtocar(texto: String) {
+        compose.onAllNodes(hasText(texto) and hasClickAction()).onFirst().performScrollTo()
+        assentar()
+        tocar(texto)
     }
 
     /** Fotografa a lista do ecrã item a item, do primeiro ao último (para rever o layout). */
@@ -642,27 +650,29 @@ class EcrasTest {
                     esperar("IRS: com 28%")
                     fotoDaDica("11l-patrimonio-futuro-dica")
                     fecharDica("Mediana de")
-                    tocar("Mudar")
+                    rolarEtocar("Mudar")
                     esperar("Investes ${Formatos.eur(446.0, 0)}/mês (plano ${Formatos.eur(400.0, 0)}) · a carteira rendeu 8,3%/ano (plano 6,5%)")
+                    foto("11k2-patrimonio-futuro-pressupostos")
                     // O ⓘ da tua evolução: porque a projeção usa a taxa do plano.
+                    compose.onNode(hasContentDescription("Explicação: A tua evolução")).performScrollTo()
                     tocarDescricao("Explicação: A tua evolução")
                     esperar("11,2% nos últimos 12 meses")
                     esperar("A projeção usa os 6,5% do plano e não o teu passado")
                     fotoDaDica("11m-patrimonio-tua-evolucao-dica")
                     fecharDica("Investes: a média")
                     // Em euros de 2056: 6 168 €; com o reforço do plano (400 €), 5 709 €; em euros de hoje, 3 152 €.
-                    tocar("Euros desse ano")
+                    rolarEtocar("Euros desse ano")
                     esperar("${Formatos.eur(6_168.0, 0)} por ano")
-                    tocar("Plano ${Formatos.eur(400.0, 0)}")
+                    rolarEtocar("Plano ${Formatos.eur(400.0, 0)}")
                     esperar("${Formatos.eur(5_709.0, 0)} por ano")
                     foto("11k-patrimonio-futuro-plano-nominal")
-                    tocar("Euros de hoje")
+                    rolarEtocar("Euros de hoje")
                     esperar("${Formatos.eur(3_152.0, 0)} por ano")
-                    tocar("O teu ${Formatos.eur(446.0, 0)}")
+                    rolarEtocar("O teu ${Formatos.eur(446.0, 0)}")
                     esperar("${Formatos.eur(3_405.0, 0)} por ano")
                     // Sem IRS: tudo bruto e os dividendos reinvestidos por inteiro (5 181 € em 2056, 432 €/mês, mais
                     // património); os Rendimentos por ano deixam de mostrar o líquido.
-                    tocar("Sem")
+                    rolarEtocar("Sem")
                     esperar("${Formatos.eur(5_181.0, 0)} por ano")
                     esperar("${Formatos.eur(432.0, 0)} por mês")
                     esperar(Formatos.eur(354_837.0, 0))
@@ -673,7 +683,7 @@ class EcrasTest {
                     )
                     foto("11n-patrimonio-futuro-sem-irs")
                     // A escolha fica guardada no telemóvel; volta-se a ligar no mesmo sítio.
-                    tocar("Com 28%")
+                    rolarEtocar("Com 28%")
                     esperar("${Formatos.eur(3_405.0, 0)} por ano")
                 }
                 10 -> {
@@ -1455,7 +1465,7 @@ class EcrasTest {
         percorrer("21-patrimonio")
         // Ecrã estreito com letra grande: a projeção deixa de ser uma tabela de 4 colunas (cortava o ano e os
         // intervalos) e passa a duas linhas por horizonte.
-        esperar("Por ano · por mês · intervalo/ano")
+        esperar("Mercados maus")
         esperar("/mês · 0,8–1,7 mil")
         assertTrue(
             "sem a tabela de 4 colunas",
