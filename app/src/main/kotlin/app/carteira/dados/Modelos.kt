@@ -485,6 +485,8 @@ data class ItemWatchlist(
     val comprarQuando: String? = null,
     /** A camada que fica pela regra 14 na 1.ª revisão a falhar só no crescimento (vazio na maioria). */
     val camadaMantida: String? = null,
+    /** Ponte v11: a ★ da coluna «Seguir»; null se a folha ou a ponte não a tiverem. */
+    val seguir: Boolean? = null,
 )
 
 /**

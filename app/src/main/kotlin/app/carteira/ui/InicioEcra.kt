@@ -32,10 +32,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.alertas.Alerta
 import app.carteira.alertas.TipoAlerta
+import app.carteira.dados.ItemWatchlist
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
 import app.carteira.dados.ResumoPatrimonio
@@ -66,6 +68,8 @@ fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
         val compras = atencao.filter { it.tipo == TipoAfazer.COMPRA }
         if (compras.isNotEmpty()) item { CartaoSinaisCompra(compras, vm) }
         // O convite só depois do que há a fazer: não empurra para baixo o que interessa todos os dias.
+        val seguidas = aSeguir(d, estado.favoritos)
+        if (seguidas.isNotEmpty()) item { CartaoASeguir(seguidas, vm) }
         if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (des != null) item { CartaoContraIndiceHoje(d, des, vm) }
         item { CartaoHoje(d, vm) }
@@ -315,6 +319,51 @@ private fun ListaDeAfazeres(titulo: String, itens: List<Afazer>, mostrar: Int) {
         }
         if (itens.size > mostrar) {
             TextButton(onClick = { tudo = !tudo }) { Text(if (tudo) "Mostrar menos" else "Ver todos (${itens.size})") }
+        }
+    }
+}
+
+// ───────────────────────────── A seguir ─────────────────────────────
+
+/** As favoritas da Watchlist com valor justo, das mais baratas para as mais caras (uma vez cada). */
+private fun aSeguir(d: Dados, favoritos: Set<String>): List<ItemWatchlist> =
+    d.watchlist.filter { it.ticker in favoritos && it.margem != null && it.preco != null }
+        .distinctBy { it.ticker }
+        .sortedByDescending { it.margem }
+
+/** As empresas que segues: o preço de hoje, o valor justo e quanto falta (ou sobra) até lá. */
+@Composable
+private fun CartaoASeguir(empresas: List<ItemWatchlist>, vm: CarteiraViewModel) {
+    var tudo by rememberSaveable { mutableStateOf(false) }
+    Cartao(
+        "A seguir na Watchlist",
+        acao = "Ver todas",
+        aoAcao = { vm.irPara(Ecra.Watchlist) },
+        dica = "As tuas favoritas (★), das mais baratas para as mais caras. A percentagem compara o valor justo da folha com o " +
+            "preço: a verde, o preço está abaixo do justo. Estar barata não chega para comprar: o teste de troca e as regras decidem.",
+    ) {
+        (if (tudo) empresas else empresas.take(4)).forEachIndexed { k, w ->
+            if (k > 0) HorizontalDivider(color = corBordaCartao())
+            Row(
+                Modifier.fillMaxWidth().clickable { vm.irPara(Ecra.EmpresaWatchlist(w.ticker)) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(w.empresa ?: w.ticker, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextoPequeno("${w.ticker.substringAfter(':')} · preço ${Formatos.numero(w.preco, 2)} · justo ${Formatos.numero(w.valorJusto, 2)}")
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    Formatos.pctSinal(w.margem, 0),
+                    style = MaterialTheme.typography.labelLarge.numeros(),
+                    color = corDoSinal(w.margem),
+                )
+                Spacer(Modifier.width(8.dp))
+                SetaAbrir()
+            }
+        }
+        if (empresas.size > 4) {
+            TextButton(onClick = { tudo = !tudo }) { Text(if (tudo) "Mostrar menos" else "Mostrar as ${empresas.size}") }
         }
     }
 }

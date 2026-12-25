@@ -3,7 +3,6 @@
 package app.carteira.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,7 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
@@ -153,7 +155,14 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     val camadas = listOf("Core A", "Core B", "Satélite", "Aposta").filter { c -> linhas.any { it.camada == c } } +
         linhas.map { it.camada }.distinct().filter { it !in listOf("Core A", "Core B", "Satélite", "Aposta", "ETFs", "—") }.sorted()
     // Os filtros seguem o SINAL da folha (as tuas regras), não só a zona do preço.
-    val opcoes = listOf("Todas", FILTRO_COMPRA, FILTRO_REDUZIR, FILTRO_SAIR) + camadas + listOf("ETFs")
+    // Os que pedem uma ação dizem quantas são e só aparecem se houver alguma.
+    val comSinal = listOf(
+        FILTRO_COMPRA to linhas.count { Sinais.compra(it.sinal) },
+        FILTRO_REDUZIR to linhas.count { Sinais.reduzir(it.sinal) },
+        FILTRO_SAIR to linhas.count { Sinais.sair(it.sinal) },
+    ).filter { it.second > 0 }
+    val rotulos = (listOf("Todas" to "Todas") + comSinal.map { (f, n) -> f to "$f · $n" } + (camadas + "ETFs").map { it to it }).toMap()
+    val opcoes = rotulos.keys.toList()
 
     val filtroAtivo = filtro.takeIf { it in opcoes } ?: "Todas"
     val termo = procura.trim().lowercase()
@@ -164,7 +173,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
                 FILTRO_COMPRA -> Sinais.compra(l.sinal)
                 FILTRO_REDUZIR -> Sinais.reduzir(l.sinal)
                 FILTRO_SAIR -> Sinais.sair(l.sinal)
-                else -> l.camada == filtro
+                else -> l.camada == filtroAtivo
             }
     }.let { lista ->
         when (ordem) {
@@ -188,7 +197,8 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
             Seletor(VISTAS_POSICOES, vista) { vm.escolherVistaPosicoes(it) }
         }
         if (vista == VISTA_CAMADAS) {
-            item { CartaoAlocacao(d) }
+            if (d.camadas.isNotEmpty()) item { CartaoCamadas(d) }
+            if (d.setores.any { it.valorEur > 0 }) item { CartaoSetores(d) }
             return@ListaAtualizavel
         }
         item {
@@ -197,7 +207,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
         // Os filtros já trazem margem por cima e por baixo (a área de toque): encolhe-se para não abrir um buraco.
         item {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
-                Filtros(opcoes, filtroAtivo) { filtro = it }
+                Filtros(rotulos.values.toList(), rotulos.getValue(filtroAtivo)) { r -> filtro = rotulos.entries.first { it.value == r }.key }
             }
         }
         // Estou em lucro sem e com os dividendos? A procura e o filtro também valem aqui; a ordem é a da vista.
@@ -337,7 +347,7 @@ private fun CartaoLinha(l: Linha, alvo: Double?, aoTocar: () -> Unit) {
                 Text(l.nome, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }) {
                 Text(
-                    Formatos.pctSinal(l.ganhoPct),
+                    (ganhoEur(l)?.let { "${Formatos.eurSinal(it)} · " } ?: "") + Formatos.pctSinal(l.ganhoPct),
                     color = corDoSinal(l.ganhoPct),
                     style = MaterialTheme.typography.labelLarge.numeros(),
                 )
@@ -353,6 +363,13 @@ private fun CartaoLinha(l: Linha, alvo: Double?, aoTocar: () -> Unit) {
             if (!sinal.isNullOrBlank()) detalhes()
         }
     }
+}
+
+/** O ganho em euros que dá a percentagem do cartão: o que vale hoje menos o que custou. */
+private fun ganhoEur(l: Linha): Double? {
+    val valor = l.valorEur ?: return null
+    val pct = l.ganhoPct?.takeIf { it > -1 } ?: return null
+    return valor - valor / (1 + pct)
 }
 
 /** O que é à esquerda (com o espaço todo que sobra) e o número à direita. */
@@ -526,44 +543,38 @@ private fun LinhaPeso(l: Linha, alvo: Double?, maximo: Double?, escala: Double, 
 }
 
 /**
- * O topo da Carteira: as ações e os ETFs, cada um com o valor, o lucro desde a primeira compra e a diferença para o
- * mesmo dinheiro no S&P 500. Tocar abre o Desempenho nessa parte.
+ * O topo da Carteira: as ações e os ETFs lado a lado, cada um com o valor, o lucro desde a primeira compra e a
+ * diferença para o mesmo dinheiro no S&P 500. Tocar abre o Desempenho nessa parte.
  */
 @Composable
 private fun ResumoPartes(des: Desempenho, acoesEur: Double, etfsEur: Double, vm: CarteiraViewModel) {
-    Cartao {
-        LinhaParteCarteira("Ações", acoesEur, des.acoes) { vm.abrirDesempenho(Parte.ACOES) }
-        HorizontalDivider(color = corBordaCartao())
-        LinhaParteCarteira("ETFs", etfsEur, des.etfs) { vm.abrirDesempenho(Parte.ETFS) }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val cartao = Modifier.weight(1f).fillMaxHeight()
+        ParteCarteira("Ações", acoesEur, des.acoes, cartao) { vm.abrirDesempenho(Parte.ACOES) }
+        ParteCarteira("ETFs", etfsEur, des.etfs, cartao) { vm.abrirDesempenho(Parte.ETFS) }
     }
 }
 
-/** Uma parte numa linha: o nome e o valor à esquerda; o lucro e a diferença para o S&P 500 à direita. */
 @Composable
-private fun LinhaParteCarteira(nome: String, valorEur: Double, p: DesempenhoParte?, aoTocar: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Ver o desempenho: $nome", onClick = aoTocar).padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            TextoPequeno("$nome ›")
+private fun ParteCarteira(nome: String, valorEur: Double, p: DesempenhoParte?, modifier: Modifier, aoTocar: () -> Unit) {
+    CartaoClicavel(aoTocar, modifier) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextoPequeno(nome, Modifier.weight(1f))
+                SetaAbrir()
+            }
             Text(Formatos.eur(valorEur, 0), style = MaterialTheme.typography.titleMedium.numeros(), fontWeight = FontWeight.SemiBold)
-        }
-        if (p != null) {
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
+            if (p != null) {
                 Text(
-                    "lucro ${Formatos.eurSinal(p.lucroEur)} (${Formatos.pctSinal(p.lucroPct)})",
+                    "${Formatos.eurSinal(p.lucroEur)} (${Formatos.pctSinal(p.lucroPct)})",
                     style = MaterialTheme.typography.labelMedium.numeros(),
                     color = corDoSinal(p.lucroEur),
-                    textAlign = TextAlign.End,
                 )
                 p.vsIndiceEur?.let { vs ->
                     Text(
-                        "${if (vs >= 0) "▲" else "▼"} ${Formatos.eurSinal(vs)} vs S&P 500",
+                        "${Formatos.eurSinal(vs)} vs S&P 500",
                         style = MaterialTheme.typography.labelMedium.numeros(),
                         color = corDoSinal(vs),
-                        textAlign = TextAlign.End,
                     )
                 }
             }
@@ -597,64 +608,71 @@ private fun PrecosDosGatilhos(g: Gatilhos) {
 // ───────────────────────────── Alocação ─────────────────────────────
 
 @Composable
-private fun CartaoAlocacao(d: Dados) {
-    val temSetores = d.setores.any { it.valorEur > 0 }
-    var vista by rememberSaveable { mutableStateOf("Camadas") }
-    if (d.camadas.isEmpty() && !temSetores) return
-    Cartao("Alocação") {
-        if (temSetores && d.camadas.isNotEmpty()) {
-            Filtros(listOf("Camadas", "Setores"), vista, compacto = true) { vista = it }
-        }
-        if (vista == "Camadas" && d.camadas.isNotEmpty()) {
-            val camadas = d.camadas.filter { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }
-            BarraEmpilhada(camadas.mapIndexed { k, c -> (c.pesoHoje ?: 0.0) to Paleta.categoria(k) })
-            val escala = camadas.maxOf { max(it.pesoHoje ?: 0.0, it.pesoIdeal ?: 0.0) }.coerceAtLeast(0.01) * 1.05
-            camadas.forEachIndexed { k, c ->
-                val hoje = c.pesoHoje ?: 0.0
-                // Saídas e residuais têm ideal 0 (é para irem saindo): aí não há alvo a mostrar.
-                val ideal = c.pesoIdeal?.takeIf { it > 0 }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Paleta.categoria(k)))
-                        Spacer(Modifier.width(6.dp))
-                        val n = c.numero?.toInt()?.toString() ?: "—"
-                        val nIdeal = c.numeroIdeal?.toInt()?.takeIf { it > 0 }?.let { "/$it" } ?: ""
-                        Text("${c.camada} · $n$nIdeal", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            Formatos.pct(hoje) + if (ideal != null) " · ideal ${Formatos.pct(ideal)}" else "",
-                            style = MaterialTheme.typography.bodySmall.numeros(),
-                        )
-                    }
-                    BarraComMarca(hoje, ideal, escala, Paleta.categoria(k))
-                    val dif = c.diferencaEur
-                    if (dif != null && abs(dif) >= 50 && ideal != null) {
-                        TextoPequeno(if (dif > 0) "${Formatos.eur(dif, 0)} acima do ideal" else "faltam ${Formatos.eur(-dif, 0)} para o ideal")
-                    }
+private fun CartaoCamadas(d: Dados) {
+    Cartao("Por camada", dica = "O peso de cada camada na carteira; o traço é o ideal das tuas regras. Ao lado do nome, quantas tens e quantas deviam ser.") {
+        val camadas = d.camadas.filter { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }
+        BarraEmpilhada(camadas.mapIndexed { k, c -> (c.pesoHoje ?: 0.0) to Paleta.categoria(k) })
+        val escala = camadas.maxOf { max(it.pesoHoje ?: 0.0, it.pesoIdeal ?: 0.0) }.coerceAtLeast(0.01) * 1.05
+        camadas.forEachIndexed { k, c ->
+            val hoje = c.pesoHoje ?: 0.0
+            // Saídas e residuais têm ideal 0 (é para irem saindo): aí não há alvo a mostrar.
+            val ideal = c.pesoIdeal?.takeIf { it > 0 }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(Paleta.categoria(k)))
+                    Spacer(Modifier.width(6.dp))
+                    val n = c.numero?.toInt()?.toString() ?: "—"
+                    val nIdeal = c.numeroIdeal?.toInt()?.takeIf { it > 0 }?.let { "/$it" } ?: ""
+                    Text("${c.camada} · $n$nIdeal", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        Formatos.pct(hoje) + if (ideal != null) " · ideal ${Formatos.pct(ideal)}" else "",
+                        style = MaterialTheme.typography.bodySmall.numeros(),
+                    )
+                }
+                BarraComMarca(hoje, ideal, escala, Paleta.categoria(k))
+                val dif = c.diferencaEur
+                if (dif != null && abs(dif) >= 50 && ideal != null) {
+                    TextoPequeno(if (dif > 0) "${Formatos.eur(dif, 0)} acima do ideal" else "faltam ${Formatos.eur(-dif, 0)} para o ideal")
                 }
             }
-        } else {
-            val setores = d.setores.filter { it.valorEur > 0 }.sortedByDescending { it.pesoAcoes ?: 0.0 }
-            val escala = setores.maxOf { max(it.pesoAcoes ?: 0.0, it.limite ?: 0.0) }.coerceAtLeast(0.01) * 1.05
-            TextoPequeno("Peso de cada setor nas ações; o traço é o limite da tab Distribuição.")
-            setores.forEach { s ->
-                val cor = if (s.acima) Paleta.vermelho else MaterialTheme.colorScheme.primary
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            nomeSetor(s.setor),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            Formatos.pct(s.pesoAcoes) + (s.limite?.let { " · limite ${Formatos.pct(it, 0)}" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall.numeros(),
-                            color = if (s.acima) legivel(Paleta.vermelho) else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    BarraComMarca(s.pesoAcoes ?: 0.0, s.limite, escala, cor)
+        }
+    }
+}
+
+/** O peso de cada setor nas ações, dos maiores para os mais pequenos; a vermelho, os que passam o limite. */
+@Composable
+private fun CartaoSetores(d: Dados) {
+    Cartao("Por setor", dica = "O peso de cada setor nas ações (sem os ETFs); o traço é o limite da tab Distribuição.") {
+        val setores = d.setores.filter { it.valorEur > 0 }.sortedByDescending { it.pesoAcoes ?: 0.0 }
+        val escala = setores.maxOf { max(it.pesoAcoes ?: 0.0, it.limite ?: 0.0) }.coerceAtLeast(0.01) * 1.05
+        val acima = setores.count { it.acima }
+        Text(
+            when (acima) {
+                0 -> "Todos dentro do limite."
+                1 -> "1 setor acima do limite."
+                else -> "$acima setores acima do limite."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (acima > 0) legivel(Paleta.vermelho) else MaterialTheme.colorScheme.onSurface,
+        )
+        setores.forEach { s ->
+            val cor = if (s.acima) Paleta.vermelho else MaterialTheme.colorScheme.primary
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        nomeSetor(s.setor),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        Formatos.pct(s.pesoAcoes) + (s.limite?.let { " · limite ${Formatos.pct(it, 0)}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall.numeros(),
+                        color = if (s.acima) legivel(Paleta.vermelho) else MaterialTheme.colorScheme.onSurface,
+                    )
                 }
+                BarraComMarca(s.pesoAcoes ?: 0.0, s.limite, escala, cor)
             }
         }
     }

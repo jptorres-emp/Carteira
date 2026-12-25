@@ -55,7 +55,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   Watchlist (com procura no topo: pelo ticker, com ou sem a bolsa, pelo nome ou pelo setor, sem acentos e com
   letras trocadas se nada bater à letra; se a empresa não está na watchlist mas é uma posição, diz que está na
   carteira — `dados/Procura.kt`; com uma estrela em cada empresa, na lista e nos detalhes, para guardar favoritos,
-  que ficam no telemóvel, e o filtro «★ Favoritos» para ver só esses; e, em cada empresa, «Ver detalhes e
+  que ficam no telemóvel (as ★ da coluna «Seguir» da folha entram sozinhas, ponte v11 — `dados/Favoritos.kt`), e o filtro «★ Favoritos» para ver só esses; e, em cada empresa, «Ver detalhes e
   checklist»: cada critério de Core A e de Core
   B com o valor e onde passa ou falha, o porquê do limite ao tocar, e no fim a classificação, com as mesmas contas
   da coluna Camada potencial da folha (`dados/ChecklistCamadas.kt`, incluindo a exceção do goodwill e a camada

@@ -331,6 +331,7 @@ object Leitor {
                     porque = it.texto("porque"),
                     comprarQuando = it.texto("comprarQuando"),
                     camadaMantida = it.texto("camadaMantida"),
+                    seguir = if (it.isNull("seguir")) null else it.optBoolean("seguir"),
                 )
             },
             criteriosCamadas = d.optJSONObject("criteriosCamadas")?.let { lerCriteriosCamadas(it) },

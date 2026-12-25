@@ -32,7 +32,8 @@ const CHAVE = '__CHAVE__';
 //     seguidas a falhar e as notas), no detalhe de cada posição.
 // v10: a rentabilidade de cada ano contra o S&P 500, o mundo e a taxa sem risco, em dólares e em euros (tab Evolução
 //     Patrimonial, secção «Rentabilidade ano a ano»), para o ecrã Objetivos e os widgets da app.
-const VERSAO_PONTE = 10;
+// v11: a coluna «Seguir» (★) da Watchlist, que a app mostra nos favoritos.
+const VERSAO_PONTE = 11;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -614,7 +615,9 @@ function lerWatchlist_() {
         custoFiscalTroca: num_(campoComeca_(d[r], m, 'Custo fiscal da troca')),
         porque: campo_(d[r], m, 'Porquê'),
         comprarQuando: campoComeca_(d[r], m, 'Comprar quando'),
-        camadaMantida: campoComeca_(d[r], m, 'Camada mantida')
+        camadaMantida: campoComeca_(d[r], m, 'Camada mantida'),
+        // Ponte v11: true/false; null se a tabela não tiver a coluna (a app não mexe nos favoritos).
+        seguir: m[norm_('Seguir')] === undefined ? null : !!campo_(d[r], m, 'Seguir')
       });
     }
   }

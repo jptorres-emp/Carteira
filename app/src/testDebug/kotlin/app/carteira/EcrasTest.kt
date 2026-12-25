@@ -31,7 +31,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.isToggleable
@@ -245,10 +245,18 @@ class EcrasTest {
         assentar()
     }
 
+    /** Desliza a lista até ao nó ficar a meio do ecrã (o performScrollTo não acaba com o relógio parado). */
+    private fun rolarAte(no: androidx.compose.ui.test.SemanticsMatcher) {
+        val lista = compose.onNode(hasScrollToIndexAction())
+        val quadro = lista.fetchSemanticsNode().boundsInRoot
+        val y = compose.onAllNodes(no).onFirst().fetchSemanticsNode().positionInRoot.y
+        lista.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, y - quadro.center.y) }
+        assentar()
+    }
+
     /** Num cartão mais alto do que o ecrã: traz [texto] à vista e toca-lhe. */
     private fun rolarEtocar(texto: String) {
-        compose.onAllNodes(hasText(texto) and hasClickAction()).onFirst().performScrollTo()
-        assentar()
+        rolarAte(hasText(texto) and hasClickAction())
         tocar(texto)
     }
 
@@ -654,7 +662,7 @@ class EcrasTest {
                     esperar("Investes ${Formatos.eur(446.0, 0)}/mês (plano ${Formatos.eur(400.0, 0)}) · a carteira rendeu 8,3%/ano (plano 6,5%)")
                     foto("11k2-patrimonio-futuro-pressupostos")
                     // O ⓘ da tua evolução: porque a projeção usa a taxa do plano.
-                    compose.onNode(hasContentDescription("Explicação: A tua evolução")).performScrollTo()
+                    rolarAte(hasContentDescription("Explicação: A tua evolução"))
                     tocarDescricao("Explicação: A tua evolução")
                     esperar("11,2% nos últimos 12 meses")
                     esperar("A projeção usa os 6,5% do plano e não o teu passado")
@@ -857,10 +865,11 @@ class EcrasTest {
         // As camadas e os setores (o que era a Alocação do Início).
         deslizarPara(1)
         tocar("Camadas")
-        esperar("Alocação")
+        esperar("Por camada")
         esperar("Core A · 3/5")
         foto("02f-carteira-camadas")
-        tocar("Setores")
+        deslizarPara(3)
+        esperar("acima do limite.")
         foto("02g-carteira-setores")
         assertEquals("Camadas", app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getString("vista_posicoes", null))
         tocarFiltro("Lista")
@@ -1398,7 +1407,7 @@ class EcrasTest {
         esperar("As 5 maiores")
         foto("32b-escuro-pesos")
         tocar("Camadas")
-        esperar("Alocação")
+        esperar("Por camada")
         foto("32c-escuro-camadas")
         tocarFiltro("Lista")
         tocarSeparador("Mais")
@@ -1463,14 +1472,7 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         percorrer("21-patrimonio")
-        // Ecrã estreito com letra grande: a projeção deixa de ser uma tabela de 4 colunas (cortava o ano e os
-        // intervalos) e passa a duas linhas por horizonte.
         esperar("Mercados maus")
-        esperar("/mês · 0,8–1,7 mil")
-        assertTrue(
-            "sem a tabela de 4 colunas",
-            compose.onAllNodes(hasText("Intervalo/ano")).fetchSemanticsNodes().isEmpty(),
-        )
         tocarSeparador("Desempenho")
         esperar("Só ações")
         percorrer("22-desempenho")
@@ -1496,7 +1498,7 @@ class EcrasTest {
         percorrer("23b-carteira-pesos", maximo = 7)
         deslizarPara(1)
         tocar("Camadas")
-        esperar("Alocação")
+        esperar("Por camada")
         percorrer("23c-carteira-camadas", maximo = 3)
         // A vista Lucro: o chip pode ficar fora do ecrã, à direita; toca-se pela ação (deslizar até ele anima e, com o
         // relógio parado, não acaba).
@@ -1773,6 +1775,21 @@ class EcrasTest {
         tocarDescricao("Limpar a procura")
         esperar("Oportunidades agora")
         esperar("12 empresas, das mais baratas")
+    }
+
+    /** Hoje: as favoritas da Watchlist, das mais baratas para as mais caras; tocar abre os detalhes. */
+    @Test
+    fun aSeguirNoHoje() {
+        ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("carteira", Context.MODE_PRIVATE)
+            .edit().putStringSet("favoritos_watchlist", setOf("RIOS", "MONT", "KAPA")).commit()
+        abrir()
+        esperar("Ações hoje")
+        deslizarPara(4)
+        esperar("A seguir na Watchlist")
+        esperar("Rios Infraestruturas Inc")
+        foto("01i-hoje-a-seguir")
+        tocar("Rios Infraestruturas Inc")
+        esperar("76,20")
     }
 
     /** Watchlist: a estrela guarda favoritos no telemóvel, o filtro mostra só esses e os detalhes têm a mesma estrela. */

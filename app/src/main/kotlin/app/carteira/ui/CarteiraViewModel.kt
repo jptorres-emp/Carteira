@@ -17,6 +17,7 @@ import app.carteira.atualizacao.Instalador
 import app.carteira.atualizacao.InstaladorAndroid
 import app.carteira.dados.BasePesos
 import app.carteira.dados.Dados
+import app.carteira.dados.Favoritos
 import app.carteira.dados.FonteDados
 import app.carteira.dados.Leitor
 import app.carteira.dados.Mercado
@@ -360,6 +361,16 @@ class CarteiraViewModel(
 
     fun escolherMoedaObjetivos(moeda: MoedaComparacao) = definirPreferencias(_estado.value.prefs.copy(moedaObjetivos = moeda.rotulo))
 
+    /** As empresas com ★ na folha entram nos favoritos (uma vez: o que mudares no telemóvel fica). */
+    private fun juntarFavoritosDaFolha(dados: Dados) {
+        val agora = Favoritos.daFolha(dados.watchlist) ?: return
+        val antes = repositorio.favoritosDaFolha
+        if (agora == antes) return
+        _estado.update { it.copy(favoritos = Favoritos.juntar(it.favoritos, antes, agora)) }
+        repositorio.favoritos = _estado.value.favoritos
+        repositorio.favoritosDaFolha = agora
+    }
+
     /** Junta uma empresa da Watchlist aos favoritos ou, se já lá está, tira-a. */
     fun alternarFavorito(ticker: String) {
         _estado.update { it.copy(favoritos = if (ticker in it.favoritos) it.favoritos - ticker else it.favoritos + ticker) }
@@ -527,6 +538,7 @@ class CarteiraViewModel(
                 val texto = criarFonte(repositorio.url, repositorio.chave).dados()
                 val dados = Leitor.lerResposta(texto)
                 repositorio.guardarCache(texto)
+                juntarFavoritosDaFolha(dados)
                 _estado.update { it.copy(dados = dados, aCarregar = false, erro = null) }
                 Widgets.atualizarTodos(getApplication())
                 carregarAlertas()

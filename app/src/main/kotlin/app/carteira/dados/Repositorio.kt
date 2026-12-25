@@ -107,6 +107,11 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getStringSet("favoritos_watchlist", null)?.toSet() ?: emptySet()
         set(v) = preferencias.edit().putStringSet("favoritos_watchlist", v.toSet()).apply()
 
+    /** As estrelas da folha (coluna «Seguir») já juntas aos favoritos. */
+    var favoritosDaFolha: Set<String>
+        get() = preferencias.getStringSet("favoritos_folha", null)?.toSet() ?: emptySet()
+        set(v) = preferencias.edit().putStringSet("favoritos_folha", v.toSet()).apply()
+
     // ── Atualizações da app ──
 
     /** A app pediu ao Android para se atualizar: quando voltar já trocada, avisa. Escrito logo (o Android fecha-a a seguir). */
