@@ -23,20 +23,22 @@ data class AnoPatrimonio(
 )
 
 /**
- * Quanto mudou o património num mês: o que entrou na carteira (reforços) e o resto (mercado, juros e o que se juntou
- * fora da carteira). reforcoEur é null se a folha ainda não tiver o reforço do mês.
+ * Quanto mudou o património num mês: as compras menos as vendas de ações e ETFs e o resto (mercado, juros e contas).
+ * Passar dinheiro da carteira para uma conta baixa a primeira parte e sobe a segunda: o total é o que conta. reforcoEur é null se a folha ainda não tiver o reforço do mês.
  */
 data class VariacaoMes(val mes: String, val valorEur: Double, val variacaoEur: Double, val reforcoEur: Double?) {
     val restoEur: Double? get() = reforcoEur?.let { variacaoEur - it }
 }
 
 /** O resumo de vários meses seguidos: de onde veio a subida e quais foram o melhor e o pior. */
-data class ResumoMeses(val meses: List<VariacaoMes>) {
+data class ResumoMeses(val meses: List<VariacaoMes>, val mesAtual: String) {
+    /** O mês em curso ainda vai a meio: não serve para o melhor nem para o pior. */
+    private val fechados: List<VariacaoMes> get() = meses.filter { it.mes != mesAtual }.ifEmpty { meses }
     val totalEur: Double get() = meses.sumOf { it.variacaoEur }
     val mediaEur: Double get() = totalEur / meses.size
     val aSubir: Int get() = meses.count { it.variacaoEur > 0 }
-    val melhor: VariacaoMes get() = meses.maxBy { it.variacaoEur }
-    val pior: VariacaoMes get() = meses.minBy { it.variacaoEur }
+    val melhor: VariacaoMes get() = fechados.maxBy { it.variacaoEur }
+    val pior: VariacaoMes get() = fechados.minBy { it.variacaoEur }
 
     /** Null se faltar o reforço de algum mês: a divisão ficava errada. */
     val reforcosEur: Double? get() = meses.map { it.reforcoEur ?: return null }.sum()
@@ -96,7 +98,7 @@ data class AnalisePatrimonio(
     }
 
     /** Os últimos 12 meses, com o corrente (até agora). Null com menos de 2 meses. */
-    val ultimos12: ResumoMeses? get() = variacoes.takeLast(12).takeIf { it.size >= 2 }?.let { ResumoMeses(it) }
+    val ultimos12: ResumoMeses? get() = variacoes.filter { mesesEntre(it.mes, mesAtual) < 12 }.takeIf { it.size >= 2 }?.let { ResumoMeses(it, mesAtual) }
 
     /** Última linha do plano (dez/2030 na folha). */
     val fimDoPlano: MesPlano? get() = plano?.meses?.lastOrNull { it.baseEur != null || it.referenciaEur != null }

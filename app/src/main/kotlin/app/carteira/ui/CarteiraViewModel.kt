@@ -570,6 +570,8 @@ class CarteiraViewModel(
                 if (mudou) {
                     repositorio.apagarCache()
                     repositorio.apagarAlertas()
+                    // Outra folha: as estrelas dela contam todas como novas.
+                    repositorio.favoritosDaFolha = emptySet()
                 }
                 _estado.update { it.copy(configurado = true, dados = if (mudou) null else it.dados) }
                 if (mudou) carregarAlertas()

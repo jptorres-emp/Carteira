@@ -331,7 +331,7 @@ private fun aSeguir(d: Dados, favoritos: Set<String>): List<ItemWatchlist> =
         .distinctBy { it.ticker }
         .sortedByDescending { it.margem }
 
-/** As empresas que segues: o preço de hoje, o valor justo e quanto falta (ou sobra) até lá. */
+/** As empresas que segues: o preço da folha, o valor justo e quanto falta (ou sobra) até lá. */
 @Composable
 private fun CartaoASeguir(empresas: List<ItemWatchlist>, vm: CarteiraViewModel) {
     var tudo by rememberSaveable { mutableStateOf(false) }

@@ -197,7 +197,7 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
             Seletor(VISTAS_POSICOES, vista) { vm.escolherVistaPosicoes(it) }
         }
         if (vista == VISTA_CAMADAS) {
-            if (d.camadas.isNotEmpty()) item { CartaoCamadas(d) }
+            if (d.camadas.any { (it.pesoHoje ?: 0.0) > 0 || (it.pesoIdeal ?: 0.0) > 0 }) item { CartaoCamadas(d) }
             if (d.setores.any { it.valorEur > 0 }) item { CartaoSetores(d) }
             return@ListaAtualizavel
         }

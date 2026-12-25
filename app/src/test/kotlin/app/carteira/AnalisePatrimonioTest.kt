@@ -77,6 +77,18 @@ class AnalisePatrimonioTest {
         assertEquals(-500.0, r.pior.restoEur!!, 1e-9)
     }
 
+    /** O mês em curso, ainda a meio, conta para o total mas não para o pior mês. */
+    @Test
+    fun oMesEmCursoNaoEOPior() {
+        val a = AnalisePatrimonio.de(
+            listOf(ponto("2026-01", 100.0), ponto("2026-02", 130.0), ponto("2026-03", 140.0), ponto("2026-04", 120.0)),
+            plano = null, agoraEur = null, hoje = "2026-04-02",
+        )!!
+        assertEquals("2026-03", a.ultimos12!!.pior.mes)
+        assertEquals("2026-02", a.ultimos12!!.melhor.mes)
+        assertEquals(20.0, a.ultimos12!!.totalEur, 1e-9)
+    }
+
     @Test
     fun mudancaComMesesEmFalta() {
         // Falta fev/26: março não se compara com janeiro. Sem o reforço de abril, não há divisão.

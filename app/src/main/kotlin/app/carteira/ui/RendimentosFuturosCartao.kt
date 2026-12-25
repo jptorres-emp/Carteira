@@ -118,8 +118,8 @@ internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMu
         val classico = patrimonio * ProjecaoRendimentos.LEVANTAMENTO
         TextoComDica(
             "Se nessa altura vendesses um pouco todos os anos (3,5–4%), tiravas " +
-                "${Formatos.eur(prudente / 12, 0)} a ${Formatos.eur(classico / 12, 0)} por mês, já com os rendimentos.",
-            dica = "Quanto podias levantar por ano do património mediano sem o gastar: ${Formatos.eur(prudente, 0)} a " +
+                "${Formatos.eur(prudente / 12, 0)} a ${Formatos.eur(classico / 12, 0)} por mês, já com os rendimentos" + if (comIrs) " e antes do IRS dessas vendas." else ".",
+            dica = "Quanto podias levantar por ano do património mediano com boa hipótese de durar uns 30 anos (não é garantido): ${Formatos.eur(prudente, 0)} a " +
                 "${Formatos.eur(classico, 0)} por ano. Os rendimentos de cima já estão incluídos: não se somam. A regra dos 4% " +
                 "vem dos EUA; na Europa, 3,5% é mais prudente.\n\n" +
                 "Numa carteira de acumulação é este o número que conta: os ETFs de acumulação não pagam dividendos, mas crescem." +
@@ -254,7 +254,8 @@ private fun dicaProjecao(p: ProjecaoRendimentos, reforco: OpcaoReforco, nominais
         (if (comIrs) "e os dividendos reinvestidos depois dos 28% de IRS. " else "e os dividendos reinvestidos por inteiro. ") +
         "O que já tens rende ${Formatos.pct(p.taxaExistente)} " +
         "(a previsão de dividendos, já sem as vendas do plano); o dinheiro novo rende ${Formatos.pct(p.taxaNovo)}$metas. " +
-        "Certificados, P2P e saldos às taxas da tab Investimentos, sem reforços.\n\n" +
+        "Certificados, P2P e saldos às taxas da tab Investimentos, sem reforços. O teu reforço fica sempre igual em euros: " +
+        "com a inflação vale menos, e por isso «Vais pôr» é menor do que a soma, em euros de hoje.\n\n" +
         (
             if (comIrs) {
                 "IRS: com 28%, a taxa liberatória sobre dividendos e juros, os valores são o que te fica depois do imposto. " +
@@ -269,7 +270,7 @@ private fun dicaProjecao(p: ProjecaoRendimentos, reforco: OpcaoReforco, nominais
 }
 
 /**
- * "Investes 772 €/mês (plano 800 €) · a carteira rendeu 12,7%/ano (plano 6,5%)", com a explicação no ⓘ.
+ * "Investes 446 €/mês (plano 400 €) · a carteira rendeu 8,3%/ano (plano 6,5%)", com a explicação no ⓘ.
  * Null se a folha não tiver nem o teu reforço nem a tua rendibilidade.
  */
 private fun resumoEvolucao(p: ProjecaoRendimentos): Pair<String, String>? {
@@ -290,7 +291,7 @@ private fun resumoEvolucao(p: ProjecaoRendimentos): Pair<String, String>? {
     return partes.joinToString(" · ") to dica.joinToString("\n\n")
 }
 
-/** "Reforço  [O teu 772 €] [Plano 800 €]": uma linha de escolhas com o nome à esquerda. */
+/** "Reforço  [O teu 446 €] [Plano 400 €]": uma linha de escolhas com o nome à esquerda. */
 @Composable
 private fun LinhaEscolha(nome: String, opcoes: List<String>, escolhida: String, aoEscolher: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {

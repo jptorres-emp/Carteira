@@ -35,7 +35,7 @@ import kotlin.math.abs
  * face ao plano) e os últimos 12 meses, um a um.
  */
 
-/** "Março de 2026 · 28 410 € · +612 € no mês (reforços +446 €, mercado e outras poupanças +166 €) · face à meta". */
+/** "Março de 2026 · 28 410 € · +612 € no mês (compras menos vendas +446 €, o resto +166 €) · face à meta". */
 @Composable
 internal fun ResumoDoMes(a: AnalisePatrimonio, mes: String, valorEur: Double?, variacao: VariacaoMes?) {
     val corrente = mes == a.mesAtual
@@ -57,7 +57,7 @@ internal fun ResumoDoMes(a: AnalisePatrimonio, mes: String, valorEur: Double?, v
             val resto = variacao.restoEur
             TextoPequeno(
                 if (reforco != null && resto != null) {
-                    "Reforços ${Formatos.eurSinal(reforco)} · mercado e outras poupanças ${Formatos.eurSinal(resto)}"
+                    "Compras menos vendas ${Formatos.eurSinal(reforco)} · mercado, contas e poupanças ${Formatos.eurSinal(resto)}"
                 } else {
                     "O reforço deste mês ainda não está na folha."
                 },
@@ -120,15 +120,15 @@ internal fun UltimosMeses(r: ResumoMeses, escolhido: String, aoEscolher: (String
         }
     }
     Text(
-        "Subiu em ${r.aSubir} de ${r.meses.size} meses, em média ${Formatos.eurSinal(r.mediaEur)} por mês.",
+        "Subiu em ${r.aSubir} de ${r.meses.size} meses (com o deste até agora), em média ${Formatos.eurSinal(r.mediaEur)} por mês.",
         style = MaterialTheme.typography.bodyMedium,
     )
     val reforcos = r.reforcosEur
     val resto = r.restoEur
     LinhaValor("Total em ${r.meses.size} meses", Formatos.eurSinal(r.totalEur), destaque = true)
     if (reforcos != null && resto != null) {
-        LinhaValor("Dos teus reforços", Formatos.eurSinal(reforcos))
-        LinhaValor("Mercado e outras poupanças", Formatos.eurSinal(resto))
+        LinhaValor("Compras menos vendas", Formatos.eurSinal(reforcos))
+        LinhaValor("Mercado, contas e poupanças", Formatos.eurSinal(resto))
     }
     LinhaValor("Melhor mês", "${mesCurto(r.melhor.mes)} · ${Formatos.eurSinal(r.melhor.variacaoEur)}")
     LinhaValor("Pior mês", "${mesCurto(r.pior.mes)} · ${Formatos.eurSinal(r.pior.variacaoEur)}")

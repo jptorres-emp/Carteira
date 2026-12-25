@@ -617,7 +617,7 @@ function lerWatchlist_() {
         comprarQuando: campoComeca_(d[r], m, 'Comprar quando'),
         camadaMantida: campoComeca_(d[r], m, 'Camada mantida'),
         // Ponte v11: true/false; null se a tabela não tiver a coluna (a app não mexe nos favoritos).
-        seguir: m[norm_('Seguir')] === undefined ? null : !!campo_(d[r], m, 'Seguir')
+        seguir: m[norm_('Seguir')] === undefined ? null : /^(★|⭐|✓|x$|s$|sim$|true$|1$)/i.test(norm_(campo_(d[r], m, 'Seguir')))
       });
     }
   }

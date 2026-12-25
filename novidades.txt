@@ -1,9 +1,9 @@
 1.32.0
 - Rendimentos no futuro: primeiro quanto podes receber por mês; toca num ano para ver os cenários e de onde vem o dinheiro.
 - Rendimentos no futuro: em que ano chegas a 100 €, 250 € e outros valores por mês.
-- Património, mês a mês: quanto mudou cada mês, quanto foi reforço e quanto foi mercado, e o melhor e o pior mês.
+- Património, mês a mês: quanto mudou cada mês, quanto veio de compras e vendas e quanto do resto, e o melhor e o pior mês.
 - Carteira: o topo ocupa menos espaço, cada posição mostra o ganho em euros e as camadas e os setores aparecem juntos.
-- Hoje: as empresas que segues na Watchlist, com o preço de hoje face ao valor justo.
+- Hoje: as empresas que segues na Watchlist, com o preço da folha face ao valor justo.
 - Favoritos: a app junta as empresas com ★ na coluna «Seguir» da folha (precisa da ponte 11).
 
 1.31.0
