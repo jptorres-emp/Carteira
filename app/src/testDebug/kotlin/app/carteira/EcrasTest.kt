@@ -260,6 +260,17 @@ class EcrasTest {
         tocar(texto)
     }
 
+    /** Escolhe uma vista do Património e espera pelo 1.º cartão dela (a lista só muda de tamanho no quadro seguinte). */
+    private fun verPatrimonio(vista: String) {
+        deslizarPara(1)
+        tocar(vista)
+        val primeiro = mapOf(
+            "Evolução" to "Mês a mês", "Plano" to "Face ao plano", "Ativos" to "Composição hoje", "Rendimento" to "Quanto rende hoje",
+        ).getValue(vista)
+        esperarQue("a vista $vista não abriu") { compose.onAllNodes(hasText(primeiro)).fetchSemanticsNodes().isNotEmpty() }
+        assentar()
+    }
+
     /** Fotografa a lista do ecrã item a item, do primeiro ao último (para rever o layout). */
     private fun percorrer(prefixo: String, maximo: Int = 20) {
         for (k in 0 until maximo) {
@@ -583,8 +594,7 @@ class EcrasTest {
         )
         for (k in 1..10) {
             val (vista, indice) = sitios[k - 1]
-            deslizarPara(1)
-            tocar(vista)
+            verPatrimonio(vista)
             deslizarPara(indice)
             registar(marcas, vistas)
             when (k) {
@@ -1404,13 +1414,11 @@ class EcrasTest {
         tocarSeparador("Património")
         esperar("Património total")
         percorrer("31-escuro-patrimonio", maximo = 4)
-        deslizarPara(1)
-        tocar("Ativos")
+        verPatrimonio("Ativos")
         deslizarPara(3)
         esperar("Alocação: hoje e ideal")
         foto("31a-escuro-alocacao")
-        deslizarPara(1)
-        tocar("Rendimento")
+        verPatrimonio("Rendimento")
         esperar("Quanto rende hoje")
         foto("31b-escuro-rendimentos")
         // A caixa de um ⓘ no tema escuro tem de se distinguir dos cartões.
@@ -1491,8 +1499,7 @@ class EcrasTest {
         esperar("Património total")
         percorrer("21-patrimonio")
         listOf("Plano", "Ativos", "Rendimento").forEach { vista ->
-            deslizarPara(1)
-            tocar(vista)
+            verPatrimonio(vista)
             percorrer("21-patrimonio-${vista.lowercase()}")
         }
         esperar("Mercados maus")
@@ -1588,8 +1595,7 @@ class EcrasTest {
         percorrer("26b-regras", maximo = 4)
         tocarDescricao("Voltar")
         tocarSeparador("Património")
-        deslizarPara(1)
-        tocar("Evolução")
+        verPatrimonio("Evolução")
         deslizarPara(5)
         tocar("Registo na folha")
         esperar("Gravar na folha")
