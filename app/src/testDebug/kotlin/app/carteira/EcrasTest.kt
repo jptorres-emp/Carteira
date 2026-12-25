@@ -1780,7 +1780,7 @@ class EcrasTest {
     /** Hoje: as favoritas da Watchlist, das mais baratas para as mais caras; tocar abre os detalhes. */
     @Test
     fun aSeguirNoHoje() {
-        ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("carteira", Context.MODE_PRIVATE)
+        RuntimeEnvironment.getApplication().getSharedPreferences("carteira", Context.MODE_PRIVATE)
             .edit().putStringSet("favoritos_watchlist", setOf("RIOS", "MONT", "KAPA")).commit()
         abrir()
         esperar("Ações hoje")
