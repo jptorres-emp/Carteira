@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.AnalisePatrimonio
@@ -89,16 +90,20 @@ fun LinhaLegendas(espaco: Dp = 14.dp, conteudo: @Composable () -> Unit) {
 /** Ponto colorido + rótulo + valor, para legendas. */
 @Composable
 fun Legenda(cor: Color, rotulo: String, valor: String? = null, modifier: Modifier = Modifier, tracejado: Boolean = false) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    // O ponto fica na linha do rótulo, e não a meio entre ele e o valor.
+    val linha = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+    Row(modifier, verticalAlignment = Alignment.Top) {
         if (tracejado) {
-            Canvas(Modifier.size(width = 12.dp, height = 8.dp)) {
+            Canvas(Modifier.size(width = 12.dp, height = linha)) {
                 drawLine(
                     cor, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 2.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)),
                 )
             }
         } else {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(cor))
+            Box(Modifier.height(linha), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(cor))
+            }
         }
         Spacer(Modifier.width(5.dp))
         Column {

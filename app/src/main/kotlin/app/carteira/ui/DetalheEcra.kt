@@ -191,7 +191,9 @@ private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SeloZona(p.zona)
+            // «Manter» ao lado de «Manter (core)» dizia o mesmo duas vezes.
+            val zona = estiloZona(p.zona).rotulo
+            if (p.sinal == null || !estiloZona(p.sinal).rotulo.startsWith(zona)) SeloZona(p.zona)
             p.sinal?.let { SeloZona(it) }
         }
     }

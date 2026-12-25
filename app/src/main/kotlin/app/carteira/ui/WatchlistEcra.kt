@@ -230,7 +230,8 @@ private fun CartaoWatchlist(
             Column(Modifier.padding(end = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SeloZona(w.sinal)
-                    w.camadaPotencial?.let { TextoPequeno("camada: $it") }
+                    // A tabela já está ao lado do ticker: só se diz a camada quando os números dão outra.
+                    w.camadaPotencial?.takeIf { it != nomeCurto(w.tabela) }?.let { TextoPequeno("pelos números: $it") }
                 }
                 if (aberto) {
                     w.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

@@ -1,3 +1,9 @@
+1.31.0
+- Aspeto novo: as cores são todas da mesma família, em claro e em escuro.
+- Hoje: o que há a fazer vem logo a seguir às ações, sem texto repetido.
+- Carteira: cartões mais baixos e as vistas numa só barra, para veres mais posições de cada vez.
+- Mais: tudo em três grupos.
+
 1.30.0
 - Checklist das camadas: uma empresa que falha duas revisões desce uma camada de cada vez.
 

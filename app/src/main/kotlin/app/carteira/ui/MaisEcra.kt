@@ -1,8 +1,11 @@
 package app.carteira.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,18 +39,33 @@ import app.carteira.dados.Sinais
 fun MaisEcra(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados
     ListaAtualizavel(estado, vm) {
+        // Em grupos, para se encontrar mais depressa: como vais, o que decidir e a app.
         item {
-            EntradaMais(R.drawable.ic_objetivos, "Objetivos", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos))) {
-                vm.irPara(Ecra.Objetivos)
+            GrupoMais {
+                EntradaMais(R.drawable.ic_objetivos, "Objetivos", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos))) {
+                    vm.irPara(Ecra.Objetivos)
+                }
+                HorizontalDivider(color = corBordaCartao())
+                EntradaMais(R.drawable.ic_dividendos, "Dividendos", resumoDividendos(d)) { vm.irPara(Ecra.Dividendos) }
+                HorizontalDivider(color = corBordaCartao())
+                // As mesmas Vendas do Desempenho (mais-valias por ano, posições fechadas e "de borla"), à mão no Mais.
+                EntradaMais(R.drawable.ic_vendas, "Vendas", resumoVendas(d)) { vm.irPara(Ecra.Vendas) }
             }
         }
-        item { EntradaMais(R.drawable.ic_dividendos, "Dividendos", resumoDividendos(d)) { vm.irPara(Ecra.Dividendos) } }
-        // As mesmas Vendas do Desempenho (mais-valias por ano, posições fechadas e "de borla"), à mão no Mais.
-        item { EntradaMais(R.drawable.ic_vendas, "Vendas", resumoVendas(d)) { vm.irPara(Ecra.Vendas) } }
-        item { EntradaMais(R.drawable.ic_watchlist, "Watchlist", resumoWatchlist(d)) { vm.irPara(Ecra.Watchlist) } }
-        item { EntradaMais(R.drawable.ic_regras, "Regras da carteira", resumoRegras(d)) { vm.irPara(Ecra.Regras) } }
-        item { EntradaMais(R.drawable.ic_alertas, "Alertas", resumoAlertas(estado)) { vm.irPara(Ecra.Alertas) } }
-        item { EntradaMais(R.drawable.ic_definicoes, "Definições", "Ligação à folha, preferências e alertas") { vm.irPara(Ecra.Definicoes) } }
+        item {
+            GrupoMais {
+                EntradaMais(R.drawable.ic_watchlist, "Watchlist", resumoWatchlist(d)) { vm.irPara(Ecra.Watchlist) }
+                HorizontalDivider(color = corBordaCartao())
+                EntradaMais(R.drawable.ic_regras, "Regras da carteira", resumoRegras(d)) { vm.irPara(Ecra.Regras) }
+            }
+        }
+        item {
+            GrupoMais {
+                EntradaMais(R.drawable.ic_alertas, "Alertas", resumoAlertas(estado)) { vm.irPara(Ecra.Alertas) }
+                HorizontalDivider(color = corBordaCartao())
+                EntradaMais(R.drawable.ic_definicoes, "Definições", "Ligação à folha, preferências e alertas") { vm.irPara(Ecra.Definicoes) }
+            }
+        }
         item {
             TextoPequeno(
                 "Versão ${BuildConfig.VERSION_NAME} da app" + (d?.let { " · ponte da folha v${it.versaoPonte}" } ?: ""),
@@ -82,29 +103,42 @@ private fun resumoAlertas(estado: Estado): String = when {
     else -> "Desligados"
 }
 
-/** Uma entrada do Mais: ícone num círculo, o nome, o resumo e "Ver". */
+/** Um cartão com várias entradas do Mais. */
+@Composable
+private fun GrupoMais(conteudo: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = corCartao()),
+        border = BorderStroke(1.dp, corBordaCartao()),
+        content = conteudo,
+    )
+}
+
+/** Uma entrada do Mais: ícone num círculo, o nome, o resumo e a seta. */
 @Composable
 private fun EntradaMais(icone: Int, titulo: String, resumo: String, aoTocar: () -> Unit) {
-    CartaoClicavel(aoTocar) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(icone),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(40.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painterResource(icone),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                TextoPequeno(resumo)
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Ver", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            TextoPequeno(resumo)
+        }
+        Spacer(Modifier.width(8.dp))
+        SetaAbrir()
     }
 }
 

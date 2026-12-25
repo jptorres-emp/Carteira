@@ -17,7 +17,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -368,6 +373,53 @@ fun Filtros(
             horizontalArrangement = Arrangement.spacedBy(espaco),
         ) { chips() }
     }
+}
+
+/** As vistas de um ecrã numa só peça, de lado a lado: todas à vista e a escolhida em cima, como num interruptor. */
+@Composable
+fun Seletor(opcoes: List<String>, escolhido: String, aoEscolher: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(3.dp)
+            .selectableGroup(),
+    ) {
+        opcoes.forEach { o ->
+            val ativo = o == escolhido
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 42.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .then(if (ativo) Modifier.background(corSeletor()) else Modifier)
+                    .selectable(selected = ativo, role = Role.RadioButton) { aoEscolher(o) }
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    o,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (ativo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+/** A seta no fim das linhas que abrem outro ecrã. */
+@Composable
+fun SetaAbrir(modifier: Modifier = Modifier) {
+    Icon(
+        painterResource(R.drawable.ic_seguinte),
+        contentDescription = null,
+        modifier = modifier.size(20.dp),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+    )
 }
 
 /** Aviso de erro com botão para tentar outra vez. */

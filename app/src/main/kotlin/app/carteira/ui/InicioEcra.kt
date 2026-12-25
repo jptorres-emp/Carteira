@@ -30,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.alertas.Alerta
@@ -59,11 +61,12 @@ fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
     ListaAtualizavel(estado, vm) {
         item { CartaoPrincipal(d, a, vm) }
         if (d.posicoes.isNotEmpty()) item { CartaoAcoesHoje(d, vm) }
-        if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (recentes.isNotEmpty()) item { CartaoAlertasRecentes(recentes, estado.alertasNaoVistos, vm) }
         item { CartaoFazerAgora(d, estado, atencao.filter { it.tipo != TipoAfazer.COMPRA }, vm) }
         val compras = atencao.filter { it.tipo == TipoAfazer.COMPRA }
         if (compras.isNotEmpty()) item { CartaoSinaisCompra(compras, vm) }
+        // O convite só depois do que há a fazer: não empurra para baixo o que interessa todos os dias.
+        if (estado.conviteAlertas) item { ConviteAlertas(estado, vm) }
         if (des != null) item { CartaoContraIndiceHoje(d, des, vm) }
         item { CartaoHoje(d, vm) }
         item {
@@ -182,8 +185,7 @@ private fun ColunaHero(rotulo: String, valor: String, modifier: Modifier, descri
 private fun ConviteAlertas(estado: Estado, vm: CarteiraViewModel) {
     Cartao("Alertas no telemóvel") {
         Text(
-            "Aviso-te quando uma posição tem sinal de compra pelas regras da tua folha, quando uma empresa da " +
-                "watchlist fica abaixo do valor justo e quando há uma variação grande de preço.",
+            "Aviso-te de sinais de compra, de empresas da watchlist abaixo do valor justo e de variações grandes de preço.",
             style = MaterialTheme.typography.bodyMedium,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +248,7 @@ fun LinhaAlerta(a: Alerta, aoTocar: () -> Unit) {
 
 // ───────────────────────────── Fazer agora ─────────────────────────────
 
-/** Uma linha do "Fazer agora": o que é, o detalhe, um selo com o tipo e o que abre ao tocar. */
+/** Uma linha do "Fazer agora": o que é, o detalhe, um ponto com a cor do tipo e o que abre ao tocar. */
 private data class Afazer(val titulo: String, val detalhe: String?, val selo: String, val cor: Color, val acao: (() -> Unit)?)
 
 /** O que abre cada coisa a fazer, dentro da app (o Voltar regressa ao Hoje). */
@@ -294,14 +296,21 @@ private fun ListaDeAfazeres(titulo: String, itens: List<Afazer>, mostrar: Int) {
                     .fillMaxWidth()
                     .then(if (acao != null) Modifier.clickable(onClick = acao) else Modifier)
                     .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                // O título já diz o que é: um selo com o tipo repetia-o e partia o título em duas linhas.
+                Box(
+                    Modifier.size(10.dp).clip(CircleShape).background(item.cor).semantics { contentDescription = item.selo },
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(item.titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     item.detalhe?.let { TextoPequeno(it) }
                 }
-                Spacer(Modifier.width(8.dp))
-                SeloEstado(item.selo, item.cor)
+                if (acao != null) {
+                    Spacer(Modifier.width(8.dp))
+                    SetaAbrir()
+                }
             }
         }
         if (itens.size > mostrar) {
@@ -327,10 +336,10 @@ private fun CartaoContraIndiceHoje(d: Dados, des: Desempenho, vm: CarteiraViewMo
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(p.parte.rotulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    TextoPequeno(
-                        "lucro ${Formatos.eurSinal(p.lucroEur)}" +
-                            (p.tir?.let { t -> " · ${Formatos.pct(t)}/ano" + (p.tirIndice?.let { " (S&P ${Formatos.pct(it)})" } ?: "") } ?: ""),
-                    )
+                    TextoPequeno("lucro ${Formatos.eurSinal(p.lucroEur)}")
+                    p.tir?.let { t ->
+                        TextoPequeno("${Formatos.pct(t)}/ano" + (p.tirIndice?.let { " · S&P ${Formatos.pct(it)}" } ?: ""))
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -379,7 +388,7 @@ private fun CartaoHoje(d: Dados, vm: CarteiraViewModel) {
     if (todos.isEmpty()) return
     val sobem = todos.filter { it.variacao > 0 }.sortedByDescending { it.variacao }.take(3)
     val descem = todos.filter { it.variacao < 0 }.sortedBy { it.variacao }.take(3)
-    Cartao("Hoje") {
+    Cartao("Maiores movimentos hoje") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ColunaMovimentos("Sobem mais", sobem, Modifier.weight(1f), vm)
             ColunaMovimentos("Descem mais", descem, Modifier.weight(1f), vm)

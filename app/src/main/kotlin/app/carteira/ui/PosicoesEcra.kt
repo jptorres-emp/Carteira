@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +22,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -184,24 +183,14 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
     ListaAtualizavel(estado, vm) {
         if (desempenho != null) item { ResumoPartes(desempenho, acoesEur, etfsEur, vm) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextoPequeno("Ver")
-                Spacer(Modifier.width(8.dp))
-                Filtros(VISTAS_POSICOES, vista, compacto = true) { vm.escolherVistaPosicoes(it) }
-            }
+            Seletor(VISTAS_POSICOES, vista) { vm.escolherVistaPosicoes(it) }
         }
         if (vista == VISTA_CAMADAS) {
             item { CartaoAlocacao(d) }
             return@ListaAtualizavel
         }
         item {
-            OutlinedTextField(
-                value = procura,
-                onValueChange = { procura = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text("Procurar empresa ou ticker") },
-            )
+            CampoProcura(procura, "Procurar empresa ou ticker", { procura = it })
         }
         item { Filtros(opcoes, filtroAtivo) { filtro = it } }
         // Estou em lucro sem e com os dividendos? A procura e o filtro também valem aqui; a ordem é a da vista.
@@ -276,7 +265,12 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
 private fun MenuOrdem(ordem: String, aoEscolher: (String) -> Unit) {
     var aberto by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { aberto = true }) { Text("Ordenar: $ordem ▾") }
+        Text(
+            "Ordenar: $ordem ▾",
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { aberto = true }.padding(horizontal = 4.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             ORDENS_POSICOES.forEach { o ->
                 DropdownMenuItem(
@@ -296,51 +290,71 @@ private const val FILTRO_COMPRA = "🟢 Sinal de compra"
 private const val FILTRO_REDUZIR = "🟠 Reduzir"
 private const val FILTRO_SAIR = "🔴 Sair"
 
+/**
+ * Uma posição em linhas de lado a lado: quem é e quanto vale, o nome e o ganho, o que fazer e o dia; por baixo, em
+ * pequeno, o resto (os preços da camada, o peso e o lucro com dividendos).
+ */
 @Composable
 private fun CartaoLinha(l: Linha, alvo: Double?, aoTocar: () -> Unit) {
+    val sinal = l.sinal ?: l.zona
+    val detalhes: @Composable () -> Unit = {
+        LinhaLegendas(espaco = 10.dp) {
+            l.gatilhos?.let { PrecosDosGatilhos(it) }
+            Text(
+                "peso ${Formatos.pct(l.peso)}" + if (alvo != null && alvo > 0) " / ${Formatos.pct(alvo)}" else "",
+                style = MaterialTheme.typography.labelSmall.numeros(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // O ganho da linha de cima é só o preço; com os dividendos (e as vendas) é o lucro real, o do detalhe.
+            l.lucroComDivPct?.let {
+                Text(
+                    "c/ div. ${Formatos.pctSinal(it)}",
+                    style = MaterialTheme.typography.labelSmall.numeros(),
+                    color = corDoSinal(it),
+                )
+            }
+        }
+    }
     CartaoClicavel(aoTocar) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            DoisLados({
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(l.ticker, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(8.dp))
                     TextoPequeno(l.camada)
                 }
-                Text(
-                    l.nome,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                // O sinal (o que fazer pelas tuas regras); a zona do preço fica no detalhe.
-                SeloZona(l.sinal ?: l.zona)
-                l.gatilhos?.let { LinhaGatilhos(it) }
+            }) {
+                Text(Formatos.eur(l.valorEur, 0), style = MaterialTheme.typography.titleSmall.numeros(), fontWeight = FontWeight.SemiBold)
             }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(Formatos.eur(l.valorEur, 0), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            DoisLados({
+                Text(l.nome, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }) {
                 Text(
                     Formatos.pctSinal(l.ganhoPct),
                     color = corDoSinal(l.ganhoPct),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelLarge.numeros(),
                 )
-                // O ganho de cima é só o preço; com os dividendos (e as vendas) é o lucro real, o do detalhe.
-                l.lucroComDivPct?.let {
-                    Text(
-                        "c/ div. ${Formatos.pctSinal(it)}",
-                        color = corDoSinal(it),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
+            }
+            // O sinal (o que fazer pelas tuas regras); a zona do preço fica no detalhe. Os ETFs não o têm.
+            DoisLados({ if (sinal.isNullOrBlank()) detalhes() else SeloZona(sinal) }) {
                 Text(
                     "hoje ${Formatos.pctSinal(l.varDia, 2)}",
                     color = corDoSinal(l.varDia),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.numeros(),
                 )
-                val peso = "peso ${Formatos.pct(l.peso)}" + if (alvo != null && alvo > 0) " / ${Formatos.pct(alvo)}" else ""
-                Text(peso, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
             }
+            if (!sinal.isNullOrBlank()) detalhes()
         }
+    }
+}
+
+/** O que é à esquerda (com o espaço todo que sobra) e o número à direita. */
+@Composable
+private fun DoisLados(esquerda: @Composable () -> Unit, direita: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { esquerda() }
+        Spacer(Modifier.width(8.dp))
+        direita()
     }
 }
 
@@ -552,27 +566,24 @@ private fun LinhaParteCarteira(nome: String, valorEur: Double, p: DesempenhoPart
 
 /** "compra ≤ 7,28 $ · vende ≥ 12,71 $": os preços que contam pela camada, a verde e a vermelho (✓ = já lá chegou). */
 @Composable
-private fun LinhaGatilhos(g: Gatilhos) {
-    if (g.comprar == null && g.vender == null) return
-    LinhaLegendas(espaco = 10.dp) {
-        g.comprar?.let {
-            Text(
-                "compra ≤ ${Formatos.preco(it, g.moeda)}" + if (g.naZonaDeCompra) " ✓" else "",
-                style = MaterialTheme.typography.labelSmall.numeros(),
-                color = legivel(Paleta.verde),
-                fontWeight = if (g.naZonaDeCompra) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
-        g.vender?.let {
-            Text(
-                "vende ≥ ${Formatos.preco(it, g.moeda)}" + if (g.acimaDeVender) " ✓" else "",
-                style = MaterialTheme.typography.labelSmall.numeros(),
-                color = legivel(Paleta.vermelho),
-                fontWeight = if (g.acimaDeVender) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
+private fun PrecosDosGatilhos(g: Gatilhos) {
+    g.comprar?.let {
+        Text(
+            "compra ≤ ${Formatos.preco(it, g.moeda)}" + if (g.naZonaDeCompra) " ✓" else "",
+            style = MaterialTheme.typography.labelSmall.numeros(),
+            color = legivel(Paleta.verde),
+            fontWeight = if (g.naZonaDeCompra) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+    g.vender?.let {
+        Text(
+            "vende ≥ ${Formatos.preco(it, g.moeda)}" + if (g.acimaDeVender) " ✓" else "",
+            style = MaterialTheme.typography.labelSmall.numeros(),
+            color = legivel(Paleta.vermelho),
+            fontWeight = if (g.acimaDeVender) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+        )
     }
 }
 

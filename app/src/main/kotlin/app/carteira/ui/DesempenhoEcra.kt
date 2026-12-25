@@ -66,7 +66,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
         val partes = des.partes
         val parte = estado.parteDesempenho.takeIf { it in partes } ?: partes.first()
         val p = des.de(parte) ?: return@ListaAtualizavel
-        item { Filtros(partes.map { it.rotulo }, parte.rotulo) { r -> Parte.entries.firstOrNull { it.rotulo == r }?.let(vm::escolherParteDesempenho) } }
+        item { Seletor(partes.map { it.rotulo }, parte.rotulo) { r -> Parte.entries.firstOrNull { it.rotulo == r }?.let(vm::escolherParteDesempenho) } }
         item { CartaoResposta(p) }
         item { MosaicosParte(p) }
         if (p.vsIndiceEur != null && p.grupos.size >= 2) item { CartaoAtribuicao(p, vm) }

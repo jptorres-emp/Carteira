@@ -383,7 +383,7 @@ class EcrasTest {
         esperar(Formatos.eur(14_000.0, 0))
         val marcas = listOf("Ações hoje", "Ativar alertas", "Fazer agora", "Sinais de compra (3)", "Contra o S&P 500, desde o início", "Sobem mais")
         val vistas = mutableSetOf<String>()
-        // Itens: 0 principal, 1 ações hoje, 2 convite dos alertas, 3 fazer agora, 4 sinais de compra, 5 contra o S&P 500,
+        // Itens: 0 principal, 1 ações hoje, 2 fazer agora, 3 sinais de compra, 4 convite dos alertas, 5 contra o S&P 500,
         // 6 hoje, 7 rodapé. (Desliza por índice: o deslizar "até um texto" anima e, com o relógio parado, não acaba.)
         for (k in 0..7) {
             deslizarPara(k)
@@ -399,7 +399,7 @@ class EcrasTest {
                     ).forEach { esperar(it) }
                     foto("01f-hoje-acoes")
                 }
-                3 -> {
+                2 -> {
                     // O reforço do mês (400 € do plano: GIRA e MUND), quem paga dividendos em novembro e o que as
                     // regras pedem: 10 coisas, 5 à vista.
                     esperar("${Formatos.eur(400.0, 0)} por investir")
@@ -410,7 +410,7 @@ class EcrasTest {
                     esperar("Ver todos (10)")
                     foto("01b-hoje-fazer-agora")
                 }
-                4 -> {
+                3 -> {
                     esperar("ILHA · Comprar até ao alvo")
                     foto("01c-hoje-sinais")
                 }
@@ -446,7 +446,7 @@ class EcrasTest {
         tocarDescricao("Voltar")
         tocar("Mostrar menos")
         // O Fazer agora mostra o resto num toque.
-        deslizarPara(3)
+        deslizarPara(2)
         tocar("Ver todos (10)")
         esperar("Mostrar menos")
         esperar("Setor acima do limite")
@@ -1355,7 +1355,7 @@ class EcrasTest {
         tocar("Ver todas")
         foto("30b-escuro-hoje-acoes-lista")
         tocar("Fechar a lista")
-        deslizarPara(3)
+        deslizarPara(2)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         percorrer("35-escuro-reforco", maximo = 6)
@@ -1580,7 +1580,7 @@ class EcrasTest {
         tocar("Ver todas")
         foto("20b-hoje-acoes-lista")
         tocar("Mostrar menos")
-        deslizarPara(3)
+        deslizarPara(2)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         percorrer("29b-reforco", maximo = 8)
@@ -2033,7 +2033,7 @@ class EcrasTest {
         esperar("Definições")
         // O Hoje leva às regras com aviso.
         tocarSeparador("Hoje")
-        deslizarPara(3)
+        deslizarPara(2)
         tocar("Ver todos (10)")
         tocar("Satélites acima do alvo de um Core B")
         esperar("As outras")
@@ -2046,7 +2046,7 @@ class EcrasTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val fonte = abrir()
         esperar("Ações hoje")
-        deslizarPara(2)
+        deslizarPara(4)
         tocar("Ativar alertas")
         // Ao ligar, a app regista o ponto de partida.
         esperarQue("Não guardou o estado dos alertas") { File(app.filesDir, "alertas-estado.json").exists() }
@@ -2088,8 +2088,8 @@ class EcrasTest {
     fun reforcoDoMes() {
         val fonte = abrir()
         esperar("Ações hoje")
-        // O Fazer agora vem depois do património, das ações hoje e do convite dos alertas.
-        deslizarPara(3)
+        // O Fazer agora vem logo a seguir ao património e às ações hoje.
+        deslizarPara(2)
         tocar("Reforço")
         esperar("Quanto investes este mês")
         // 400 € do plano da folha: 2 GIRA (Core B em 🟢, até ao Ajuste sugerido) e 2 MUND (o ETF global).
@@ -2306,7 +2306,7 @@ class EcrasTest {
         assertEquals(1000f, preferencias.getFloat("reforco_valor", 0f))
         tocarDescricao("Voltar")
         tocarSeparador("Hoje")
-        deslizarPara(3)
+        deslizarPara(2)
         tocar("Reforço")
         esperar("Investe 916,56")
         esperar("o teu valor habitual")

@@ -25,11 +25,23 @@ private val Claro = lightColorScheme(
     primaryContainer = Color(0xFFD6DCE5),
     onPrimaryContainer = Marinho,
     secondary = Color(0xFF55607A),
+    secondaryContainer = Color(0xFFDCE6F8),
+    onSecondaryContainer = Marinho,
     tertiary = Color(0xFFB7950B),
     background = Color(0xFFF2F4F8),
     surface = Color(0xFFF2F4F8),
+    onBackground = Color(0xFF1A1D24),
+    onSurface = Color(0xFF1A1D24),
     surfaceVariant = Color(0xFFE6E9EF),
+    onSurfaceVariant = Color(0xFF4A5264),
+    outline = Color(0xFF747C8E),
     outlineVariant = Color(0xFFD5DAE3),
+    // Sem estes, a barra de baixo, os menus e as caixas ficavam no lilás de origem do Material.
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF7F8FB),
+    surfaceContainer = Color(0xFFFBFCFE),
+    surfaceContainerHigh = Color(0xFFECEFF5),
+    surfaceContainerHighest = Color(0xFFE6E9EF),
 )
 
 private val Escuro = darkColorScheme(
@@ -38,7 +50,22 @@ private val Escuro = darkColorScheme(
     primaryContainer = Color(0xFF2D4470),
     onPrimaryContainer = Color(0xFFD9E2FF),
     secondary = Color(0xFFBDC6DC),
+    secondaryContainer = Color(0xFF2D4470),
+    onSecondaryContainer = Color(0xFFD9E2FF),
     tertiary = Color(0xFFF2C14E),
+    background = Color(0xFF0F121A),
+    onBackground = Color(0xFFE4E7EE),
+    surface = Color(0xFF0F121A),
+    onSurface = Color(0xFFE4E7EE),
+    surfaceVariant = Color(0xFF3A4152),
+    onSurfaceVariant = Color(0xFFC1C7D4),
+    outline = Color(0xFF8A92A3),
+    outlineVariant = Color(0xFF3A4152),
+    surfaceContainerLowest = Color(0xFF0A0D13),
+    surfaceContainerLow = Color(0xFF151923),
+    surfaceContainer = Color(0xFF171C27),
+    surfaceContainerHigh = Color(0xFF1C222F),
+    surfaceContainerHighest = Color(0xFF283041),
 )
 
 /**
@@ -152,6 +179,10 @@ fun corFavorito(): Color = if (isSystemInDarkTheme()) Color(0xFFF2C14E) else Col
 /** Fundo dos cartões: branco no claro, um cinzento acima do fundo no escuro. */
 @Composable
 fun corCartao(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainerHigh else Color.White
+
+/** A opção escolhida de um [Seletor]: por cima do trilho nos dois temas. */
+@Composable
+fun corSeletor(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.background else Color.White
 
 @Composable
 fun corBordaCartao(): Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)

@@ -135,7 +135,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   (líquida, com IRS), sem reforços. No fim, quanto daria levantar 3,5% a 4% ao ano do património mediano. Num
   ecrã estreito ou com letra grande, a tabela passa a duas linhas por horizonte, para o ano e os intervalos não
   ficarem cortados.
-  A Carteira tem quatro vistas (a escolhida fica guardada): Lista, com os cartões; Camadas, com o peso de cada
+  A Carteira tem quatro vistas (a escolhida fica guardada): Lista, com os cartões (quem é e quanto vale, o ganho, o sinal e o dia, e o resto em pequeno por baixo); Camadas, com o peso de cada
   camada face ao ideal e os setores face ao limite; Lucro (`dados/LucroComDividendos.kt`), que responde «estou em
   lucro sem os dividendos? e com eles?»: duas colunas alinhadas, sem e com dividendos (o lucro total: o que vale +
   vendas − compras, com comissões; a única diferença entre as duas são os dividendos brutos), por camada com as
