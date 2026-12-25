@@ -23,7 +23,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -192,7 +194,12 @@ fun PosicoesEcra(estado: Estado, vm: CarteiraViewModel) {
         item {
             CampoProcura(procura, "Procurar empresa ou ticker", { procura = it })
         }
-        item { Filtros(opcoes, filtroAtivo) { filtro = it } }
+        // Os filtros já trazem margem por cima e por baixo (a área de toque): encolhe-se para não abrir um buraco.
+        item {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 36.dp) {
+                Filtros(opcoes, filtroAtivo) { filtro = it }
+            }
+        }
         // Estou em lucro sem e com os dividendos? A procura e o filtro também valem aqui; a ordem é a da vista.
         if (vista == VISTA_LUCRO) {
             itensLucro(d, visiveis.map { it.ticker }.toSet(), corDaCamada, { vm.irPara(Ecra.Vendas) }) { l ->
@@ -267,7 +274,7 @@ private fun MenuOrdem(ordem: String, aoEscolher: (String) -> Unit) {
     Box {
         Text(
             "Ordenar: $ordem ▾",
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { aberto = true }.padding(horizontal = 4.dp, vertical = 10.dp),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { aberto = true }.padding(horizontal = 4.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )

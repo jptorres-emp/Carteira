@@ -182,7 +182,11 @@ fun corCartao(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.su
 
 /** A opção escolhida de um [Seletor]: por cima do trilho nos dois temas. */
 @Composable
-fun corSeletor(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.background else Color.White
+fun corSeletor(): Color = if (isSystemInDarkTheme()) MaterialTheme.colorScheme.primaryContainer else Color.White
+
+@Composable
+fun corTrilhoSeletor(): Color =
+    if (isSystemInDarkTheme()) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 fun corBordaCartao(): Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)

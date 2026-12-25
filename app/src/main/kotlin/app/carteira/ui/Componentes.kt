@@ -77,7 +77,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 
@@ -378,34 +381,38 @@ fun Filtros(
 /** As vistas de um ecrã numa só peça, de lado a lado: todas à vista e a escolhida em cima, como num interruptor. */
 @Composable
 fun Seletor(opcoes: List<String>, escolhido: String, aoEscolher: (String) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(3.dp)
-            .selectableGroup(),
-    ) {
-        opcoes.forEach { o ->
-            val ativo = o == escolhido
-            Box(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 42.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .then(if (ativo) Modifier.background(corSeletor()) else Modifier)
-                    .selectable(selected = ativo, role = Role.RadioButton) { aoEscolher(o) }
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    o,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (ativo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Com letra grande, encolhe o que for preciso para nenhuma opção ficar cortada.
+        val estilo = estiloQueCabeEm(opcoes, (maxWidth - 6.dp) / opcoes.size - 10.dp, MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(corTrilhoSeletor())
+                .padding(3.dp)
+                .selectableGroup(),
+        ) {
+            opcoes.forEach { o ->
+                val ativo = o == escolhido
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .then(if (ativo) Modifier.background(corSeletor()) else Modifier)
+                        .selectable(selected = ativo, role = Role.RadioButton) { aoEscolher(o) }
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        o,
+                        style = estilo,
+                        fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (ativo) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
             }
         }
     }
@@ -517,20 +524,39 @@ fun SemDados(estado: Estado, vm: CarteiraViewModel) {
 @Composable
 fun CampoProcura(texto: String, dica: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier) {
     val teclado = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
+    val cores = MaterialTheme.colorScheme
+    BasicTextField(
         value = texto,
         onValueChange = aoMudar,
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
-        placeholder = { Text(dica) },
-        leadingIcon = { Icon(painterResource(R.drawable.ic_procurar), contentDescription = null) },
-        trailingIcon = if (texto.isEmpty()) {
-            null
-        } else {
-            { IconButton(onClick = { aoMudar("") }) { Icon(painterResource(R.drawable.ic_limpar), contentDescription = "Limpar a procura") } }
-        },
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = cores.onSurface),
+        cursorBrush = SolidColor(cores.primary),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { teclado?.hide() }),
-        shape = RoundedCornerShape(14.dp),
+        decorationBox = { campo ->
+            // Mais baixo do que o campo do Material (56 dp): numa lista, o que interessa são as linhas.
+            Row(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(corCartao())
+                    .border(1.dp, cores.outline, RoundedCornerShape(14.dp))
+                    .padding(start = 14.dp, end = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_procurar), contentDescription = null, modifier = Modifier.size(20.dp), tint = cores.onSurfaceVariant)
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (texto.isEmpty()) {
+                        Text(dica, style = MaterialTheme.typography.bodyLarge, color = cores.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    campo()
+                }
+                if (texto.isNotEmpty()) {
+                    IconButton(onClick = { aoMudar("") }) { Icon(painterResource(R.drawable.ic_limpar), contentDescription = "Limpar a procura") }
+                }
+            }
+        },
     )
 }
