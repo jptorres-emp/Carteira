@@ -1042,6 +1042,7 @@ class EcrasTest {
         assertNull(fonte.ultimoPedido)
         // Voltar a editar mantém o que escreveste.
         compose.onNodeWithText("Voltar a editar").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Guardar só os saldos")
         esperar(Formatos.eur(31_844.91, 2))
         compose.onNodeWithText("Rever e fechar novembro").performSemanticsAction(SemanticsActions.OnClick)
         esperar("Ainda nada foi gravado.")
