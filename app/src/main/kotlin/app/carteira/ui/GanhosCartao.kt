@@ -60,7 +60,14 @@ internal fun CartaoGanhos(g: Ganhos) {
             val (recebido, porRealizar) = g.porOrigem.partition { it.first.recebido }
             listOf("Já realizado" to recebido, "Ainda muda com o mercado" to porRealizar).filter { it.second.isNotEmpty() }.forEach { (titulo, linhas) ->
                 Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                linhas.forEach { (o, eur) -> LinhaValor(o.rotulo, Formatos.eurSinal(eur, 0), cor = corDoGanho(eur)) }
+                linhas.forEach { (o, eur) ->
+                    Column {
+                        LinhaValor(o.rotulo, Formatos.eurSinal(eur, 0), cor = corDoGanho(eur))
+                        // Dentro de cada ativo só se vê a parte dele: aqui diz-se de que ativos vem a soma.
+                        val partes = g.partesDe(o)
+                        if (partes.isNotEmpty()) TextoPequeno(partes.joinToString(" · ") { (nome, x) -> "$nome ${Formatos.eurSinal(x, 0)}" })
+                    }
+                }
                 LinhaValor("Soma", Formatos.eurSinal(linhas.sumOf { it.second }, 0), destaque = true)
             }
         }

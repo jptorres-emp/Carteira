@@ -51,6 +51,10 @@ data class Ganhos(
             grupos.sumOf { it.partes[o] ?: 0.0 }.takeIf { abs(it) >= 0.5 }?.let { o to it }
         }
 
+    /** De que ativos vem uma origem ("Vendas já feitas": ações e ETFs); vazio se for só de um. */
+    fun partesDe(o: OrigemGanho): List<Pair<String, Double>> =
+        grupos.mapNotNull { g -> g.partes[o]?.takeIf { abs(it) >= 0.5 }?.let { g.nome to it } }.takeIf { it.size > 1 }.orEmpty()
+
     companion object {
         const val ACOES = "Ações"
         const val ETFS = "ETFs"

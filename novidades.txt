@@ -1,3 +1,6 @@
+1.38.1
+- Ganhos e perdas: em «Por origem», cada linha diz quanto vem das ações e quanto vem dos ETFs.
+
 1.38.0
 - Património > Rendimento: «Ganhos e perdas até agora», com todo o dinheiro ganho e perdido por ativo (ações, ETFs, certificados, P2P, cripto) e por origem (dividendos, vendas, juros, valorização). Toca num ativo para ver um a um.
 - Património: com a ponte 12, sai a linha «Registo na folha», agora repetida; no fim do mês aparece «Fechar o mês».
