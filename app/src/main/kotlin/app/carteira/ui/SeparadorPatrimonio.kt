@@ -71,7 +71,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
         if (registo?.naAltura == true) item { CartaoRegistoAgora(registo, a, vm) }
         if (vistas.size > 1) item { Seletor(vistas, vista) { escolhida = it } }
         when (vista) {
-            VISTA_EVOLUCAO -> itensEvolucao(d, a, vm, MoedaComparacao.de(estado.prefs.moedaObjetivos), registo)
+            VISTA_EVOLUCAO -> itensEvolucao(d, a, vm, MoedaComparacao.de(estado.prefs.moedaObjetivos), registo, estado.prefs.soAcoes)
             VISTA_PLANO -> if (a != null) {
                 if (a.metaHoje != null || a.fimDoPlano != null) item { CartaoPlano(a) }
                 if (a.proximoMarcoEur != null) item { CartaoMarcos(a) }
@@ -101,6 +101,7 @@ private fun LazyListScope.itensEvolucao(
     vm: CarteiraViewModel,
     moeda: MoedaComparacao,
     registo: RegistoDoMes?,
+    soAcoes: Boolean,
 ) {
     if (a != null && a.serie.size >= 2) {
         item {
@@ -118,7 +119,10 @@ private fun LazyListScope.itensEvolucao(
     // Quanto a carteira rendeu em cada ano, de 1 de janeiro a 31 de dezembro.
     if (d.anoAAno?.anos?.isNotEmpty() == true) {
         item {
-            CartaoRentabilidadeAnual(d, moeda, aoMudarMoeda = vm::escolherMoedaObjetivos, aoComparar = { vm.irPara(Ecra.Objetivos) })
+            CartaoRentabilidadeAnual(
+                d, moeda, aoMudarMoeda = vm::escolherMoedaObjetivos, aoComparar = { vm.irPara(Ecra.Objetivos) },
+                querSoAcoes = soAcoes, aoMudarSoAcoes = vm::compararSoAcoes,
+            )
         }
     } else if (d.versaoPonte in 3..9) {
         item { AvisoPonteSemRentabilidadeAnual(vm) }

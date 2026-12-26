@@ -60,6 +60,7 @@ import app.carteira.dados.OndeEstou
 import app.carteira.dados.PontoCrescimento
 import app.carteira.dados.Referencia
 import app.carteira.dados.Retornos
+import app.carteira.dados.SoAcoes
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -81,38 +82,55 @@ private val SP = "S&P${Formatos.NB}500"
 fun ObjetivosEcra(estado: Estado, vm: CarteiraViewModel) {
     val d = estado.dados ?: return SemDados(estado, vm)
     val moeda = MoedaComparacao.de(estado.prefs.moedaObjetivos)
-    val a = d.anoAAno
+    // Só as ações: sem ETFs nem obrigações, a comparação com um índice de ações é justa.
+    val dasAcoes = remember(d) { SoAcoes.anoAAno(d) }
+    val soAcoes = estado.prefs.soAcoes && dasAcoes != null
+    val a = if (soAcoes) dasAcoes else d.anoAAno
     val onde = remember(a, moeda) { a?.let { Objetivos.ondeEstou(it, moeda) } }
     ListaAtualizavel(estado, vm) {
         if (a != null && onde != null) {
             item {
-                Filtros(MoedaComparacao.entries.map { it.rotulo }, moeda.rotulo) { r -> vm.escolherMoedaObjetivos(MoedaComparacao.de(r)) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (dasAcoes != null) SeletorSoAcoes(soAcoes, vm::compararSoAcoes)
+                    Filtros(MoedaComparacao.entries.map { it.rotulo }, moeda.rotulo) { r -> vm.escolherMoedaObjetivos(MoedaComparacao.de(r)) }
+                }
             }
-            item { CartaoOndeEstou(onde) }
+            item { CartaoOndeEstou(onde, soAcoes) }
         }
         if (d.objetivos.isNotEmpty()) item { CartaoObjetivos(d.objetivos) }
         if (a != null && onde != null) {
-            item { CartaoAnoAAno(a, moeda) }
-            item { CartaoDiferencas(onde) }
-            item { CartaoCrescimento(a, moeda) }
+            item { CartaoAnoAAno(a, moeda, soAcoes) }
+            item { CartaoDiferencas(onde, soAcoes) }
+            item { CartaoCrescimento(a, moeda, soAcoes) }
         } else {
             item { AvisoPonteSemAnoAAno(vm) }
         }
         item {
             TextoPequeno(
-                "Da tab Evolução Patrimonial: os objetivos (Estou no caminho?) e a rentabilidade ano a ano. A carteira são as " +
-                    "ações e os ETFs, com dividendos, sem contar o dinheiro que entrou ou saiu.",
+                "Da tab Evolução Patrimonial: os objetivos (Estou no caminho?) e a rentabilidade ano a ano. " +
+                    (if (soAcoes) "Só ações: sem os ETFs" else "A carteira são as ações e os ETFs") +
+                    ", com dividendos, sem contar o dinheiro que entrou ou saiu." +
+                    if (soAcoes) " Os objetivos são sempre os da carteira toda." else "",
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
             )
         }
     }
 }
 
+internal const val CARTEIRA_TODA = "Carteira toda"
+internal const val SO_ACOES = "Só ações"
+
+/** O que se compara com os índices: a carteira toda ou só as ações. */
+@Composable
+internal fun SeletorSoAcoes(soAcoes: Boolean, aoEscolher: (Boolean) -> Unit) {
+    Seletor(listOf(CARTEIRA_TODA, SO_ACOES), if (soAcoes) SO_ACOES else CARTEIRA_TODA) { aoEscolher(it == SO_ACOES) }
+}
+
 // ───────────────────────────── Onde me situo ─────────────────────────────
 
 /** O cartão do topo: a carteira por ano desde o início, a distância ao S&P 500 e as três referências lado a lado. */
 @Composable
-private fun CartaoOndeEstou(o: OndeEstou) {
+private fun CartaoOndeEstou(o: OndeEstou, soAcoes: Boolean) {
     val branco = Color.White
     val sp = o.contra(Referencia.SP500)
     Box(
@@ -123,7 +141,7 @@ private fun CartaoOndeEstou(o: OndeEstou) {
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                "Onde me situo · ${o.moeda.rotulo.lowercase()}",
+                "Onde me situo · ${o.moeda.rotulo.lowercase()}" + if (soAcoes) " · só ações" else "",
                 style = MaterialTheme.typography.labelLarge,
                 color = branco.copy(alpha = 0.75f),
             )
@@ -146,7 +164,7 @@ private fun CartaoOndeEstou(o: OndeEstou) {
                 sp?.takeIf { it.anosComparados > 0 }?.let { "À frente do $SP em ${it.anosGanhos} de ${it.anosComparados} anos" },
                 o.esteAno?.let { ano ->
                     val x = ano.em(o.moeda)
-                    "${ano.ano} até agora: carteira ${Formatos.pctSinal(x.carteira)} · $SP ${Formatos.pctSinal(x.sp500)}"
+                    "${ano.ano} até agora: ${if (soAcoes) "ações" else "carteira"} ${Formatos.pctSinal(x.carteira)} · $SP ${Formatos.pctSinal(x.sp500)}"
                 },
             )
             if (linhas.isNotEmpty()) {
@@ -253,10 +271,11 @@ private data class LinhaAno(val rotulo: String, val r: Retornos, val resumo: Boo
 /** O peso de cada coluna: o rótulo e as quatro rentabilidades. */
 private val PESO_ROTULO = 1.35f
 private val COLUNAS = listOf("Carteira", "S&P 500", "Mundo", "Sem risco")
+private val COLUNAS_ACOES = listOf(SO_ACOES) + COLUNAS.drop(1)
 
 /** A tabela da folha: cada ano, a carteira, o S&P 500, o mundo e a taxa sem risco; por baixo, por ano e acumulado. */
 @Composable
-private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao) {
+private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao, soAcoes: Boolean) {
     val linhas = a.anos.map { ano -> LinhaAno(ano.ano.toString() + if (ano.parcial) "*" else "", ano.em(moeda)) }
     val rodape = listOfNotNull(
         a.porAno(moeda)?.let { LinhaAno("Por ano", it, resumo = true) },
@@ -265,7 +284,7 @@ private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao) {
     val parciais = a.anos.filter { it.parcial && !it.periodo.isNullOrBlank() }
     Cartao(
         "Ano a ano · ${moeda.rotulo.lowercase()}",
-        dica = dicaAnoAAno(moeda, a.nota),
+        dica = dicaAnoAAno(moeda, a.nota, soAcoes),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val unidade = maxWidth / (PESO_ROTULO + COLUNAS.size)
@@ -277,7 +296,7 @@ private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     CelulaCabecalho("Ano", Modifier.weight(PESO_ROTULO), TextAlign.Start)
-                    COLUNAS.forEach { CelulaCabecalho(it, Modifier.weight(1f), TextAlign.End) }
+                    (if (soAcoes) COLUNAS_ACOES else COLUNAS).forEach { CelulaCabecalho(it, Modifier.weight(1f), TextAlign.End) }
                 }
                 linhas.forEach { LinhaTabelaAnos(it, estiloAno, estiloValor) }
                 if (rodape.isNotEmpty()) {
@@ -290,8 +309,14 @@ private fun CartaoAnoAAno(a: AnoAAno, moeda: MoedaComparacao) {
     }
 }
 
-private fun dicaAnoAAno(moeda: MoedaComparacao, nota: String?): String = buildString {
-    append(
+private fun dicaAnoAAno(moeda: MoedaComparacao, nota: String?, soAcoes: Boolean): String = buildString {
+    if (soAcoes) {
+        append(
+            "Só ações: o valor das ações em cada fim de mês (tab Ações Histórico), com os dividendos delas e sem os ETFs nem as " +
+                "obrigações. Cada compra ou venda conta pelos dias em que o dinheiro esteve investido, por isso um reforço " +
+                "não conta como ganho. O S&P 500 e o mundo (FTSE All-World) contam com os dividendos.",
+        )
+    } else append(
         "Da tab Evolução Patrimonial (rentabilidade ano a ano). A carteira são as ações e os ETFs, com dividendos, sem " +
             "contar o dinheiro que entrou ou saiu: é a rentabilidade de cada mês da folha, encadeada. O S&P 500 e o mundo " +
             "(FTSE All-World, o índice do VWCE) contam com os dividendos.",
@@ -304,8 +329,8 @@ private fun dicaAnoAAno(moeda: MoedaComparacao, nota: String?): String = buildSt
             " Em dólares, a taxa sem risco é a dos bilhetes do Tesouro dos EUA a 3 meses."
         },
     )
-    append("\n\nVerde: a carteira à frente do S&P 500 nesse ano; vermelho: atrás. O ano corrente vai até hoje.")
-    nota?.takeIf { it.isNotBlank() }?.let { append("\n\nComo se lê, na folha: ").append(it.replaceFirstChar { c -> c.lowercase() }) }
+    append("\n\nVerde: à frente do S&P 500 nesse ano; vermelho: atrás. O ano corrente vai até hoje.")
+    nota?.takeIf { it.isNotBlank() && !soAcoes }?.let { append("\n\nComo se lê, na folha: ").append(it.replaceFirstChar { c -> c.lowercase() }) }
 }
 
 @Composable
@@ -370,13 +395,13 @@ internal fun estiloQueCabeEm(textos: List<String>, largura: Dp, base: TextStyle)
 
 /** A carteira menos a referência escolhida, ano a ano, em barras que crescem do meio (verde à frente, vermelho atrás). */
 @Composable
-private fun CartaoDiferencas(o: OndeEstou) {
+private fun CartaoDiferencas(o: OndeEstou, soAcoes: Boolean) {
     var rotulo by rememberSaveable { mutableStateOf(Referencia.SP500.rotulo) }
     val r = Referencia.entries.firstOrNull { it.rotulo == rotulo } ?: Referencia.SP500
     val c = o.contra(r) ?: return
     Cartao(
         "Diferença em cada ano",
-        dica = "A rentabilidade da carteira menos a da referência, em pontos percentuais, em cada ano (${o.moeda.rotulo.lowercase()}). " +
+        dica = "A rentabilidade ${if (soAcoes) "das ações" else "da carteira"} menos a da referência, em pontos percentuais, em cada ano (${o.moeda.rotulo.lowercase()}). " +
             "O primeiro ano começa no fim de setembro e o corrente vai até hoje.",
     ) {
         Filtros(Referencia.entries.map { it.rotulo }, r.rotulo, compacto = true, quebrar = true) { rotulo = it }
@@ -430,7 +455,7 @@ private fun CartaoDiferencas(o: OndeEstou) {
 
 /** Quanto valem 100 investidos no início, no fim de cada ano: a carteira, os dois índices e a taxa sem risco. */
 @Composable
-private fun CartaoCrescimento(a: AnoAAno, moeda: MoedaComparacao) {
+private fun CartaoCrescimento(a: AnoAAno, moeda: MoedaComparacao, soAcoes: Boolean) {
     val pontos = remember(a, moeda) { Objetivos.crescimento(a, moeda) }
     if (pontos.size < 2) return
     var escolhido by remember(pontos) { mutableStateOf<Int?>(null) }
@@ -440,7 +465,7 @@ private fun CartaoCrescimento(a: AnoAAno, moeda: MoedaComparacao) {
     val ultimo = a.anos.last()
     Cartao(
         a.desde?.let { "100 investidos em $it" } ?: "100 investidos no início",
-        dica = "Cada ano da tabela encadeado (${moeda.rotulo.lowercase()}): o que valiam 100 postos na carteira, no S&P 500, " +
+        dica = "Cada ano da tabela encadeado (${moeda.rotulo.lowercase()}): o que valiam 100 postos ${if (soAcoes) "nas tuas ações" else "na carteira"}, no S&P 500, " +
             "no mundo e a render a taxa sem risco no início, no fim de cada ano e hoje. Não conta o dinheiro que entrou " +
             "depois: é a rentabilidade, não o teu património. Toca ou arrasta no gráfico para ver um ano.",
     ) {
@@ -450,7 +475,7 @@ private fun CartaoCrescimento(a: AnoAAno, moeda: MoedaComparacao) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LinhaLegendas {
-            Legenda(corCarteira, "Carteira", Formatos.numero(p.carteira, 0))
+            Legenda(corCarteira, if (soAcoes) SO_ACOES else "Carteira", Formatos.numero(p.carteira, 0))
             Legenda(Paleta.dourado, "S&P 500", Formatos.numero(p.sp500, 0))
             Legenda(corMundo, "Mundo", Formatos.numero(p.mundo, 0))
             Legenda(Paleta.cinzento, "Sem risco", Formatos.numero(p.semRisco, 0), tracejado = true)
@@ -462,7 +487,7 @@ private fun CartaoCrescimento(a: AnoAAno, moeda: MoedaComparacao) {
         }
         val fim = pontos.last()
         Text(
-            "Hoje valem ${Formatos.numero(fim.carteira, 0)} na carteira, ${Formatos.numero(fim.sp500, 0)} no S&P 500, " +
+            "Hoje valem ${Formatos.numero(fim.carteira, 0)} ${if (soAcoes) "nas ações" else "na carteira"}, ${Formatos.numero(fim.sp500, 0)} no S&P 500, " +
                 "${Formatos.numero(fim.mundo, 0)} no mundo e ${Formatos.numero(fim.semRisco, 0)} sem risco.",
             style = MaterialTheme.typography.bodySmall,
         )

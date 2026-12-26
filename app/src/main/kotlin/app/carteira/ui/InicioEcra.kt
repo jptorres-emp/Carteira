@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.alertas.Alerta
 import app.carteira.alertas.TipoAlerta
+import app.carteira.dados.SoAcoes
 import app.carteira.dados.ItemWatchlist
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
@@ -403,7 +404,7 @@ private fun CartaoContraIndiceHoje(d: Dados, des: Desempenho, vm: CarteiraViewMo
         // até ao último mês que tem o S&P 500 (o mês em curso pode ainda não o ter).
         val ytdPontos = remember(d) { Ytd.calcular(d.evolucao)?.pontos.orEmpty() }
         val acoesPontos = remember(d) {
-            d.serieAcoes?.takeIf { it.confiavel }?.let { s ->
+            SoAcoes.serie(d)?.takeIf { it.confiavel }?.let { s ->
                 RentabilidadeMensal.base(s.meses, "YTD")?.let { b ->
                     RentabilidadeMensal.acumulada(s.meses, RentabilidadeMensal.sp500Mensal(d.evolucao), b)
                 }

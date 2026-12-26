@@ -120,6 +120,9 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   «Rentabilidade ano a ano» da folha (ponte v10): com dividendos e sem contar o dinheiro que entrou ou saiu. Por
   baixo, o ganho em dinheiro: o valor no fim do ano menos o do início, menos os reforços, mais os dividendos (em
   euros, o início e o fim ao câmbio do BCE do fim de cada ano, por isso o ganho inclui o que o dólar mexeu).
+  «Só ações» (`dados/SoAcoes.kt`), nos Objetivos e na Rentabilidade por ano, troca a carteira pelas ações sozinhas: o valor
+  de cada fim de mês da tab Ações Histórico, sem os ETFs, com os dividendos delas e cada compra ou venda pesada pelos
+  dias (Modified Dietz), contra os mesmos índices.
   O cartão **Rendimentos no futuro** (`dados/Projecoes.kt`) projeta o rendimento em dinheiro daqui a 1, 3, 5, 10,
   20 e 30 anos como os simuladores de reforma e as calculadoras de dividendos: Monte Carlo (2 000 percursos de
   mercado, mês a mês, retornos lognormais, semente fixa) com a mediana e o intervalo dos percentis 10 a 90,

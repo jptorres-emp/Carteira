@@ -1,3 +1,8 @@
+1.34.0
+- Compara só as ações com o S&P 500, sem ETFs nem obrigações: em Objetivos e em Património, na rentabilidade por ano.
+- Rentabilidade por ano: mostra também quanto rendeu o S&P 500 em cada ano.
+- Mês a mês, só ações: cada compra conta pelos dias em que o dinheiro esteve investido.
+
 1.33.0
 - Património em quatro vistas: Evolução, Plano, Ativos e Rendimento, com o total sempre no topo.
 - Património: um cartão de segurança, com os meses de despesas que a reserva paga e quanto cairia num crash.

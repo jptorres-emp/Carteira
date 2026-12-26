@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.carteira.dados.SoAcoes
 import app.carteira.dados.Dados
 import app.carteira.dados.Desempenho
 import app.carteira.dados.DesempenhoParte
@@ -73,7 +74,7 @@ fun DesempenhoEcra(estado: Estado, vm: CarteiraViewModel) {
         if (parte == Parte.ACOES) {
             val tens = p.contraIndice.filter { it.aberta }
             if (tens.size >= 2) item { CartaoMelhoresPiores(tens, vm) }
-            d.serieAcoes?.let { serie -> item { CartaoMesAMesAcoes(d, serie) } }
+            SoAcoes.serie(d)?.let { serie -> item { CartaoMesAMesAcoes(d, serie) } }
         }
         if (parte == Parte.ETFS) des.obrigacoes?.let { o -> item { CartaoObrigacoes(o) } }
         item { EntradaContraIndice(p) { vm.irPara(Ecra.Indice) } }
@@ -328,7 +329,7 @@ private fun ColunaVs(titulo: String, lista: List<Rentabilidade>, modifier: Modif
 @Composable
 private fun CartaoMesAMesAcoes(d: Dados, s: SerieAcoes) {
     val dica = "Da tab Ações Histórico: as ações que tinhas no fim de cada mês × o fecho desse dia, em dólares, sem os ETFs " +
-        "e sem dividendos; cada mês sem o dinheiro que entrou ou saiu, encadeado, como o YTD da carteira. O S&P 500 é o da " +
+        "e sem dividendos; cada mês sem o dinheiro que entrou ou saiu (cada compra ou venda conta pelos dias em que esteve investida), encadeado, como o YTD da carteira. O S&P 500 é o da " +
         "tab Evolução Patrimonial (só o preço). O mês em curso usa o total das ações da Carteira, ao vivo.\n\nOs meses " +
         "fechados ficam em valor na folha: a Google não deixa a ponte ler as cotações antigas do GOOGLEFINANCE. A ponte " +
         "fixa cada fim de mês com o valor que vê nos últimos 7 dias do mês (quando abres a app ou os alertas correm).\n\n" +

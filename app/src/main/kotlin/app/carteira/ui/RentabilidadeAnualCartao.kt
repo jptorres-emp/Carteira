@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.carteira.dados.AnoDaCarteira
 import app.carteira.dados.Dados
 import app.carteira.dados.MoedaComparacao
+import app.carteira.dados.SoAcoes
 import app.carteira.dados.RentabilidadeAnual
 import kotlin.math.abs
 
@@ -35,23 +36,29 @@ internal fun CartaoRentabilidadeAnual(
     moeda: MoedaComparacao,
     aoMudarMoeda: (MoedaComparacao) -> Unit,
     aoComparar: () -> Unit,
+    querSoAcoes: Boolean,
+    aoMudarSoAcoes: (Boolean) -> Unit,
 ) {
-    val anos = remember(d, moeda) { RentabilidadeAnual.anos(d, moeda) }
-    val tabela = d.anoAAno ?: return
+    val dasAcoes = remember(d) { SoAcoes.anoAAno(d) }
+    val soAcoes = querSoAcoes && dasAcoes != null
+    val anos = remember(d, moeda, soAcoes) { RentabilidadeAnual.anos(d, moeda, soAcoes) }
+    val tabela = (if (soAcoes) dasAcoes else d.anoAAno) ?: return
     if (anos.isEmpty()) return
     val dinheiro = { x: Double -> if (moeda == MoedaComparacao.EUR) Formatos.eurSinal(x) else Formatos.usdSinal(x) }
     Cartao(
         "Rentabilidade da carteira por ano",
         acao = "Comparar",
         aoAcao = aoComparar,
-        dica = dicaRentabilidadeAnual(moeda),
+        dica = dicaRentabilidadeAnual(moeda, soAcoes),
     ) {
+        if (dasAcoes != null) SeletorSoAcoes(soAcoes, aoMudarSoAcoes)
         TextoPequeno("Quanto rendeu de 1 de janeiro a 31 de dezembro, com dividendos e sem contar os reforços.")
         Filtros(MoedaComparacao.entries.map { it.rotulo }, moeda.rotulo, compacto = true) { r -> aoMudarMoeda(MoedaComparacao.de(r)) }
         LinhasDosAnos(anos.reversed(), dinheiro)
         HorizontalDivider(color = corBordaCartao())
         val desde = "desde ${tabela.desde ?: "o início"}"
         tabela.porAno(moeda)?.carteira?.let { LinhaValor("Por ano, $desde", Formatos.pctSinal(it), cor = corDoSinal(it), destaque = true) }
+        tabela.porAno(moeda)?.sp500?.let { LinhaValor("S&P 500 por ano", Formatos.pctSinal(it)) }
         // Só com todos os anos: uma soma a que falte um ano enganava.
         if (anos.all { it.ganho != null }) {
             val total = anos.sumOf { it.ganho ?: 0.0 }
@@ -95,7 +102,10 @@ private fun LinhasDosAnos(anos: List<AnoDaCarteira>, dinheiro: (Double) -> Strin
                     Text(it, style = estiloPequeno, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
-            BarraDivergente(y.rentabilidade, escala, Modifier.weight(1f).padding(horizontal = 8.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                BarraDivergente(y.rentabilidade, escala)
+                y.sp500?.let { TextoPequeno("S&P 500 ${Formatos.pctSinal(it)}") }
+            }
             Column(Modifier.width(larguraValor), horizontalAlignment = Alignment.End) {
                 Text(
                     Formatos.pctSinal(y.rentabilidade),
@@ -112,10 +122,16 @@ private fun LinhasDosAnos(anos: List<AnoDaCarteira>, dinheiro: (Double) -> Strin
     }
 }
 
-private fun dicaRentabilidadeAnual(moeda: MoedaComparacao): String =
-    "A percentagem é a da tab Evolução Patrimonial (rentabilidade ano a ano): as ações e os ETFs, com dividendos, sem contar " +
-        "o dinheiro que entrou ou saiu. O primeiro ano só começa no fim de setembro e o corrente vai até hoje.\n\n" +
-        "O valor por baixo é o que a carteira deu nesse ano: o que valia no fim menos o que valia no início, menos os " +
+private fun dicaRentabilidadeAnual(moeda: MoedaComparacao, soAcoes: Boolean): String =
+    (
+        if (soAcoes) {
+            "Só as ações, sem os ETFs nem as obrigações: o valor delas em cada fim de mês (tab Ações Histórico), com os dividendos"
+        } else {
+            "A percentagem é a da tab Evolução Patrimonial (rentabilidade ano a ano): as ações e os ETFs, com dividendos"
+        }
+    ) + ", sem contar o dinheiro que entrou ou saiu. Cada compra ou venda conta pelos dias em que o dinheiro esteve investido." +
+        " O primeiro ano só começa no fim de setembro e o corrente vai até hoje.\n\n" +
+        "O valor por baixo é o que deu nesse ano: o que valia no fim menos o que valia no início, menos os " +
         "reforços, mais os dividendos (brutos)." +
         if (moeda == MoedaComparacao.EUR) {
             " Em euros, conta também o que o dólar subiu ou desceu."

@@ -11,6 +11,8 @@ data class AnoDaCarteira(
     val rentabilidade: Double,
     /** O que valia no fim − o que valia no início − reforços + dividendos; null se faltar algum destes. */
     val ganho: Double?,
+    /** O S&P 500 com dividendos no mesmo período e na mesma moeda. */
+    val sp500: Double? = null,
 )
 
 /**
@@ -20,14 +22,20 @@ data class AnoDaCarteira(
 object RentabilidadeAnual {
 
     /** Do primeiro ano para o corrente; vazio se a ponte não trouxer a tabela. */
-    fun anos(d: Dados, moeda: MoedaComparacao): List<AnoDaCarteira> {
+    fun anos(d: Dados, moeda: MoedaComparacao, soAcoes: Boolean = false): List<AnoDaCarteira> {
+        if (soAcoes) {
+            return SoAcoes.anoAAno(d)?.anos.orEmpty().mapNotNull { a ->
+                val r = a.em(moeda).carteira ?: return@mapNotNull null
+                AnoDaCarteira(a.ano, a.periodo, a.parcial, r, SoAcoes.ganho(d, a, moeda), a.em(moeda).sp500)
+            }
+        }
         val tabela = d.anoAAno?.anos ?: return emptyList()
         val serie = d.evolucao.sortedBy { it.mes }
         val dividendos = Historico.dividendosMensais(d)
         return tabela.mapNotNull { a ->
             val r = a.em(moeda).carteira ?: return@mapNotNull null
             val anterior = tabela.firstOrNull { it.ano == a.ano - 1 }
-            AnoDaCarteira(a.ano, a.periodo, a.parcial, r, ganho(a, anterior, serie, dividendos, d.cambioMensal, moeda))
+            AnoDaCarteira(a.ano, a.periodo, a.parcial, r, ganho(a, anterior, serie, dividendos, d.cambioMensal, moeda), a.em(moeda).sp500)
         }
     }
 
@@ -61,7 +69,7 @@ object RentabilidadeAnual {
     }
 
     /** O câmbio com que o primeiro ano começou, tirado das duas rentabilidades: (1 + em euros) = (1 + em dólares) × fim ÷ início. */
-    private fun cambioNoInicio(a: AnoComparado): Double? {
+    internal fun cambioNoInicio(a: AnoComparado): Double? {
         val usd = a.usd.carteira ?: return null
         val eur = a.eur.carteira ?: return null
         val fim = a.cambioFim ?: return null

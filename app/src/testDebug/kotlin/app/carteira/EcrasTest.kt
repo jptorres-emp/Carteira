@@ -735,6 +735,10 @@ class EcrasTest {
                     esperar(Formatos.usdSinal(1_357.0))
                     esperar("+11,0%")
                     foto("11q-patrimonio-rentabilidade-anual-dolares")
+                    tocar("Só ações")
+                    esperar("S&P 500 por ano")
+                    foto("11r-patrimonio-rentabilidade-so-acoes")
+                    tocar("Carteira toda")
                     assertEquals("Em dólares", vm.estado.value.prefs.moedaObjetivos)
                     tocar("Comparar")
                     esperar("Onde me situo")
@@ -1688,6 +1692,20 @@ class EcrasTest {
         foto("60g-objetivos-dolares")
         deslizarPara(5)
         esperar("Hoje valem 154 na carteira, 185 no S&P 500, 182 no mundo e 120 sem risco.")
+
+        // Só as ações: os índices ficam iguais e a carteira dá lugar às ações, também na Rentabilidade por ano.
+        deslizarPara(0)
+        tocar("Só ações")
+        esperar("Onde me situo · em dólares · só ações")
+        foto("60h-objetivos-so-acoes")
+        deslizarPara(3)
+        foto("60i-objetivos-so-acoes-ano-a-ano")
+        deslizarPara(5)
+        esperar("nas ações, 185 no S&P 500, 182 no mundo e 120 sem risco.")
+        assertTrue(app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getBoolean("comparar_so_acoes", false))
+        deslizarPara(0)
+        tocar("Carteira toda")
+        esperar("+11,0%")
 
         // Voltar leva ao Mais; o atalho dos widgets abre o ecrã por cima do Mais.
         tocarDescricao("Voltar")

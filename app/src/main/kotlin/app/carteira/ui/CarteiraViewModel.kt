@@ -126,6 +126,8 @@ data class Preferencias(
     val irsRendimentos: Boolean = true,
     /** A moeda do ecrã Objetivos (e do widget dos objetivos): "Em euros" ou "Em dólares". */
     val moedaObjetivos: String = MoedaComparacao.EUR.rotulo,
+    /** Comparar só as ações com os índices (Objetivos e Rentabilidade por ano). */
+    val soAcoes: Boolean = false,
 )
 
 /** Ecrãs que podem abrir ao entrar na app. */
@@ -327,6 +329,7 @@ class CarteiraViewModel(
         basePesos = repositorio.basePesos,
         irsRendimentos = repositorio.irsRendimentos,
         moedaObjetivos = MoedaComparacao.de(repositorio.moedaObjetivos).rotulo,
+        soAcoes = repositorio.compararSoAcoes,
     )
 
     private fun nomeDoEcra(e: Ecra) = when (e) {
@@ -346,6 +349,7 @@ class CarteiraViewModel(
         repositorio.basePesos = nova.basePesos
         repositorio.irsRendimentos = nova.irsRendimentos
         repositorio.moedaObjetivos = nova.moedaObjetivos
+        repositorio.compararSoAcoes = nova.soAcoes
         _estado.update { it.copy(prefs = nova) }
         // O reforço habitual, as frações, o ETF e a moeda mudam o que os widgets mostram.
         Widgets.atualizarTodos(getApplication())
@@ -358,6 +362,8 @@ class CarteiraViewModel(
     fun escolherBasePesos(base: String) = definirPreferencias(_estado.value.prefs.copy(basePesos = base))
 
     fun escolherIrsRendimentos(comIrs: Boolean) = definirPreferencias(_estado.value.prefs.copy(irsRendimentos = comIrs))
+
+    fun compararSoAcoes(sim: Boolean) = definirPreferencias(_estado.value.prefs.copy(soAcoes = sim))
 
     fun escolherMoedaObjetivos(moeda: MoedaComparacao) = definirPreferencias(_estado.value.prefs.copy(moedaObjetivos = moeda.rotulo))
 
