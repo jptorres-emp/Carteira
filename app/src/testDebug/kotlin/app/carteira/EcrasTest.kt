@@ -1006,7 +1006,13 @@ class EcrasTest {
             .put(saldo(null, "Conta mista (exemplo)", 3_600.0, 3_600.0, 0.02, livre = false))
             .put(saldo("CONTA MISTA", "Cripto (exemplo)", 600.0, 500.0, 0.0))
             .put(saldo("CONTA MISTA", "Dinheiro por investir", 3_000.0, 3_000.0, 0.02, ligado = true))
+        fun tipos(vararg v: Pair<String, Double>) =
+            org.json.JSONArray(v.map { (t, x) -> JSONObject().put("tipo", t).put("valorEur", x).put("investidoEur", x) })
+        val agora = tipos("Ações (Carteira)" to 12_550.76, "ETFs (Carteira)" to 5_343.65, "Certificados" to 7_350.0, "PPR" to 3_050.0, "Cripto" to 600.0, "Contas" to 3_000.0)
+        val outubro = tipos("Ações (Carteira)" to 12_100.0, "ETFs (Carteira)" to 5_200.0, "Certificados" to 7_335.0, "PPR" to 3_050.0, "Cripto" to 638.37, "Contas" to 2_800.0)
         raiz.getJSONObject("dados").put("saldos", saldos)
+            .put("patrimonioPorTipo", JSONObject().put("totalEur", 31_894.41).put("tipos", agora))
+            .put("fechos", org.json.JSONArray().put(JSONObject().put("mes", "2026-10").put("tipos", outubro)))
         return raiz.toString()
     }
 
@@ -1057,6 +1063,22 @@ class EcrasTest {
         assertEquals(7_400.5, mudancas.getJSONObject(0).getDouble("depois"), 1e-9)
         assertEquals("CONTA MISTA", mudancas.getJSONObject(1).getString("grupo"))
         assertEquals("valor", mudancas.getJSONObject(1).getString("campo"))
+    }
+
+    /** Com os fechos do mês (ponte v12), a Evolução diz o que mudou em cada tipo de ativo desde o último. */
+    @Test
+    fun oQueMudouDesdeOUltimoFecho() {
+        abrir(dados = comSaldos())
+        esperar("Ações hoje")
+        tocarSeparador("Património")
+        verPatrimonio("Evolução")
+        deslizarPara(3)
+        esperar("O que mudou")
+        esperar("Desde o fecho de outubro de 2026, até agora")
+        esperar(Formatos.eurSinal(450.76, 0))
+        esperar("Sem mudança: PPR.")
+        esperar(Formatos.eurSinal(771.04, 0))
+        foto("13f-o-que-mudou")
     }
 
     private fun escrever(descricao: String, texto: String) {

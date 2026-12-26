@@ -74,3 +74,36 @@ class EdicaoSaldos(private val saldos: List<Saldo>, textos: Map<String, String>,
         fun chave(s: Saldo, campo: CampoSaldo): String = "${s.grupo.orEmpty()}|${s.nome}|${campo.ponte}"
     }
 }
+
+/** Quanto havia em cada tipo de ativo quando se fechou o mês. */
+data class FechoMes(val mes: String, val tipos: List<TipoPatrimonio>)
+
+data class MudancaTipo(val tipo: String, val antesEur: Double, val depoisEur: Double) {
+    val diferencaEur: Double get() = depoisEur - antesEur
+}
+
+/** De onde veio a mudança do património entre dois meses seguidos (ou do último fecho até agora), por tipo de ativo. */
+data class MudancaMes(val mes: String, val desde: String, val agora: Boolean, val tipos: List<MudancaTipo>) {
+    val totalEur: Double get() = tipos.sumOf { it.diferencaEur }
+
+    companion object {
+        /** Do mais antigo para o mais recente; o mês corrente compara o valor de agora com o último fecho antes dele. */
+        fun de(d: Dados): List<MudancaMes> {
+            val corrente = d.meta.hoje.take(7)
+            val fechados = d.fechos.filter { it.mes < corrente }.sortedBy { it.mes }
+            val meses = fechados.zipWithNext()
+                .filter { (a, b) -> AnalisePatrimonio.mesesEntre(a.mes, b.mes) == 1L }
+                .map { (a, b) -> comparar(b.mes, a, b.tipos, agora = false) }
+            val hoje = d.patrimonioPorTipo?.tipos
+            val ultimo = fechados.lastOrNull()?.takeIf { corrente.length == 7 && AnalisePatrimonio.mesesEntre(it.mes, corrente) == 1L }
+            return if (hoje != null && ultimo != null) meses + comparar(corrente, ultimo, hoje, agora = true) else meses
+        }
+
+        private fun comparar(mes: String, antes: FechoMes, depois: List<TipoPatrimonio>, agora: Boolean): MudancaMes {
+            val a = antes.tipos.associate { it.tipo to it.valorEur }
+            val b = depois.associate { it.tipo to it.valorEur }
+            val tipos = (b.keys + a.keys).map { MudancaTipo(it, a[it] ?: 0.0, b[it] ?: 0.0) }
+            return MudancaMes(mes, antes.mes, agora, tipos.sortedByDescending { kotlin.math.abs(it.diferencaEur) })
+        }
+    }
+}

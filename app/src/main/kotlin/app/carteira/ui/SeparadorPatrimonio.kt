@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
 import app.carteira.dados.MoedaComparacao
+import app.carteira.dados.MudancaMes
 import app.carteira.dados.ProjecaoRendimentos
 import app.carteira.dados.Rendimentos
 
@@ -124,6 +126,8 @@ private fun LazyListScope.itensEvolucao(
             ) { GraficoPatrimonio(a) }
         }
     }
+    val mudancas = MudancaMes.de(d)
+    if (mudancas.isNotEmpty()) item { CartaoOQueMudou(mudancas) }
     if (a != null && a.anos.isNotEmpty()) item { CartaoAnoAAno(a) }
     // Quanto a carteira rendeu em cada ano, de 1 de janeiro a 31 de dezembro.
     if (d.anoAAno?.anos?.isNotEmpty() == true) {
@@ -149,6 +153,41 @@ private fun LazyListScope.itensEvolucao(
         }
     }
     if (registo != null && !registo.naAltura) item { LinhaRegisto(registo, vm) }
+}
+
+/** De onde veio a mudança: quanto subiu ou desceu cada tipo de ativo entre dois fechos do mês, ou desde o último. */
+@Composable
+private fun CartaoOQueMudou(mudancas: List<MudancaMes>) {
+    // Os 6 mais recentes: cabem numa linha de filtros.
+    val meses = mudancas.takeLast(6)
+    var escolhido by rememberSaveable { mutableStateOf(meses.last().mes) }
+    val m = meses.firstOrNull { it.mes == escolhido } ?: meses.last()
+    Cartao(
+        "O que mudou",
+        dica = "Compara quanto tinhas em cada tipo de ativo em dois fechos do mês (tab Fechos do Mês). Junta as entradas e o " +
+            "que rendeu. Passar dinheiro de uma conta para ações desce as contas e sobe as ações: o total fica igual.",
+    ) {
+        if (meses.size > 1) Filtros(meses.map { mesCurto(it.mes) }, mesCurto(m.mes)) { r -> meses.firstOrNull { mesCurto(it.mes) == r }?.let { escolhido = it.mes } }
+        TextoPequeno(if (m.agora) "Desde o fecho de ${mesLongo(m.desde)}, até agora" else "${maiuscula(mesLongo(m.mes))}, face a ${mesLongo(m.desde)}")
+        val (mexeram, iguais) = m.tipos.partition { kotlin.math.abs(it.diferencaEur) >= 0.5 }
+        mexeram.forEach { t ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.tipo, style = MaterialTheme.typography.bodyMedium)
+                    TextoPequeno("${Formatos.eur(t.antesEur, 0)} → ${Formatos.eur(t.depoisEur, 0)}")
+                }
+                Text(
+                    Formatos.eurSinal(t.diferencaEur, 0),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = legivel(if (t.diferencaEur >= 0) Paleta.verde else Paleta.vermelho),
+                )
+            }
+        }
+        if (iguais.isNotEmpty()) TextoPequeno("Sem mudança: " + iguais.joinToString(", ") { it.tipo } + ".")
+        HorizontalDivider(color = corBordaCartao())
+        LinhaValor("Total", Formatos.eurSinal(m.totalEur, 0), destaque = true)
+    }
 }
 
 // ───────────────────────────── Registo do mês ─────────────────────────────

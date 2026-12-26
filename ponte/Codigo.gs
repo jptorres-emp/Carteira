@@ -35,6 +35,8 @@ const CHAVE = '__CHAVE__';
 // v11: a coluna «Seguir» (★) da Watchlist, que a app mostra nos favoritos.
 // v12: os saldos da tab Investimentos (contas, certificados, PPR…) para os editar na app, e o fecho do mês numa só vez:
 //     grava os saldos, o Net Worth, o Portefólio ($) e o S&P500 ($) do mês; em dezembro também o câmbio e os fechos do ano.
+//     Cada fecho guarda também quanto havia em cada tipo de ativo (tab «Fechos do Mês», que a ponte cria), para a app
+//     mostrar o que mudou de um mês para o outro.
 const VERSAO_PONTE = 12;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
@@ -236,6 +238,7 @@ function lerTudo_(indice) {
   const alocacao = opcional_(avisos, 'Investimentos (alocação ideal)', lerAlocacao_, null);
   // Ponte v12: os saldos que se podem editar na app.
   const saldos = opcional_(avisos, 'Investimentos (saldos)', lerSaldos_, []);
+  const fechos = opcional_(avisos, 'Fechos do Mês', lerFechos_, []);
   // Ponte v9: os limites de cada critério das camadas, para a checklist das empresas da Watchlist e das posições.
   const criteriosCamadas = opcional_(avisos, 'Regras da Carteira (critérios das camadas)', lerCriteriosCamadas_, null);
   const checklistPosicoes = opcional_(avisos, 'Regras da Carteira (camadas das posições)', lerChecklistPosicoes_, {});
@@ -277,6 +280,7 @@ function lerTudo_(indice) {
     serieAcoes: serieAcoes,
     alocacao: alocacao,
     saldos: saldos,
+    fechos: fechos,
     criteriosCamadas: criteriosCamadas,
     anoAAno: anoAAno
   };
@@ -1941,6 +1945,8 @@ function fecharMes_(p) {
 
   const extras = [];
   const avisos = [];
+  try { guardarFecho_(mes); }
+  catch (err) { avisos.push('Detalhe por tipo de ativo: ' + String((err && err.message) || err)); }
   if (eCorrente || dia <= 5) {
     const agora = valoresDeAgora_();
     [['Portefólio ($)', agora.portefolioUsd], ['S&P500 ($)', agora.spyUsd]].forEach(function (x) {
@@ -1964,6 +1970,51 @@ function fecharMes_(p) {
     if (faltam > 0) avisos.push('Faltam ' + faltam + (faltam === 1 ? ' dia' : ' dias') + ' para o fim do mês: podes fechar outra vez até lá.');
   }
   return { mensagem: msg, aviso: avisos.length ? avisos.join(' ') : null, linha: r.linha };
+}
+
+const TAB_FECHOS = 'Fechos do Mês';
+const COLUNAS_FECHOS = ['Mês', 'Tipo de ativo', 'Valor (€)', 'Investido (€)', 'Fechado a'];
+
+/** Guarda quanto havia em cada tipo de ativo; fechar o mesmo mês outra vez substitui as linhas dele. */
+function guardarFecho_(mes) {
+  const tipos = lerPatrimonioPorTipo_().tipos;
+  if (!tipos.length) throw new Error('a tabela por tipo de ativo está vazia');
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(TAB_FECHOS);
+  if (!sh) {
+    sh = ss.insertSheet(TAB_FECHOS, ss.getSheets().length);
+    sh.getRange(1, 1, 1, COLUNAS_FECHOS.length).setValues([COLUNAS_FECHOS]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@');
+    sh.getRange('C:D').setNumberFormat('#,##0.00');
+  }
+  const n = sh.getLastRow();
+  const antigas = n > 1 ? sh.getRange(2, 1, n - 1, COLUNAS_FECHOS.length).getValues() : [];
+  const outras = antigas.filter(function (l) { return mesDoFecho_(l[0]) !== mes && l[1] !== ''; });
+  const agora = Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy HH:mm');
+  const novas = tipos.map(function (x) { return [mes, x.tipo, x.valorEur, x.investidoEur === null ? '' : x.investidoEur, agora]; });
+  const todas = outras.concat(novas);
+  sh.getRange(2, 1, todas.length, COLUNAS_FECHOS.length).setValues(todas);
+  // Se este fecho tem menos linhas do que o que substituiu, limpa o que sobrou no fim.
+  if (antigas.length > todas.length) sh.getRange(2 + todas.length, 1, antigas.length - todas.length, COLUNAS_FECHOS.length).clearContent();
+}
+
+/** O mês escrito como texto ("2026-12") ou, se a folha o tiver passado a data, a data. */
+function mesDoFecho_(x) {
+  return x instanceof Date ? Utilities.formatDate(x, fuso_(), 'yyyy-MM') : norm_(x);
+}
+
+function lerFechos_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(TAB_FECHOS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  const porMes = {};
+  sh.getRange(2, 1, sh.getLastRow() - 1, COLUNAS_FECHOS.length).getValues().forEach(function (l) {
+    const mes = mesDoFecho_(l[0]);
+    const valor = num_(l[2]);
+    if (!/^\d{4}-\d{2}$/.test(mes) || valor === null || !norm_(l[1])) return;
+    (porMes[mes] = porMes[mes] || []).push({ tipo: norm_(l[1]), valorEur: valor, investidoEur: num_(l[3]) });
+  });
+  return Object.keys(porMes).sort().map(function (m) { return { mes: m, tipos: porMes[m] }; });
 }
 
 /** A célula de uma coluna da tabela EVOLUÇÃO MENSAL na linha do mês. */

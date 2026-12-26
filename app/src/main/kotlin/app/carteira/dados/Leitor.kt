@@ -155,6 +155,15 @@ object Leitor {
                     }.filterNotNull(),
                 )
             },
+            fechos = d.lista("fechos") { o ->
+                val mes = o.texto("mes")
+                val tipos = o.lista("tipos") { t ->
+                    val tipo = t.texto("tipo")
+                    val valor = t.num("valorEur")
+                    if (tipo == null || valor == null) null else TipoPatrimonio(tipo, t.num("investidoEur"), valor, null)
+                }.filterNotNull()
+                if (mes == null || tipos.isEmpty()) null else FechoMes(mes, tipos)
+            }.filterNotNull().sortedBy { it.mes },
             saldos = d.lista("saldos") { o ->
                 val nome = o.texto("nome")
                 val valor = o.num("valorEur")

@@ -52,6 +52,8 @@ data class Dados(
     val anoAAno: AnoAAno? = null,
     /** Os saldos da tab Investimentos que se editam na app (ponte v12). */
     val saldos: List<Saldo> = emptyList(),
+    /** O que havia em cada tipo de ativo em cada fecho do mês (tab Fechos do Mês, ponte v12). */
+    val fechos: List<FechoMes> = emptyList(),
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }
