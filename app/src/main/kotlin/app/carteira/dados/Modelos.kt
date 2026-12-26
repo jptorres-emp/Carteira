@@ -50,6 +50,8 @@ data class Dados(
     val criteriosCamadas: CriteriosCamadas? = null,
     /** Cada ano contra o S&P 500, o mundo e a taxa sem risco (tab Evolução Patrimonial, ponte v10). */
     val anoAAno: AnoAAno? = null,
+    /** Os saldos da tab Investimentos que se editam na app (ponte v12). */
+    val saldos: List<Saldo> = emptyList(),
 ) {
     /** Rentabilidade total de cada ação e mais-valias das vendas, calculadas uma vez por leitura. */
     val historico: Historico by lazy { Historico.de(this) }

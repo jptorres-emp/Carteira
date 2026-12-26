@@ -115,7 +115,7 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                             )
                         }
                         // Registar fica aqui em cima: um botão a flutuar tapava os valores à direita das listas.
-                        if (dados != null && (ecra == Ecra.Resumo || ecra == Ecra.Posicoes)) MenuRegistar(vm)
+                        if (dados != null && (ecra == Ecra.Resumo || ecra == Ecra.Posicoes)) MenuRegistar(vm, fechaComSaldos(estado.dados, Ecra.AtualizarPatrimonio()))
                         IconButton(onClick = { vm.irPara(Ecra.Alertas) }) {
                             BadgedBox(
                                 badge = {
@@ -172,7 +172,8 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
                     Ecra.Indice -> IndiceEcra(estado, vm)
                     Ecra.Reforco -> ReforcoEcra(estado, vm)
                     is Ecra.Registar -> RegistarEcra(estado, vm, ecra)
-                    is Ecra.AtualizarPatrimonio -> AtualizarPatrimonioEcra(estado, vm, ecra)
+                    is Ecra.AtualizarPatrimonio ->
+                        if (fechaComSaldos(estado.dados, ecra)) FecharMesEcra(estado, vm, ecra) else AtualizarPatrimonioEcra(estado, vm, ecra)
                     Ecra.Definicoes -> DefinicoesEcra(estado, vm)
                     Ecra.Alertas -> AlertasEcra(estado, vm)
                 }
@@ -186,7 +187,7 @@ fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAb
 
 /** O "+" da barra de cima: compra ou venda, dividendo ou o património do mês. */
 @Composable
-private fun MenuRegistar(vm: CarteiraViewModel) {
+private fun MenuRegistar(vm: CarteiraViewModel, comSaldos: Boolean) {
     var aberto by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { aberto = true }) {
@@ -196,7 +197,7 @@ private fun MenuRegistar(vm: CarteiraViewModel) {
             listOf(
                 "Compra ou venda" to Ecra.Registar(ModoRegisto.TRANSACAO),
                 "Dividendo" to Ecra.Registar(ModoRegisto.DIVIDENDO),
-                "Património do mês" to Ecra.AtualizarPatrimonio(),
+                (if (comSaldos) "Saldos e fecho do mês" else "Património do mês") to Ecra.AtualizarPatrimonio(),
             ).forEach { (rotulo, destino) ->
                 DropdownMenuItem(
                     text = { Text(rotulo) },
@@ -253,7 +254,7 @@ private fun tituloDe(ecra: Ecra, estado: Estado): String = when (ecra) {
     Ecra.Indice -> "Contra o S&P 500"
     Ecra.Reforco -> "Reforço do mês"
     is Ecra.Registar -> if (ecra.modo == ModoRegisto.DIVIDENDO) "Registar dividendo" else "Registar compra ou venda"
-    is Ecra.AtualizarPatrimonio -> "Atualizar património"
+    is Ecra.AtualizarPatrimonio -> if (fechaComSaldos(estado.dados, ecra)) "Saldos e fecho do mês" else "Atualizar património"
     Ecra.Definicoes -> "Definições"
     Ecra.Alertas -> "Alertas"
 }

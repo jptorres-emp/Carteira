@@ -10,7 +10,7 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 10): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 12): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab

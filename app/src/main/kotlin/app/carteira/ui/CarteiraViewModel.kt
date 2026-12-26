@@ -15,6 +15,7 @@ import app.carteira.atualizacao.FonteAtualizacoes
 import app.carteira.atualizacao.InstalacoesFalhadas
 import app.carteira.atualizacao.Instalador
 import app.carteira.atualizacao.InstaladorAndroid
+import app.carteira.dados.AlteracaoSaldo
 import app.carteira.dados.BasePesos
 import app.carteira.dados.Dados
 import app.carteira.dados.Favoritos
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -97,7 +99,8 @@ sealed interface Ecra {
     ) : Ecra
 
     /** Gravar o património de um mês na folha (mes: "aaaa-mm"; null = o que a app sugere). */
-    data class AtualizarPatrimonio(val mes: String? = null) : Ecra
+    /** soTotal: só o total do mês, à mão (para corrigir um mês antigo), em vez de fechar o mês com os saldos. */
+    data class AtualizarPatrimonio(val mes: String? = null, val soTotal: Boolean = false) : Ecra
     data object Definicoes : Ecra
     data object Alertas : Ecra
 }
@@ -732,6 +735,27 @@ class CarteiraViewModel(
             .put("valor", valor)
         enviar(pedido, aoTerminar)
     }
+
+    /** Grava os saldos mudados na tab Investimentos (ponte v12). */
+    fun gravarSaldos(alteracoes: List<AlteracaoSaldo>, aoTerminar: (Boolean) -> Unit) {
+        enviar(JSONObject().put("acao", "saldos").put("alteracoes", paraPonte(alteracoes)), aoTerminar)
+    }
+
+    /** Grava os saldos e fecha o mês com eles (ponte v12). */
+    fun fecharMes(mes: String, alteracoes: List<AlteracaoSaldo>, aoTerminar: (Boolean) -> Unit) {
+        enviar(JSONObject().put("acao", "fecharMes").put("mes", mes).put("alteracoes", paraPonte(alteracoes)), aoTerminar)
+    }
+
+    private fun paraPonte(alteracoes: List<AlteracaoSaldo>) = JSONArray(
+        alteracoes.map { a ->
+            JSONObject()
+                .put("grupo", a.saldo.grupo ?: JSONObject.NULL)
+                .put("nome", a.saldo.nome)
+                .put("campo", a.campo.ponte)
+                .put("antes", a.antes ?: JSONObject.NULL)
+                .put("depois", a.depois)
+        },
+    )
 
     private fun enviar(pedido: JSONObject, aoTerminar: (Boolean) -> Unit) {
         if (_estado.value.aEnviar) return

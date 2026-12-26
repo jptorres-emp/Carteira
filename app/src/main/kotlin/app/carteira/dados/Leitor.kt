@@ -155,6 +155,21 @@ object Leitor {
                     }.filterNotNull(),
                 )
             },
+            saldos = d.lista("saldos") { o ->
+                val nome = o.texto("nome")
+                val valor = o.num("valorEur")
+                if (nome == null || valor == null) null else Saldo(
+                    grupo = o.texto("grupo"),
+                    nome = nome,
+                    valorEur = valor,
+                    investidoEur = o.num("investidoEur"),
+                    taxa = o.num("taxa"),
+                    valorEditavel = o.optBoolean("valorEditavel"),
+                    ligado = o.optBoolean("ligado"),
+                    investidoEditavel = o.optBoolean("investidoEditavel"),
+                    taxaEditavel = o.optBoolean("taxaEditavel"),
+                )
+            }.filterNotNull(),
             patrimonioPorTipo = d.optJSONObject("patrimonioPorTipo")?.let { p ->
                 PatrimonioPorTipo(
                     totalEur = p.num("totalEur"),

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
     var escolhida by rememberSaveable { mutableStateOf(VISTA_EVOLUCAO) }
     val vista = escolhida.takeIf { it in vistas } ?: VISTA_EVOLUCAO
     val registo = remember(d) { RegistoDoMes.de(d) }
+    val comSaldos = fechaComSaldos(d, Ecra.AtualizarPatrimonio())
     ListaAtualizavel(estado, vm) {
         item {
             if (a != null) {
@@ -68,7 +70,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
             }
         }
         // Só pede atenção quando é altura de gravar; no resto do mês é uma linha no fim da Evolução.
-        if (registo?.naAltura == true) item { CartaoRegistoAgora(registo, a, vm) }
+        if (registo?.naAltura == true) item { CartaoRegistoAgora(registo, a, vm, comSaldos) }
         if (vistas.size > 1) item { Seletor(vistas, vista) { escolhida = it } }
         when (vista) {
             VISTA_EVOLUCAO -> itensEvolucao(d, a, vm, MoedaComparacao.de(estado.prefs.moedaObjetivos), registo, estado.prefs.soAcoes)
@@ -78,6 +80,13 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
             }
             VISTA_ATIVOS -> {
                 if (composicao != null) item { CartaoComposicao(composicao, d.patrimonioPorTipo) }
+                if (comSaldos) {
+                    item {
+                        OutlinedButton(onClick = { vm.irPara(Ecra.AtualizarPatrimonio()) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Editar saldos")
+                        }
+                    }
+                }
                 d.alocacao?.let { alocacao ->
                     if (alocacao.classes.isNotEmpty()) item { CartaoAlocacaoIdeal(alocacao) }
                     if (alocacao.reservaHoje != null || alocacao.quedaHoje != null) item { CartaoSeguranca(alocacao) }
@@ -176,7 +185,7 @@ private data class RegistoDoMes(
 }
 
 @Composable
-private fun CartaoRegistoAgora(r: RegistoDoMes, a: AnalisePatrimonio?, vm: CarteiraViewModel) {
+private fun CartaoRegistoAgora(r: RegistoDoMes, a: AnalisePatrimonio?, vm: CarteiraViewModel, comSaldos: Boolean) {
     Cartao("Registo na folha") {
         Text(
             if (r.emFalta != null) {
@@ -189,7 +198,7 @@ private fun CartaoRegistoAgora(r: RegistoDoMes, a: AnalisePatrimonio?, vm: Carte
             color = if (r.emFalta != null) legivel(Paleta.ambar) else MaterialTheme.colorScheme.onSurface,
         )
         Button(onClick = { vm.irPara(Ecra.AtualizarPatrimonio(r.sugerido)) }, modifier = Modifier.fillMaxWidth()) {
-            Text("Atualizar património")
+            Text(if (comSaldos) "Rever saldos e fechar o mês" else "Atualizar património")
         }
     }
 }

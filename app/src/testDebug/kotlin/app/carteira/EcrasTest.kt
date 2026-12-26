@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalCursorBlinkEnabled
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -986,6 +989,65 @@ class EcrasTest {
         tocar("out/26")
         esperar("31123,37")
         foto("13b-atualizar-outubro")
+    }
+
+    /** A amostra com os saldos da ponte v12: duas contas, um certificado e uma conta repartida, tudo inventado. */
+    private fun comSaldos(): String {
+        val raiz = JSONObject(amostra).put("versaoPonte", 12)
+        fun saldo(grupo: String?, nome: String, valor: Double, investido: Double, taxa: Double, ligado: Boolean = false, livre: Boolean = true) =
+            JSONObject().put("grupo", grupo ?: JSONObject.NULL).put("nome", nome).put("valorEur", valor).put("investidoEur", investido)
+                .put("taxa", taxa).put("valorEditavel", livre).put("ligado", ligado)
+                .put("investidoEditavel", livre && !ligado).put("taxaEditavel", livre)
+        val saldos = org.json.JSONArray()
+            .put(saldo(null, "Ações", 12_550.76, 10_164.34, 0.021, livre = false))
+            .put(saldo(null, "ETFs", 5_343.65, 4_543.0, 0.0, livre = false))
+            .put(saldo(null, "Certificado de Aforro (exemplo)", 7_350.0, 6_900.0, 0.025))
+            .put(saldo(null, "PPR (exemplo)", 3_050.0, 2_800.0, 0.0))
+            .put(saldo(null, "Conta mista (exemplo)", 3_600.0, 3_600.0, 0.02, livre = false))
+            .put(saldo("CONTA MISTA", "Cripto (exemplo)", 600.0, 500.0, 0.0))
+            .put(saldo("CONTA MISTA", "Dinheiro por investir", 3_000.0, 3_000.0, 0.02, ligado = true))
+        raiz.getJSONObject("dados").put("saldos", saldos)
+        return raiz.toString()
+    }
+
+    /** Edita os saldos e fecha o mês com eles; só vai para a ponte o que mudou, com o valor que lá estava. */
+    @Test
+    fun editaOsSaldosEFechaOMes() {
+        val fonte = abrir(dados = comSaldos())
+        esperar("Ações hoje")
+        tocarDescricao("Registar")
+        tocar("Saldos e fecho do mês")
+        esperar("Património com estes saldos")
+        esperar(Formatos.eur(31_894.41, 2))
+        esperar("Conta Mista")
+        foto("13c-fechar-mes")
+        escrever("Valor atual: Certificado de Aforro (exemplo)", "7400,50")
+        escrever("Valor atual: Dinheiro por investir", "2900")
+        esperar("antes " + Formatos.eur(7_350.0, 2))
+        esperar(Formatos.eur(31_844.91, 2))
+        foto("13d-fechar-mes-mudado")
+        // Um texto que não é número não deixa gravar.
+        escrever("Valor atual: PPR (exemplo)", "abc")
+        esperar("Há um valor inválido.")
+        compose.onNodeWithText("Guardar só os saldos").assertIsNotEnabled()
+        escrever("Valor atual: PPR (exemplo)", "3050")
+        compose.onNodeWithText("Guardar só os saldos").assertIsEnabled()
+        rolarEtocar("Fechar novembro")
+        val pedido = fonte.ultimoPedido!!
+        assertEquals("fecharMes", pedido.getString("acao"))
+        assertEquals("2026-11", pedido.getString("mes"))
+        val mudancas = pedido.getJSONArray("alteracoes")
+        assertEquals(2, mudancas.length())
+        assertEquals(7_350.0, mudancas.getJSONObject(0).getDouble("antes"), 1e-9)
+        assertEquals(7_400.5, mudancas.getJSONObject(0).getDouble("depois"), 1e-9)
+        assertEquals("CONTA MISTA", mudancas.getJSONObject(1).getString("grupo"))
+        assertEquals("valor", mudancas.getJSONObject(1).getString("campo"))
+    }
+
+    private fun escrever(descricao: String, texto: String) {
+        compose.onNodeWithContentDescription(descricao).performTextReplacement(texto)
+        repeat(5) { compose.mainClock.advanceTimeByFrame() }
+        compose.waitForIdle()
     }
 
     @Test

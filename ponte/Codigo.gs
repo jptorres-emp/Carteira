@@ -33,7 +33,9 @@ const CHAVE = '__CHAVE__';
 // v10: a rentabilidade de cada ano contra o S&P 500, o mundo e a taxa sem risco, em dólares e em euros (tab Evolução
 //     Patrimonial, secção «Rentabilidade ano a ano»), para o ecrã Objetivos e os widgets da app.
 // v11: a coluna «Seguir» (★) da Watchlist, que a app mostra nos favoritos.
-const VERSAO_PONTE = 11;
+// v12: os saldos da tab Investimentos (contas, certificados, PPR…) para os editar na app, e o fecho do mês numa só vez:
+//     grava os saldos, o Net Worth, o Portefólio ($) e o S&P500 ($) do mês; em dezembro também o câmbio e os fechos do ano.
+const VERSAO_PONTE = 12;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -74,6 +76,8 @@ function doPost(e) {
       if (p.acao === 'transacao') r = registarTransacao_(p);
       else if (p.acao === 'dividendo') r = registarDividendo_(p);
       else if (p.acao === 'patrimonio') r = registarPatrimonio_(p);
+      else if (p.acao === 'saldos') r = gravarSaldos_(p);
+      else if (p.acao === 'fecharMes') r = fecharMes_(p);
       else throw new Error('Ação desconhecida: ' + p.acao);
       r.ok = true;
       r.versaoPonte = VERSAO_PONTE;
@@ -230,6 +234,8 @@ function lerTudo_(indice) {
   // Ponte v8: as ações sozinhas mês a mês e a alocação ideal do património.
   const serieAcoes = opcional_(avisos, 'Ações Histórico', lerSerieAcoes_, null);
   const alocacao = opcional_(avisos, 'Investimentos (alocação ideal)', lerAlocacao_, null);
+  // Ponte v12: os saldos que se podem editar na app.
+  const saldos = opcional_(avisos, 'Investimentos (saldos)', lerSaldos_, []);
   // Ponte v9: os limites de cada critério das camadas, para a checklist das empresas da Watchlist e das posições.
   const criteriosCamadas = opcional_(avisos, 'Regras da Carteira (critérios das camadas)', lerCriteriosCamadas_, null);
   const checklistPosicoes = opcional_(avisos, 'Regras da Carteira (camadas das posições)', lerChecklistPosicoes_, {});
@@ -270,6 +276,7 @@ function lerTudo_(indice) {
     cambioMensal: cambioMensal,
     serieAcoes: serieAcoes,
     alocacao: alocacao,
+    saldos: saldos,
     criteriosCamadas: criteriosCamadas,
     anoAAno: anoAAno
   };
@@ -1784,6 +1791,253 @@ function registarPatrimonio_(p) {
   let msg = 'Património de ' + nome + ' gravado na folha: ' + eur_(valor) + '.';
   if (antes !== null && antes !== valor) msg += ' Antes: ' + eur_(antes) + '.';
   return { mensagem: msg, aviso: null, linha: linha };
+}
+
+// ───────────────────────── Saldos e fecho do mês (ponte v12) ─────────────────────────
+
+/** As duas tabelas da tab Investimentos com saldos à mão: a principal e a da conta repartida por categorias. */
+const TABELAS_SALDOS = [
+  { nome: 'Classe', investido: 'Investido (EUR)', valor: 'Valor Atual (EUR)', taxa: 'Yield Anual (%)' },
+  { nome: 'Categoria', investido: 'Investido (€)', valor: 'Valor Atual (€)', taxa: 'Taxa anual' }
+];
+
+/**
+ * Cada linha de saldos, com o que se pode editar: só as células sem fórmula. Quando o valor atual é uma fórmula que copia
+ * o investido da mesma linha (contas à ordem), há um saldo só: "ligado". O grupo é o título da tabela repartida.
+ */
+function linhasSaldos_() {
+  const sh = folha_('Investimentos');
+  const n = Math.min(sh.getLastRow(), 200);
+  const rg = sh.getRange(1, 1, n, sh.getLastColumn());
+  const d = rg.getValues();
+  const f = rg.getFormulas();
+  const out = [];
+  TABELAS_SALDOS.forEach(function (t, i) {
+    const h = acharLinha_(d, [t.nome, t.investido, t.valor]);
+    if (h < 0) return;
+    const m = indice_(d[h]);
+    const cN = m[t.nome], cI = m[t.investido], cV = m[t.valor], cT = m[t.taxa];
+    let grupo = null;
+    if (i > 0) {
+      for (let r = h - 1; r >= Math.max(0, h - 4) && !grupo; r--) {
+        const titulo = norm_(d[r][0]);
+        if (titulo && titulo === titulo.toUpperCase()) grupo = titulo.split(' — ')[0];
+      }
+      grupo = grupo || t.nome;
+    }
+    for (let r = h + 1; r < d.length; r++) {
+      const nome = norm_(d[r][cN]);
+      if (!nome || /^(SUB)?TOTAL/.test(nome.toUpperCase())) break;
+      const valor = num_(d[r][cV]);
+      if (valor === null) continue;
+      const copia = new RegExp('^=\\$?' + letraColuna_(cI) + '\\$?' + (r + 1) + '$').test(f[r][cV]);
+      const investidoLivre = !f[r][cI];
+      out.push({
+        sh: sh, linha: r + 1, cInvestido: cI + 1, cValor: cV + 1, cTaxa: cT === undefined ? null : cT + 1,
+        grupo: grupo, nome: nome, valorEur: valor, investidoEur: num_(d[r][cI]),
+        taxa: cT === undefined ? null : num_(d[r][cT]),
+        valorEditavel: !f[r][cV] || (copia && investidoLivre),
+        ligado: copia,
+        investidoEditavel: investidoLivre && !copia,
+        taxaEditavel: cT !== undefined && !f[r][cT]
+      });
+    }
+  });
+  return out;
+}
+
+function letraColuna_(c) {
+  let s = '';
+  for (let n = c + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+  return s;
+}
+
+function lerSaldos_() {
+  return linhasSaldos_().map(function (l) {
+    return {
+      grupo: l.grupo, nome: l.nome, valorEur: l.valorEur, investidoEur: l.investidoEur, taxa: l.taxa,
+      valorEditavel: l.valorEditavel, ligado: l.ligado, investidoEditavel: l.investidoEditavel, taxaEditavel: l.taxaEditavel
+    };
+  });
+}
+
+/**
+ * Escreve as alterações aos saldos: [{ grupo, nome, campo: 'valor' | 'investido' | 'taxa', antes, depois }]. Confirma tudo
+ * antes de escrever alguma coisa: a linha existe, não é fórmula e ainda tem o valor que a app mostrava.
+ */
+function aplicarSaldos_(alteracoes) {
+  if (!alteracoes || !alteracoes.length) return 0;
+  const linhas = linhasSaldos_();
+  const porEscrever = [];
+  alteracoes.forEach(function (a) {
+    const nome = norm_(a.nome);
+    const grupo = a.grupo || null;
+    const iguais = linhas.filter(function (l) { return l.nome === nome && l.grupo === grupo; });
+    if (iguais.length !== 1) throw new Error('Não encontrei "' + nome + '" na tab Investimentos. Atualiza os dados e tenta outra vez.');
+    const l = iguais[0];
+    const taxa = a.campo === 'taxa';
+    const depois = typeof a.depois === 'number' ? Math.round(a.depois * (taxa ? 1e6 : 100)) / (taxa ? 1e6 : 100) : NaN;
+    if (!isFinite(depois) || depois < 0 || depois >= (taxa ? 1 : 1e9)) throw new Error('Valor inválido em "' + nome + '"');
+    let editavel, coluna, agora;
+    if (a.campo === 'valor') { editavel = l.valorEditavel; coluna = l.ligado ? l.cInvestido : l.cValor; agora = l.valorEur; }
+    else if (a.campo === 'investido') { editavel = l.investidoEditavel; coluna = l.cInvestido; agora = l.investidoEur; }
+    else if (taxa) { editavel = l.taxaEditavel; coluna = l.cTaxa; agora = l.taxa; }
+    else throw new Error('Campo desconhecido: ' + a.campo);
+    if (!editavel) throw new Error('"' + nome + '" tem uma fórmula: muda-o na folha');
+    const folga = taxa ? 0.00005 : 0.006;
+    if (agora !== null && Math.abs(agora - depois) < folga / 10) return;
+    if (typeof a.antes === 'number' && Math.abs((agora || 0) - a.antes) > folga) {
+      throw new Error('"' + nome + '" mudou na folha entretanto (' + (taxa ? fmt_(agora * 100) + '%' : eur_(agora || 0)) +
+        '). Não gravei nada: atualiza os dados e tenta outra vez.');
+    }
+    porEscrever.push({ celula: l.sh.getRange(l.linha, coluna), depois: depois, agora: agora, taxa: taxa });
+  });
+  const quando = Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy');
+  porEscrever.forEach(function (e) {
+    e.celula.setValue(e.depois);
+    const texto = function (x) { return x === null ? 'vazio' : (e.taxa ? fmt_(x * 100) + '%' : eur_(x)); };
+    // Fica a nota que já lá estava e só as últimas 6 alterações da app, para não crescer sem fim.
+    const antigas = String(e.celula.getNote() || '').split('\n').filter(function (x) { return x !== ''; });
+    const daApp = antigas.filter(function (x) { return x.indexOf('App ') === 0; }).slice(-5);
+    const outras = antigas.filter(function (x) { return x.indexOf('App ') !== 0; });
+    e.celula.setNote(outras.concat(daApp, ['App ' + quando + ': ' + texto(e.depois) + ' (antes ' + texto(e.agora) + ')']).join('\n'));
+  });
+  SpreadsheetApp.flush();
+  return porEscrever.length;
+}
+
+function contarSaldos_(n) {
+  return n === 1 ? '1 valor gravado' : n + ' valores gravados';
+}
+
+/** Só os saldos, sem fechar o mês. */
+function gravarSaldos_(p) {
+  const n = aplicarSaldos_(p.alteracoes);
+  return { mensagem: n ? contarSaldos_(n) + ' na tab Investimentos.' : 'Não havia nada para mudar.', aviso: null };
+}
+
+/**
+ * Fecha o mês: grava os saldos e, com eles, o Net Worth (€) do mês; e o Portefólio ($) e o S&P500 ($), que a folha pedia
+ * para colar à mão. Só o mês corrente ou o anterior. O Portefólio e o S&P 500 usam os preços de agora, por isso no mês
+ * anterior só se gravam até ao dia 5 e se ainda estiverem vazios. Fechar outra vez o mês corrente substitui o fecho.
+ */
+function fecharMes_(p) {
+  const mes = String(p.mes || '');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) throw new Error('Mês inválido: ' + p.mes);
+  const hoje = hojeIso_();
+  const corrente = hoje.slice(0, 7);
+  const ano = Number(mes.slice(0, 4)), nMes = Number(mes.slice(5, 7));
+  const seguinte = nMes === 12 ? (ano + 1) + '-01' : ano + '-' + ('0' + (nMes + 1)).slice(-2);
+  if (mes !== corrente && seguinte !== corrente) throw new Error('Só dá para fechar o mês corrente ou o anterior.');
+  const eCorrente = mes === corrente;
+  const dia = Number(hoje.slice(8, 10));
+  // Antes de escrever: a linha do mês tem de existir e o Net Worth não pode ser uma fórmula.
+  celulaDoMes_(mes, 'Net Worth (€)', true);
+
+  const n = aplicarSaldos_(p.alteracoes);
+  const total = lerPatrimonio_().totalEur;
+  if (!(total > 0)) throw new Error((n ? 'Os saldos ficaram gravados, mas' : 'Não fechei:') + ' o total do património não tem um número (preços por carregar?). Tenta outra vez.');
+  const r = registarPatrimonio_({ mes: mes, valor: total });
+
+  const extras = [];
+  const avisos = [];
+  if (eCorrente || dia <= 5) {
+    const agora = valoresDeAgora_();
+    [['Portefólio ($)', agora.portefolioUsd], ['S&P500 ($)', agora.spyUsd]].forEach(function (x) {
+      if (!(x[1] > 0)) { avisos.push('Não consegui ler o ' + x[0] + ' de agora.'); return; }
+      if (escreverFecho_(celulaDoMes_(mes, x[0], false), Math.round(x[1] * 100) / 100, eCorrente)) extras.push(x[0]);
+    });
+    if (nMes === 12) {
+      try { if (fecharAno_(ano, eCorrente)) extras.push('câmbio e fechos do ano'); }
+      catch (err) { avisos.push('Valores de fim de ano: ' + String((err && err.message) || err)); }
+    }
+  } else {
+    avisos.push('O Portefólio ($) e o S&P500 ($) só se gravam até ao dia 5, porque usam os preços de hoje.');
+  }
+  SpreadsheetApp.flush();
+  const nome = MESES[nMes - 1] + ' de ' + ano;
+  let msg = nome + ' fechado: ' + eur_(total) + '.';
+  if (n) msg += ' ' + contarSaldos_(n) + '.';
+  if (extras.length) msg += ' Também gravei: ' + extras.join(', ') + '.';
+  if (eCorrente) {
+    const faltam = new Date(ano, nMes, 0).getDate() - dia;
+    if (faltam > 0) avisos.push('Faltam ' + faltam + (faltam === 1 ? ' dia' : ' dias') + ' para o fim do mês: podes fechar outra vez até lá.');
+  }
+  return { mensagem: msg, aviso: avisos.length ? avisos.join(' ') : null, linha: r.linha };
+}
+
+/** A célula de uma coluna da tabela EVOLUÇÃO MENSAL na linha do mês. */
+function celulaDoMes_(mes, coluna, semFormula) {
+  const sh = folha_('Evolução Patrimonial');
+  const d = grelha_(sh, 400).valores;
+  const h = acharLinha_(d, ['Mês', 'Portefólio ($)', 'Investido ($)']);
+  if (h < 0) throw new Error('Não encontrei a tabela EVOLUÇÃO MENSAL em Evolução Patrimonial');
+  const m = indice_(d[h]);
+  const c = m[norm_(coluna)];
+  if (c === undefined) throw new Error('Não encontrei a coluna "' + coluna + '" em Evolução Patrimonial');
+  for (let r = h + 1; r < d.length; r++) {
+    const data = d[r][m[norm_('Mês')]];
+    if (!(data instanceof Date)) break;
+    if (Utilities.formatDate(data, fuso_(), 'yyyy-MM') !== mes) continue;
+    const celula = sh.getRange(r + 1, c + 1);
+    if (semFormula && celula.getFormula()) throw new Error('A célula ' + coluna + ' desse mês tem uma fórmula: muda-a na folha');
+    return celula;
+  }
+  throw new Error('Não encontrei a linha de ' + mes + ' em Evolução Patrimonial');
+}
+
+const MARCA_FECHO = 'Fecho pela app';
+
+/** Escreve um valor de fecho se a célula estiver vazia ou com a fórmula ao vivo; o de um fecho anterior só no mês corrente. */
+function escreverFecho_(celula, valor, eCorrente) {
+  const vazia = !!celula.getFormula() || celula.getValue() === '';
+  const nota = String(celula.getNote() || '');
+  if (!vazia && !(eCorrente && nota.indexOf(MARCA_FECHO) >= 0)) return false;
+  celula.setValue(valor);
+  const outras = nota.split('\n').filter(function (x) { return x !== '' && x.indexOf(MARCA_FECHO) !== 0; });
+  celula.setNote(outras.concat([MARCA_FECHO + ' a ' + Utilities.formatDate(new Date(), fuso_(), 'dd/MM/yyyy') + ', com os preços desse dia']).join('\n'));
+  return true;
+}
+
+/** Ações + ETFs e o mesmo dinheiro no SPY, em dólares, das linhas de preenchimento rápido. */
+function valoresDeAgora_() {
+  const d = grelha_(folha_('Evolução Patrimonial'), 40).valores;
+  const out = { portefolioUsd: null, spyUsd: null };
+  d.forEach(function (l) {
+    l.forEach(function (x, c) {
+      const t = norm_(x);
+      if (t.indexOf('Total Ações + ETFs Atual') === 0) out.portefolioUsd = num_(primeiroNumero_(l, c + 1));
+      if (t.indexOf('SPY Equiv.') === 0) out.spyUsd = num_(primeiroNumero_(l, c + 1));
+    });
+  });
+  return out;
+}
+
+/** Em dezembro: o câmbio e os fechos do SPY e do VWRA na linha do ano, a base da comparação do ano seguinte. */
+function fecharAno_(ano, eCorrente) {
+  const t = grelha_(folha_('Transações'), 6).valores;
+  const preco = function (rotulo) {
+    for (let r = 0; r < t.length; r++) for (let c = 0; c < t[r].length; c++) if (rotulo.test(norm_(t[r][c]))) return num_(t[r][c + 1]);
+    return null;
+  };
+  const cambio = lerCarteira_().cambio.usdEur;
+  const spy = preco(/^Preço Atual SPY/);
+  const mundoEur = preco(/^Preço Atual VW.* \(€\)$/);
+  if (!(cambio > 0) || !(spy > 0) || !(mundoEur > 0)) throw new Error('faltam preços de agora');
+  const sh = folha_('Evolução Patrimonial');
+  const d = grelha_(sh, 400).valores;
+  const cols = ['€ por $ (BCE)', 'SPY: fecho ($)', 'VWRA: fecho ($)'];
+  const h = acharLinha_(d, ['Ano'].concat(cols));
+  if (h < 0) throw new Error('não encontrei a tabela dos valores de base');
+  const m = indice_(d[h]);
+  for (let r = h + 1; r < d.length && norm_(d[r][m['Ano']]) !== ''; r++) {
+    if (Number(d[r][m['Ano']]) !== ano) continue;
+    const valores = [Math.round(cambio * 1e6) / 1e6, spy, Math.round(mundoEur / cambio * 100) / 100];
+    return cols.map(function (c, i) {
+      return escreverFecho_(sh.getRange(r + 1, m[norm_(c)] + 1), valores[i], eCorrente);
+    }).some(function (x) { return x; });
+  }
+  throw new Error('não encontrei a linha de ' + ano);
 }
 
 /** 12345.6 → "12 345,60 €". */

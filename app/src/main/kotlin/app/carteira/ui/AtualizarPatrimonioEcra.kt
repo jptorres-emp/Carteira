@@ -85,6 +85,9 @@ fun AtualizarPatrimonioEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.At
             dica = "Fica na coluna Net Worth (€) da tab Evolução Patrimonial, na linha de ${mesLongo(mes)}, com uma nota. " +
                 "Podes gravar outra vez: o valor é substituído. Enquanto o mês não acaba, a app mostra o valor de agora.",
         )
+        if (d.versaoPonte < 12) {
+            TextoPequeno("Com a versão 12 da ponte, editas aqui os saldos da tab Investimentos e a app fecha o mês com eles.")
+        }
         Spacer(Modifier.size(80.dp))
     }
 }
