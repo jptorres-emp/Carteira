@@ -140,13 +140,14 @@ data class Ganhos(
         /** O que a tabela mensal tem a mais do que a soma das empresas: os meses de antes do detalhe por empresa. */
         private fun dividendosSemDetalhe(d: Dados): Double {
             if (d.dividendosPorMes.isEmpty()) return 0.0
+            val cambioHoje = d.cambio.usdEur ?: return 0.0
             val porEmpresa = d.dividendosPorMes.groupBy { it.mes }.mapValues { (_, l) -> l.sumOf { it.usd } }
             val comTransacoes = d.dividendosPorMes.filter { it.ticker in d.historico.porTicker }.groupBy { it.mes }.mapValues { (_, l) -> l.sumOf { it.usd } }
             return Historico.dividendosMensais(d).entries.sumOf { (mes, usd) ->
                 // Num mês com detalhe, falta só o das empresas que não têm transações.
                 val contado = comTransacoes[mes] ?: 0.0
                 val total = maxOf(usd, porEmpresa[mes] ?: 0.0)
-                (total - contado).coerceAtLeast(0.0) * (d.cambioMensal[mes] ?: d.cambio.usdEur)
+                (total - contado).coerceAtLeast(0.0) * (d.cambioMensal[mes] ?: cambioHoje)
             }
         }
     }
