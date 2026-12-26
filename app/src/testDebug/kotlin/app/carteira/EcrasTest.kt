@@ -270,7 +270,7 @@ class EcrasTest {
         deslizarPara(1)
         tocar(vista)
         val primeiro = mapOf(
-            "Evolução" to "Mês a mês", "Plano" to "Face ao plano", "Ativos" to "Composição hoje", "Rendimento" to "Quanto rende hoje",
+            "Evolução" to "Mês a mês", "Plano" to "Face ao plano", "Ativos" to "Composição hoje", "Rendimento" to "Ganhos e perdas até agora",
         ).getValue(vista)
         esperarQue("a vista $vista não abriu") { compose.onAllNodes(hasText(primeiro)).fetchSemanticsNodes().isNotEmpty() }
         assentar()
@@ -595,7 +595,7 @@ class EcrasTest {
         // Em cada vista: 0 topo, 1 seletor e, a partir do 2, os cartões.
         val sitios = listOf(
             "Evolução" to 5, "Evolução" to 2, "Plano" to 2, "Plano" to 3, "Evolução" to 3,
-            "Ativos" to 2, "Ativos" to 3, "Rendimento" to 2, "Rendimento" to 3, "Evolução" to 4,
+            "Ativos" to 2, "Ativos" to 3, "Rendimento" to 3, "Rendimento" to 4, "Evolução" to 4,
         )
         for (k in 1..10) {
             val (vista, indice) = sitios[k - 1]
@@ -1081,6 +1081,32 @@ class EcrasTest {
         foto("13f-o-que-mudou")
     }
 
+    /** Todo o dinheiro ganho e perdido: por ativo, com o detalhe a um toque, e por origem; as duas somas batem certo. */
+    @Test
+    fun ganhosEPerdas() {
+        abrir(dados = comSaldos())
+        esperar("Ações hoje")
+        tocarSeparador("Património")
+        verPatrimonio("Rendimento")
+        deslizarPara(2)
+        esperar("Ganhos e perdas até agora")
+        foto("13g-ganhos")
+        tocar("Ações")
+        esperar("Puseste ao todo")
+        foto("13h-ganhos-acoes")
+        tocar("Por origem")
+        esperar("Já ganho")
+        esperar("Ainda muda com o mercado")
+        foto("13i-ganhos-origem")
+        val g = app.carteira.dados.Ganhos.de(vm.estado.value.dados!!)!!
+        assertEquals(g.totalEur, g.soGanhosEur + g.soPerdasEur, 0.01)
+        // O certificado: 7350 − 6900; a conta repartida entra pelas partes (100 de cripto), não pelo total.
+        assertEquals(450.0, g.grupos.first { it.nome.startsWith("Certificados") }.totalEur, 1e-9)
+        assertEquals(100.0, g.grupos.first { it.nome == "Cripto" }.totalEur, 1e-9)
+        assertTrue(g.grupos.none { "mista" in it.nome })
+        assertEquals(listOf("Dinheiro por investir"), g.semRegisto)
+    }
+
     private fun escrever(descricao: String, texto: String) {
         compose.onNodeWithContentDescription(descricao).performTextReplacement(texto)
         repeat(5) { compose.mainClock.advanceTimeByFrame() }
@@ -1524,6 +1550,7 @@ class EcrasTest {
         esperar("Alocação: hoje e ideal")
         foto("31a-escuro-alocacao")
         verPatrimonio("Rendimento")
+        deslizarPara(3)
         esperar("Quanto rende hoje")
         foto("31b-escuro-rendimentos")
         // A caixa de um ⓘ no tema escuro tem de se distinguir dos cartões.

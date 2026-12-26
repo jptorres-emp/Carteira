@@ -1,3 +1,6 @@
+1.38.0
+- Património > Rendimento: «Ganhos e perdas até agora», com todo o dinheiro ganho e perdido por ativo (ações, ETFs, certificados, P2P, cripto) e por origem (dividendos, vendas, juros, valorização). Toca num ativo para ver um a um.
+
 1.37.0
 - Saldos e fecho do mês: edita na app os saldos da tab Investimentos (contas, certificados, PPR) e fecha o mês com eles, numa só vez. Está no "+" e no Património.
 - Património: «O que mudou» mostra quanto subiu ou desceu cada tipo de ativo desde o último fecho. Começa a contar no primeiro mês que fechares na app.

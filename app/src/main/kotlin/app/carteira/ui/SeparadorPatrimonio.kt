@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.Dados
+import app.carteira.dados.Ganhos
 import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.MudancaMes
 import app.carteira.dados.ProjecaoRendimentos
@@ -36,7 +37,7 @@ private const val VISTA_RENDIMENTO = "Rendimento"
 /**
  * Separador Património ("quanto tenho?"): o total no topo e, por baixo, uma vista de cada vez. Evolução (o mês a mês,
  * o ano a ano e quanto a carteira rendeu em cada ano), Plano (as metas da folha e os marcos), Ativos (a composição, a
- * alocação ideal e a segurança) e Rendimento (o que rende hoje e no futuro).
+ * alocação ideal e a segurança) e Rendimento (o que já ganhaste e perdeste, o que rende hoje e no futuro).
  */
 @Composable
 fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
@@ -45,6 +46,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
     val rendimentos = remember(d) { Rendimentos.de(d)?.takeIf { it.tipos.isNotEmpty() } }
     // O reforço real é a média dos últimos 12 meses fechados, a mesma que a folha compara com o plano.
     val projecao = remember(d, a) { rendimentos?.let { ProjecaoRendimentos.de(d, it, a?.reforcoMedio12mEur) } }
+    val ganhos = remember(d) { Ganhos.de(d) }
     val composicao = d.patrimonio?.takeIf { it.classes.isNotEmpty() }
     val temPlano = a != null && (a.metaHoje != null || a.fimDoPlano != null || a.proximoMarcoEur != null)
     // Só as vistas com alguma coisa para mostrar.
@@ -52,7 +54,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
         VISTA_EVOLUCAO,
         VISTA_PLANO.takeIf { temPlano },
         VISTA_ATIVOS.takeIf { composicao != null || d.alocacao != null },
-        VISTA_RENDIMENTO.takeIf { rendimentos != null },
+        VISTA_RENDIMENTO.takeIf { rendimentos != null || ganhos != null },
     )
     var escolhida by rememberSaveable { mutableStateOf(VISTA_EVOLUCAO) }
     val vista = escolhida.takeIf { it in vistas } ?: VISTA_EVOLUCAO
@@ -96,6 +98,7 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
             }
             VISTA_RENDIMENTO -> {
                 val comIrs = estado.prefs.irsRendimentos
+                if (ganhos != null) item { CartaoGanhos(ganhos) }
                 if (rendimentos != null) item { CartaoRendimentos(rendimentos, comIrs) }
                 if (projecao != null) item { CartaoProjecao(projecao, comIrs, aoMudarIrs = vm::escolherIrsRendimentos) }
             }
