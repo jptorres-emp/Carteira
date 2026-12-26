@@ -1032,7 +1032,21 @@ class EcrasTest {
         compose.onNodeWithText("Guardar só os saldos").assertIsNotEnabled()
         escrever("Valor atual: PPR (exemplo)", "3050")
         compose.onNodeWithText("Guardar só os saldos").assertIsEnabled()
-        rolarEtocar("Fechar novembro")
+        // A revisão mostra o antes e o depois, e nada foi gravado até confirmar.
+        compose.onNodeWithText("Rever e fechar novembro").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Ainda nada foi gravado.")
+        esperar("Saldos que mudam")
+        esperar(Formatos.eurSinal(50.5, 2))
+        esperar("Ficam na mesma")
+        foto("13e-fechar-mes-revisao")
+        assertNull(fonte.ultimoPedido)
+        // Voltar a editar mantém o que escreveste.
+        compose.onNodeWithText("Voltar a editar").performSemanticsAction(SemanticsActions.OnClick)
+        esperar(Formatos.eur(31_844.91, 2))
+        compose.onNodeWithText("Rever e fechar novembro").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Ainda nada foi gravado.")
+        compose.onNodeWithText("Confirmar e fechar novembro").performSemanticsAction(SemanticsActions.OnClick)
+        esperarQue("o fecho não foi enviado") { fonte.ultimoPedido != null }
         val pedido = fonte.ultimoPedido!!
         assertEquals("fecharMes", pedido.getString("acao"))
         assertEquals("2026-11", pedido.getString("mes"))

@@ -1,5 +1,6 @@
 package app.carteira.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,6 +73,21 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
     val nomeMes = mesLongo(mes).substringBefore(" de ")
     val base = porMes[AnalisePatrimonio.somarMeses(mes, -1)]?.netWorthFolhaEur
 
+    // Nada vai para a folha sem passar pela revisão: o que lá está e o que fica.
+    var rever by rememberSaveable { mutableStateOf<Revisao?>(null) }
+    BackHandler(enabled = rever != null) { rever = null }
+    val aRever = rever
+    if (aRever != null && !estado.privado) {
+        RevisaoEcra(d, estado, aRever, mes, edicao, naFolha, novo, aoVoltar = { rever = null }) {
+            if (aRever == Revisao.FECHO) {
+                vm.fecharMes(mes, edicao.alteracoes) { ok -> if (ok) vm.voltar() }
+            } else {
+                vm.gravarSaldos(edicao.alteracoes) { ok -> if (ok) rever = null }
+            }
+        }
+        return
+    }
+
     Column(
         Modifier
             .fillMaxSize()
@@ -123,7 +139,7 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
         val pronto = edicao.invalidos.isEmpty()
         if (!pronto) Text("Há um valor inválido.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         OutlinedButton(
-            onClick = { vm.gravarSaldos(edicao.alteracoes) {} },
+            onClick = { rever = Revisao.SALDOS },
             enabled = pronto && edicao.alteracoes.isNotEmpty() && !estado.aEnviar,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Guardar só os saldos") }
@@ -144,13 +160,91 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
             } else if (mes == anterior) {
                 TextoPequeno("Usa os saldos e os preços de hoje, não os do fim de $nomeMes.", cor = Paleta.ambar)
             }
-            BotaoEnviar(
-                if (naFolha != null) "Fechar $nomeMes outra vez" else "Fechar $nomeMes",
-                pronto && novo != null && novo > 0, estado.aEnviar,
-            ) { vm.fecharMes(mes, edicao.alteracoes) { ok -> if (ok) vm.voltar() } }
+            BotaoEnviar("Rever e fechar $nomeMes", pronto && novo != null && novo > 0, estado.aEnviar) { rever = Revisao.FECHO }
         }
         TextButton(onClick = { vm.irPara(Ecra.AtualizarPatrimonio(anterior, soTotal = true)) }) { Text("Corrigir o total de um mês antigo") }
         Spacer(Modifier.size(80.dp))
+    }
+}
+
+private enum class Revisao { SALDOS, FECHO }
+
+/** A revisão antes de gravar: cada valor como está na folha e como fica, e o que o fecho escreve no mês. */
+@Composable
+private fun RevisaoEcra(
+    d: Dados,
+    estado: Estado,
+    tipo: Revisao,
+    mes: String,
+    edicao: EdicaoSaldos,
+    naFolha: Double?,
+    novo: Double?,
+    aoVoltar: () -> Unit,
+    aoConfirmar: () -> Unit,
+) {
+    val nomeMes = mesLongo(mes).substringBefore(" de ")
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Ainda nada foi gravado. Confirma o que muda na folha.", style = MaterialTheme.typography.bodyMedium)
+        if (tipo == Revisao.FECHO) {
+            Cartao("Fecho de ${mesLongo(mes)}") {
+                AntesDepois("Património (Net Worth)", naFolha?.let { Formatos.eur(it, 2) } ?: "vazio", Formatos.eur(novo, 2), novo?.minus(naFolha ?: novo))
+                val corrente = d.meta.hoje.take(7)
+                val ponto = d.evolucao.firstOrNull { it.mes == mes }
+                if (mes == corrente) {
+                    // Até ao fecho são fórmulas ao vivo: aqui vê-se o valor da última leitura.
+                    ponto?.let { AntesDepois("Portefólio ($)", "ao vivo", "≈ " + Formatos.usd(it.carteiraUsd, 0), null) }
+                    ponto?.sp500Usd?.let { AntesDepois("S&P500 ($)", "ao vivo", "≈ " + Formatos.usd(it, 0), null) }
+                    TextoPequeno("Estes dois ficam com os preços do momento em que confirmares.")
+                } else {
+                    TextoPequeno("O Portefólio e o S&P 500 de $nomeMes só se gravam se ainda estiverem vazios, até ao dia 5.")
+                }
+                if (mes.endsWith("-12")) TextoPequeno("Grava também o câmbio e os fechos do ano, para a comparação do ano seguinte.")
+            }
+        }
+        Cartao("Saldos que mudam") {
+            if (edicao.alteracoes.isEmpty()) {
+                Text("Nenhum: ficam todos como estão.", style = MaterialTheme.typography.bodyMedium)
+            }
+            edicao.alteracoes.forEach { a ->
+                val nome = a.saldo.nome + if (a.campo == CampoSaldo.VALOR) "" else " · ${a.campo.rotulo.lowercase()}"
+                AntesDepois(
+                    nome, mostrar(a.antes, a.campo), mostrar(a.depois, a.campo),
+                    if (a.campo == CampoSaldo.TAXA) null else a.depois - (a.antes ?: 0.0),
+                )
+            }
+            if (edicao.alteracoes.any { it.campo == CampoSaldo.VALOR }) {
+                HorizontalDivider(color = corBordaCartao())
+                AntesDepois("Total do património", Formatos.eur(d.patrimonio?.totalEur, 2), Formatos.eur(novo, 2), edicao.diferencaEur)
+            }
+        }
+        // Os que ficam na mesma também se vêem: é a maneira de apanhar um saldo esquecido.
+        val iguais = d.saldos.filter { s -> s.valorEditavel && edicao.alteracoes.none { it.saldo == s && it.campo == CampoSaldo.VALOR } }
+        if (iguais.isNotEmpty()) {
+            Cartao("Ficam na mesma") { iguais.forEach { LinhaValor(it.nome, Formatos.eur(it.valorEur, 2)) } }
+        }
+        BotaoEnviar(if (tipo == Revisao.FECHO) "Confirmar e fechar $nomeMes" else "Confirmar e guardar", true, estado.aEnviar, aoConfirmar)
+        OutlinedButton(onClick = aoVoltar, enabled = !estado.aEnviar, modifier = Modifier.fillMaxWidth()) { Text("Voltar a editar") }
+        Spacer(Modifier.size(80.dp))
+    }
+}
+
+/** Um valor antes e depois, com a diferença à direita. */
+@Composable
+private fun AntesDepois(nome: String, antes: String, depois: String, diferenca: Double?) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(nome, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(antes, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("  →  ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(depois, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (diferenca != null && abs(diferenca) >= 0.005) TextoPequeno(Formatos.eurSinal(diferenca, 2))
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 1.37.0
 - Saldos e fecho do mês: edita na app os saldos da tab Investimentos (contas, certificados, PPR) e fecha o mês com eles, numa só vez. Está no "+" e no Património.
+- Antes de gravar, uma revisão mostra cada valor como está na folha e como fica.
 - Precisa da versão 12 da ponte.
 
 1.36.0
