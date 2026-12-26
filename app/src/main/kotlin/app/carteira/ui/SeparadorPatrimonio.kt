@@ -155,7 +155,8 @@ private fun LazyListScope.itensEvolucao(
             }
         }
     }
-    if (registo != null && !registo.naAltura) item { LinhaRegisto(registo, vm) }
+    // Com a ponte v12, os saldos e o fecho têm o seu ecrã (Ativos e "+"): esta linha só faz falta antes disso.
+    if (registo != null && !registo.naAltura && !fechaComSaldos(d, Ecra.AtualizarPatrimonio())) item { LinhaRegisto(registo, vm) }
 }
 
 /** De onde veio a mudança: quanto subiu ou desceu cada tipo de ativo entre dois fechos do mês, ou desde o último. */
@@ -228,7 +229,7 @@ private data class RegistoDoMes(
 
 @Composable
 private fun CartaoRegistoAgora(r: RegistoDoMes, a: AnalisePatrimonio?, vm: CarteiraViewModel, comSaldos: Boolean) {
-    Cartao("Registo na folha") {
+    Cartao(if (comSaldos) "Fechar o mês" else "Registo na folha") {
         Text(
             if (r.emFalta != null) {
                 "${maiuscula(mesLongo(r.emFalta))} ainda não tem valor na folha."

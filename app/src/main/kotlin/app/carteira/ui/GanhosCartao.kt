@@ -58,7 +58,7 @@ internal fun CartaoGanhos(g: Ganhos) {
             }
         } else {
             val (recebido, porRealizar) = g.porOrigem.partition { it.first.recebido }
-            listOf("Já ganho" to recebido, "Ainda muda com o mercado" to porRealizar).filter { it.second.isNotEmpty() }.forEach { (titulo, linhas) ->
+            listOf("Já realizado" to recebido, "Ainda muda com o mercado" to porRealizar).filter { it.second.isNotEmpty() }.forEach { (titulo, linhas) ->
                 Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 linhas.forEach { (o, eur) -> LinhaValor(o.rotulo, Formatos.eurSinal(eur, 0), cor = corDoGanho(eur)) }
                 LinhaValor("Soma", Formatos.eurSinal(linhas.sumOf { it.second }, 0), destaque = true)
@@ -105,7 +105,7 @@ private fun DetalheGrupo(g: GrupoGanho) {
             if (g.itens.size > 1) g.itens.forEach { LinhaItem(it) }
         } else {
             Titulo("Mais ganharam")
-            g.itens.filter { it.ganhoEur > 0 }.take(3).forEach { LinhaItem(it) }
+            g.itens.filter { it.ganhoEur > 0 && it.empresa }.take(3).forEach { LinhaItem(it) }
             val piores = g.itens.filter { it.ganhoEur < 0 }.takeLast(3).reversed()
             if (piores.isNotEmpty()) Titulo("Mais perderam")
             piores.forEach { LinhaItem(it) }

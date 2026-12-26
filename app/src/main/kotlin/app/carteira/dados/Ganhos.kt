@@ -9,14 +9,14 @@ enum class OrigemGanho(val rotulo: String, val recebido: Boolean) {
     JUROS("Juros dos certificados", true),
     P2P("P2P", true),
     CONTAS("Contas", true),
-    VALORIZACAO("Valorização das ações e ETFs que tens", false),
+    VALORIZACAO("Valorização do que ainda tens", false),
     CRIPTO("Cripto", false),
     PPR("PPR", false),
     OUTROS("Outros", false),
 }
 
 /** Uma empresa, um ETF, um certificado: quanto ganhaste (ou perdeste) com ele, no total. */
-data class ItemGanho(val nome: String, val ganhoEur: Double, val vendida: Boolean = false)
+data class ItemGanho(val nome: String, val ganhoEur: Double, val vendida: Boolean = false, val empresa: Boolean = true)
 
 data class GrupoGanho(
     val nome: String,
@@ -79,7 +79,7 @@ data class Ganhos(
             }
             if (h.temDados) dividendosSemDetalhe(d).takeIf { it >= 0.5 }?.let { eur ->
                 conta(ACOES).juntar(OrigemGanho.DIVIDENDOS, eur)
-                conta(ACOES).itens += ItemGanho(SEM_DETALHE, eur)
+                conta(ACOES).itens += ItemGanho(SEM_DETALHE, eur, empresa = false)
             }
 
             val semRegisto = mutableListOf<String>()
@@ -88,8 +88,8 @@ data class Ganhos(
                 // As ações e os ETFs da Carteira já contam pelas transações.
                 if (l.daCarteira && h.temDados) return@forEach
                 val ganho = l.valorEur - l.investidoEur
-                if (origem == OrigemGanho.CONTAS && abs(ganho) < 0.5) {
-                    semRegisto += l.nome
+                if (abs(ganho) < 0.5) {
+                    if (origem == OrigemGanho.CONTAS || origem == OrigemGanho.OUTROS) semRegisto += l.nome
                     return@forEach
                 }
                 val c = conta(grupo)

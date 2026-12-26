@@ -1080,6 +1080,9 @@ class EcrasTest {
         esperar("Sem mudança: PPR.")
         esperar(Formatos.eurSinal(771.04, 0))
         foto("13f-o-que-mudou")
+        // Com os saldos na app, a linha "Registo na folha" deixa de fazer falta.
+        deslizarPara(5)
+        assertTrue(compose.onAllNodes(hasText("Registo na folha")).fetchSemanticsNodes().isEmpty())
     }
 
     /** Todo o dinheiro ganho e perdido: por ativo, com o detalhe a um toque, e por origem; as duas somas batem certo. */
@@ -1096,7 +1099,7 @@ class EcrasTest {
         esperar("Puseste ao todo")
         foto("13h-ganhos-acoes")
         tocar("Por origem")
-        esperar("Já ganho")
+        esperar("Já realizado")
         esperar("Ainda muda com o mercado")
         foto("13i-ganhos-origem")
         val g = Ganhos.de(vm.estado.value.dados!!)!!
