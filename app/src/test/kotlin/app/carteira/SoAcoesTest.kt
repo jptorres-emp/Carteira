@@ -93,5 +93,12 @@ class SoAcoesTest {
     fun semASerieFixadaNaoHaComparacao() {
         assertNull(SoAcoes.anoAAno(dados.copy(serieAcoes = dados.serieAcoes!!.copy(porFixar = 3))))
         assertNull(SoAcoes.anoAAno(dados.copy(serieAcoes = null)))
+        assertEquals(true, SoAcoes.oQueFalta(dados.copy(serieAcoes = dados.serieAcoes!!.copy(porFixar = 3)))!!.contains("fim de mês"))
+        // A 1 de janeiro, o ano que acabou fica sem câmbio até ser escrito na folha: diz qual é.
+        val a = dados.anoAAno!!
+        val semCambio = dados.copy(anoAAno = a.copy(anos = listOf(a.anos[0], a.anos[1].copy(cambioFim = null))))
+        assertNull(SoAcoes.anoAAno(semCambio))
+        assertEquals("falta o câmbio de 31/12/2023 (tab Evolução Patrimonial, valores de base)", SoAcoes.oQueFalta(semCambio))
+        assertNull(SoAcoes.oQueFalta(dados))
     }
 }

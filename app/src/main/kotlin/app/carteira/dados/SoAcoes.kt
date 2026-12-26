@@ -48,6 +48,19 @@ object SoAcoes {
         )
     }
 
+    /** Porque é que não há comparação só das ações (o que falta na folha); null se houver ou se a ponte não a trouxer. */
+    fun oQueFalta(d: Dados): String? {
+        val a = d.anoAAno ?: return null
+        val s = d.serieAcoes ?: return null
+        if (anoAAno(d) != null) return null
+        val semCambio = a.anos.firstOrNull { it.cambioFim == null }
+        return when {
+            !s.confiavel -> "falta o valor das ações de algum fim de mês (tab Ações Histórico)"
+            semCambio != null -> "falta o câmbio de 31/12/${semCambio.ano} (tab Evolução Patrimonial, valores de base)"
+            else -> "a tab Ações Histórico não cobre todos os anos"
+        }
+    }
+
     /** O que as ações deram num ano, em dinheiro: o fim − o início − as compras + as vendas + os dividendos. */
     fun ganho(d: Dados, ano: AnoComparado, moeda: MoedaComparacao): Double? {
         val s = d.serieAcoes?.takeIf { it.confiavel } ?: return null

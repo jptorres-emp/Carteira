@@ -1697,6 +1697,7 @@ class EcrasTest {
         deslizarPara(0)
         tocar("Só ações")
         esperar("Onde me situo · em dólares · só ações")
+        esperar("do que com as mesmas compras no")
         foto("60h-objetivos-so-acoes")
         deslizarPara(3)
         foto("60i-objetivos-so-acoes-ano-a-ano")

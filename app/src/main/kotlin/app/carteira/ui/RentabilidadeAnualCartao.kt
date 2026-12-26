@@ -52,6 +52,7 @@ internal fun CartaoRentabilidadeAnual(
         dica = dicaRentabilidadeAnual(moeda, soAcoes),
     ) {
         if (dasAcoes != null) SeletorSoAcoes(soAcoes, aoMudarSoAcoes)
+        remember(d) { SoAcoes.oQueFalta(d) }?.let { TextoPequeno("Para ver só as ações: $it.") }
         TextoPequeno("Quanto rendeu de 1 de janeiro a 31 de dezembro, com dividendos e sem contar os reforços.")
         Filtros(MoedaComparacao.entries.map { it.rotulo }, moeda.rotulo, compacto = true) { r -> aoMudarMoeda(MoedaComparacao.de(r)) }
         LinhasDosAnos(anos.reversed(), dinheiro)

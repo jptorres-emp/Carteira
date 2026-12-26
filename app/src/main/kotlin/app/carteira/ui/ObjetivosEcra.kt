@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import app.carteira.dados.AnoAAno
 import app.carteira.dados.AnoComparado
 import app.carteira.dados.Dados
+import app.carteira.dados.Desempenho
 import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.Objetivo
 import app.carteira.dados.Objetivos
@@ -92,10 +93,14 @@ fun ObjetivosEcra(estado: Estado, vm: CarteiraViewModel) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (dasAcoes != null) SeletorSoAcoes(soAcoes, vm::compararSoAcoes)
+                    remember(d) { SoAcoes.oQueFalta(d) }?.let { TextoPequeno("Para comparar só as ações: $it.") }
                     Filtros(MoedaComparacao.entries.map { it.rotulo }, moeda.rotulo) { r -> vm.escolherMoedaObjetivos(MoedaComparacao.de(r)) }
                 }
             }
-            item { CartaoOndeEstou(onde, soAcoes) }
+            item {
+                val emDinheiro = remember(d, soAcoes) { Desempenho.de(d)?.let { if (soAcoes) it.acoes else it.carteira }?.vsIndiceEur }
+                CartaoOndeEstou(onde, soAcoes, emDinheiro)
+            }
         }
         if (d.objetivos.isNotEmpty()) item { CartaoObjetivos(d.objetivos) }
         if (a != null && onde != null) {
@@ -130,7 +135,7 @@ internal fun SeletorSoAcoes(soAcoes: Boolean, aoEscolher: (Boolean) -> Unit) {
 
 /** O cartão do topo: a carteira por ano desde o início, a distância ao S&P 500 e as três referências lado a lado. */
 @Composable
-private fun CartaoOndeEstou(o: OndeEstou, soAcoes: Boolean) {
+private fun CartaoOndeEstou(o: OndeEstou, soAcoes: Boolean, vsIndiceEur: Double? = null) {
     val branco = Color.White
     val sp = o.contra(Referencia.SP500)
     Box(
@@ -165,6 +170,10 @@ private fun CartaoOndeEstou(o: OndeEstou, soAcoes: Boolean) {
                 o.esteAno?.let { ano ->
                     val x = ano.em(o.moeda)
                     "${ano.ano} até agora: ${if (soAcoes) "ações" else "carteira"} ${Formatos.pctSinal(x.carteira)} · $SP ${Formatos.pctSinal(x.sp500)}"
+                },
+                // A percentagem pesa os anos por igual; isto é o que contou no bolso.
+                vsIndiceEur?.let {
+                    "Em dinheiro: ${Formatos.eur(abs(it), 0)} ${if (it >= 0) "a mais" else "a menos"} do que com as mesmas compras no $SP"
                 },
             )
             if (linhas.isNotEmpty()) {
