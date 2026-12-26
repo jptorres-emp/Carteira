@@ -55,6 +55,7 @@ import app.carteira.atualizacao.RecetorAtualizada
 import app.carteira.atualizacao.RecetorInstalacao
 import app.carteira.atualizacao.VersaoPublicada
 import app.carteira.atualizacao.sha256De
+import app.carteira.dados.Ganhos
 import app.carteira.dados.EstadoLucro
 import app.carteira.dados.FonteDados
 import app.carteira.dados.LucroComDividendos
@@ -1098,7 +1099,7 @@ class EcrasTest {
         esperar("Já ganho")
         esperar("Ainda muda com o mercado")
         foto("13i-ganhos-origem")
-        val g = app.carteira.dados.Ganhos.de(vm.estado.value.dados!!)!!
+        val g = Ganhos.de(vm.estado.value.dados!!)!!
         assertEquals(g.totalEur, g.soGanhosEur + g.soPerdasEur, 0.01)
         // O certificado: 7350 − 6900; a conta repartida entra pelas partes (100 de cripto), não pelo total.
         assertEquals(450.0, g.grupos.first { it.nome.startsWith("Certificados") }.totalEur, 1e-9)
