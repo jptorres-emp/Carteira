@@ -1,0 +1,120 @@
+{
+ "codigo": 49,
+ "versao": "1.38.2",
+ "ficheiro": "carteira-1.38.2.apk",
+ "tamanho": 13658369,
+ "sha256": "22cf1dc6240e3a354b1b4eb35e6fba34685b1fba7771872b2f09e0a95aa439bb",
+ "novidades": [
+  {
+   "versao": "1.38.2",
+   "notas": [
+    "Fecho do mês: um mês que já está fechado deixa de se poder fechar outra vez com os saldos de hoje."
+   ]
+  },
+  {
+   "versao": "1.38.1",
+   "notas": [
+    "Ganhos e perdas: em «Por origem», cada linha diz quanto vem das ações e quanto vem dos ETFs."
+   ]
+  },
+  {
+   "versao": "1.38.0",
+   "notas": [
+    "Património > Rendimento: «Ganhos e perdas até agora», com todo o dinheiro ganho e perdido por ativo (ações, ETFs, certificados, P2P, cripto) e por origem (dividendos, vendas, juros, valorização). Toca num ativo para ver um a um.",
+    "Património: com a ponte 12, sai a linha «Registo na folha», agora repetida; no fim do mês aparece «Fechar o mês»."
+   ]
+  },
+  {
+   "versao": "1.37.0",
+   "notas": [
+    "Saldos e fecho do mês: edita na app os saldos da tab Investimentos (contas, certificados, PPR) e fecha o mês com eles, numa só vez. Está no \"+\" e no Património.",
+    "Património: «O que mudou» mostra quanto subiu ou desceu cada tipo de ativo desde o último fecho. Começa a contar no primeiro mês que fechares na app.",
+    "Antes de gravar, uma revisão mostra cada valor como está na folha e como fica.",
+    "Precisa da versão 12 da ponte."
+   ]
+  },
+  {
+   "versao": "1.36.0",
+   "notas": [
+    "A comparação com o S&P 500 usa só as ações em toda a app: também no Mais, no Desempenho, nos objetivos e no widget. Em Objetivos podes voltar à carteira toda.",
+    "Dividendos do mês: os que já estão na folha saem da lista por registar.",
+    "Registar dividendo: avisa se essa empresa já tem um valor nesse mês."
+   ]
+  },
+  {
+   "versao": "1.35.0",
+   "notas": [
+    "Objetivos: a diferença para o S&P 500 também em dinheiro, com as mesmas compras nas mesmas datas.",
+    "Só ações: se faltar algum valor na folha, a app diz qual é."
+   ]
+  },
+  {
+   "versao": "1.34.0",
+   "notas": [
+    "Compara só as ações com o S&P 500, sem ETFs nem obrigações: em Objetivos e em Património, na rentabilidade por ano.",
+    "Rentabilidade por ano: mostra também quanto rendeu o S&P 500 em cada ano.",
+    "Mês a mês, só ações: cada compra conta pelos dias em que o dinheiro esteve investido."
+   ]
+  },
+  {
+   "versao": "1.33.0",
+   "notas": [
+    "Património em quatro vistas: Evolução, Plano, Ativos e Rendimento, com o total sempre no topo.",
+    "Património: um cartão de segurança, com os meses de despesas que a reserva paga e quanto cairia num crash.",
+    "O registo do mês só pede atenção quando é altura de gravar."
+   ]
+  },
+  {
+   "versao": "1.32.0",
+   "notas": [
+    "Rendimentos no futuro: primeiro quanto podes receber por mês; toca num ano para ver os cenários e de onde vem o dinheiro.",
+    "Rendimentos no futuro: em que ano chegas a 100 €, 250 € e outros valores por mês.",
+    "Património, mês a mês: quanto mudou cada mês, quanto veio de compras e vendas e quanto do resto, e o melhor e o pior mês.",
+    "Carteira: o topo ocupa menos espaço, cada posição mostra o ganho em euros e as camadas e os setores aparecem juntos.",
+    "Hoje: as empresas que segues na Watchlist, com o preço da folha face ao valor justo.",
+    "Favoritos: a app junta as empresas com ★ na coluna «Seguir» da folha (precisa da ponte 11)."
+   ]
+  },
+  {
+   "versao": "1.31.0",
+   "notas": [
+    "Aspeto novo: as cores são todas da mesma família, em claro e em escuro.",
+    "Hoje: o que há a fazer vem logo a seguir às ações, sem texto repetido.",
+    "Carteira: cartões mais baixos e as vistas numa só barra, para veres mais posições de cada vez.",
+    "Mais: tudo em três grupos."
+   ]
+  },
+  {
+   "versao": "1.30.0",
+   "notas": [
+    "Checklist das camadas: uma empresa que falha duas revisões desce uma camada de cada vez."
+   ]
+  },
+  {
+   "versao": "1.29.0",
+   "notas": [
+    "Hoje: o cartão das ações mostra quanto mexeu o S&P 500 no dia."
+   ]
+  },
+  {
+   "versao": "1.28.0",
+   "notas": [
+    "A app atualiza-se nas Definições, sem teres de descarregar o APK."
+   ]
+  },
+  {
+   "versao": "1.27.0",
+   "notas": [
+    "Favoritos na Watchlist: a estrela guarda uma empresa e o filtro «★ Favoritos» mostra só essas."
+   ]
+  },
+  {
+   "versao": "1.26.0",
+   "notas": [
+    "Hoje: cartão das ações com o valor e o movimento do dia de cada uma.",
+    "Património: quanto a carteira rendeu em cada ano.",
+    "Detalhe da empresa: «Simular uma venda» passa para penúltimo."
+   ]
+  }
+ ]
+}
