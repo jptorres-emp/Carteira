@@ -166,7 +166,7 @@ object Widgets {
             TipoWidget.PATRIMONIO -> patrimonio(contexto, d?.let { ConteudoWidgets.patrimonio(it, f, hoje) }, nivel, repo.configurado)
             TipoWidget.OBJETIVOS -> objetivos(
                 contexto,
-                d?.let { ConteudoWidgets.objetivos(it, MoedaComparacao.de(repo.moedaObjetivos)) },
+                d?.let { ConteudoWidgets.objetivos(it, MoedaComparacao.de(repo.moedaObjetivos), repo.compararSoAcoes) },
                 nivel,
                 repo.configurado,
             )

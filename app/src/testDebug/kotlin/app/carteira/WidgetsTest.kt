@@ -75,6 +75,7 @@ class WidgetsTest {
         app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().clear()
             .putString("url", "https://script.google.com/macros/s/teste/exec")
             .putString("chave", "chave-de-teste")
+            .putBoolean("comparar_so_acoes", false)
             .commit()
         repo.guardarCache(amostra)
     }
@@ -162,6 +163,9 @@ class WidgetsTest {
         val usd = desenhar("51c-widget-objetivos-dolares", TipoWidget.OBJETIVOS, 2, 330, 140)
         contem(usd, "Onde me situo · em dólares")
         contem(usd, "+11,0%")
+        // Por omissão, a app compara só as ações.
+        app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().remove("comparar_so_acoes").commit()
+        contem(desenhar("51e-widget-objetivos-so-acoes", TipoWidget.OBJETIVOS, 2, 330, 140), "Só ações · em dólares")
     }
 
     @Test

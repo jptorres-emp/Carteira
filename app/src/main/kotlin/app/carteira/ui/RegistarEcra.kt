@@ -288,6 +288,15 @@ private fun FormDividendo(d: Dados, estado: Estado, vm: CarteiraViewModel, ticke
         )
     }
     CampoData(data) { data = it }
+    // O registo soma ao mês: se já lá está um valor, avisa antes de contar a dobrar.
+    val mesDoRegisto = dataIso?.take(7)
+    d.dividendosPorMes.filter { it.ticker == ticker.trim().uppercase() && it.mes == mesDoRegisto }.sumOf { it.usd }.takeIf { it > 0 }?.let { ja ->
+        Text(
+            "Já tens ${Formatos.usd(ja, 2)} de ${ticker.trim().uppercase()} em ${mesLongo(mesDoRegisto!!)}. Registar soma mais um pagamento.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
     CampoNumero(valor, "Valor bruto recebido", { valor = it }, erroValor)
     Filtros(listOf("USD", "EUR", "GBP"), moeda) { moeda = it }
     TextoComDica(

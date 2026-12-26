@@ -6,6 +6,7 @@ import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.NivelEstado
 import app.carteira.dados.Objetivos
 import app.carteira.dados.Referencia
+import app.carteira.dados.SoAcoes
 import app.carteira.dados.ResumoPatrimonio
 import app.carteira.dados.nivelDoEstado
 import app.carteira.ui.Afazeres
@@ -107,10 +108,11 @@ object ConteudoWidgets {
         )
     }
 
-    fun objetivos(d: Dados, moeda: MoedaComparacao): ConteudoObjetivos {
+    fun objetivos(d: Dados, moeda: MoedaComparacao, querSoAcoes: Boolean = false): ConteudoObjetivos {
         val (bons, total) = Objetivos.noCaminho(d.objetivos)
         val noCaminho = "$bons de $total objetivos no caminho".takeIf { total > 0 }
-        val a = d.anoAAno
+        val dasAcoes = if (querSoAcoes) SoAcoes.anoAAno(d) else null
+        val a = dasAcoes ?: d.anoAAno
         if (a == null) {
             // Ponte antiga (sem a tabela ano a ano): só os objetivos da folha.
             return ConteudoObjetivos(
@@ -135,7 +137,7 @@ object ConteudoWidgets {
             "${ano.ano}: ${Formatos.pctSinal(x.carteira)} (S&P ${Formatos.pctSinal(x.sp500)})"
         }
         return ConteudoObjetivos(
-            titulo = "Onde me situo · ${moeda.rotulo.lowercase()}",
+            titulo = "${if (dasAcoes != null) "Só ações" else "Onde me situo"} · ${moeda.rotulo.lowercase()}",
             valor = Formatos.pctSinal(o.carteiraPorAno),
             legenda = "por ano desde ${o.desde ?: "o início"}",
             vsSp = dif?.let {

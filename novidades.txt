@@ -1,3 +1,8 @@
+1.36.0
+- A comparação com o S&P 500 usa só as ações em toda a app: também no Mais, no Desempenho, nos objetivos e no widget. Em Objetivos podes voltar à carteira toda.
+- Dividendos do mês: os que já estão na folha saem da lista por registar.
+- Registar dividendo: avisa se essa empresa já tem um valor nesse mês.
+
 1.35.0
 - Objetivos: a diferença para o S&P 500 também em dinheiro, com as mesmas compras nas mesmas datas.
 - Só ações: se faltar algum valor na folha, a app diz qual é.

@@ -164,6 +164,8 @@ class EcrasTest {
             preferencias.edit()
                 .putString("url", "https://script.google.com/macros/s/teste/exec")
                 .putString("chave", "chave-de-teste")
+                // Os testes partem da carteira toda; a app parte de só ações.
+                .putBoolean("comparar_so_acoes", preferencias.getBoolean("comparar_so_acoes", false))
                 .commit()
         } else {
             preferencias.edit().clear().commit()
@@ -1704,6 +1706,15 @@ class EcrasTest {
         deslizarPara(5)
         esperar("nas ações, 185 no S&P 500, 182 no mundo e 120 sem risco.")
         assertTrue(app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getBoolean("comparar_so_acoes", false))
+        // O objetivo de bater o S&P 500 mostra também as ações sozinhas, e a entrada do Mais segue a escolha.
+        deslizarPara(2)
+        esperar("Só as ações: ")
+        foto("60j-objetivos-da-folha-so-acoes")
+        tocarDescricao("Voltar")
+        esperar("ações à frente do S&P 500 em ")
+        foto("60k-mais-so-acoes")
+        tocar("Objetivos")
+        esperar("só ações")
         deslizarPara(0)
         tocar("Carteira toda")
         esperar("+11,0%")

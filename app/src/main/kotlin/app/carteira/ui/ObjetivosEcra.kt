@@ -102,7 +102,7 @@ fun ObjetivosEcra(estado: Estado, vm: CarteiraViewModel) {
                 CartaoOndeEstou(onde, soAcoes, emDinheiro)
             }
         }
-        if (d.objetivos.isNotEmpty()) item { CartaoObjetivos(d.objetivos) }
+        if (d.objetivos.isNotEmpty()) item { CartaoObjetivos(d.objetivos, soAcoes = if (soAcoes) dasAcoes else null) }
         if (a != null && onde != null) {
             item { CartaoAnoAAno(a, moeda, soAcoes) }
             item { CartaoDiferencas(onde, soAcoes) }
@@ -236,9 +236,12 @@ private fun ColunaReferencia(rotulo: String, porAno: Double?, diferenca: Double?
 
 // ───────────────────────────── Objetivos da folha ─────────────────────────────
 
+/** O objetivo "Bater o S&P 500" simples; o ajustado ao risco usa o beta da carteira toda e não se compara com as ações. */
+private fun eBaterSp500(o: Objetivo) = o.objetivo.startsWith("Bater o S&P 500") && !o.objetivo.contains("ajustado")
+
 /** Os objetivos da folha (Estou no caminho?): o real, a meta, a diferença e o estado, com uma barra até à meta. */
 @Composable
-internal fun CartaoObjetivos(objetivos: List<Objetivo>, titulo: String = "Os teus objetivos") {
+internal fun CartaoObjetivos(objetivos: List<Objetivo>, titulo: String = "Os teus objetivos", soAcoes: AnoAAno? = null) {
     val (bons, total) = Objetivos.noCaminho(objetivos)
     Cartao(
         titulo,
@@ -259,6 +262,12 @@ internal fun CartaoObjetivos(objetivos: List<Objetivo>, titulo: String = "Os teu
                         Text(o.objetivo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                         val diferenca = o.meta?.let { m -> if (emPercentagem) Formatos.pp(o.real - m) else Formatos.eurSinal(o.real - m) }
                         TextoPequeno("${formatar(o.real)} · meta ${formatar(o.meta)}" + (diferenca?.let { " ($it)" } ?: ""))
+                        // O objetivo da folha é da carteira toda, com obrigações: mostra também as ações sozinhas (em dólares, como ele).
+                        soAcoes?.porAnoUsd?.takeIf { eBaterSp500(o) }?.let { r ->
+                            val acoes = r.carteira
+                            val indice = r.sp500
+                            if (acoes != null && indice != null) TextoPequeno("Só as ações: ${Formatos.pct(acoes)} (${Formatos.pp(acoes - indice)})")
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     SeloEstado(o.estado, cor)
@@ -649,13 +658,14 @@ private fun AvisoPonteSemAnoAAno(vm: CarteiraViewModel) {
 // ───────────────────────────── Resumos (Mais e Desempenho) ─────────────────────────────
 
 /** "4 de 7 objetivos no caminho · à frente do S&P 500 em 2 de 5 anos", para as entradas que abrem este ecrã. */
-internal fun resumoObjetivos(d: Dados?, moeda: MoedaComparacao): String {
+internal fun resumoObjetivos(d: Dados?, moeda: MoedaComparacao, querSoAcoes: Boolean = false): String {
     if (d == null) return "Os teus objetivos e cada ano contra os índices"
     val (bons, total) = Objetivos.noCaminho(d.objetivos)
-    val sp = d.anoAAno?.let { Objetivos.ondeEstou(it, moeda).contra(Referencia.SP500) }
+    val dasAcoes = if (querSoAcoes) SoAcoes.anoAAno(d) else null
+    val sp = (dasAcoes ?: d.anoAAno)?.let { Objetivos.ondeEstou(it, moeda).contra(Referencia.SP500) }
     val partes = listOfNotNull(
         "$bons de $total objetivos no caminho".takeIf { total > 0 },
-        sp?.takeIf { it.anosComparados > 0 }?.let { "à frente do S&P 500 em ${it.anosGanhos} de ${it.anosComparados} anos" },
+        sp?.takeIf { it.anosComparados > 0 }?.let { "${if (dasAcoes != null) "ações " else ""}à frente do S&P 500 em ${it.anosGanhos} de ${it.anosComparados} anos" },
     )
     return partes.joinToString(" · ").replaceFirstChar { it.uppercase() }.ifEmpty { "Os teus objetivos e cada ano contra os índices" }
 }

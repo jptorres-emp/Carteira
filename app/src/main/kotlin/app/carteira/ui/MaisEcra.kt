@@ -42,7 +42,7 @@ fun MaisEcra(estado: Estado, vm: CarteiraViewModel) {
         // Em grupos, para se encontrar mais depressa: como vais, o que decidir e a app.
         item {
             GrupoMais {
-                EntradaMais(R.drawable.ic_objetivos, "Objetivos", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos))) {
+                EntradaMais(R.drawable.ic_objetivos, "Objetivos", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos), estado.prefs.soAcoes)) {
                     vm.irPara(Ecra.Objetivos)
                 }
                 HorizontalDivider(color = corBordaCartao())

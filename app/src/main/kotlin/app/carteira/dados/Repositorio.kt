@@ -101,9 +101,9 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getString("moeda_objetivos", MoedaComparacao.EUR.rotulo) ?: MoedaComparacao.EUR.rotulo
         set(v) = preferencias.edit().putString("moeda_objetivos", v).apply()
 
-    /** Comparar só as ações (sem os ETFs) com os índices, em vez da carteira toda. */
+    /** Comparar só as ações (sem os ETFs) com os índices, em vez da carteira toda: por omissão, sim (é a comparação justa). */
     var compararSoAcoes: Boolean
-        get() = preferencias.getBoolean("comparar_so_acoes", false)
+        get() = preferencias.getBoolean("comparar_so_acoes", true)
         set(v) = preferencias.edit().putBoolean("comparar_so_acoes", v).apply()
 
     /** Os favoritos da Watchlist: os tickers marcados com a estrela, como estão na folha. */

@@ -1,9 +1,12 @@
 package app.carteira
 
+import app.carteira.dados.Dados
+import app.carteira.dados.DividendoMes
 import app.carteira.dados.Leitor
 import app.carteira.dados.MesReforco
 import app.carteira.dados.MoedaComparacao
 import app.carteira.dados.RegistoReforco
+import app.carteira.ui.Afazeres
 import app.carteira.ui.ItemAfazer
 import app.carteira.ui.Preferencias
 import app.carteira.ui.TipoAfazer
@@ -63,12 +66,27 @@ class WidgetsConteudoTest {
         assertEquals("Onde me situo · em dólares", usd.titulo)
         assertEquals("+11,0%", usd.valor)
         assertEquals("▼ 5,1 pp atrás do S&P 500", sem(usd.vsSp))
+        // Só as ações: os índices ficam iguais.
+        val acoes = ConteudoWidgets.objetivos(d, MoedaComparacao.USD, querSoAcoes = true)
+        assertEquals("Só ações · em dólares", acoes.titulo)
+        assertEquals(usd.referencias.map { it.valor }, acoes.referencias.map { it.valor })
         // Ponte antiga (sem a tabela ano a ano): só os objetivos da folha.
         val antiga = ConteudoWidgets.objetivos(d.copy(anoAAno = null), MoedaComparacao.EUR)
         assertEquals("3 de 7", antiga.valor)
         assertEquals("objetivos no caminho", antiga.legenda)
         assertNull(antiga.vsSp)
         assertEquals(3, antiga.referencias.size)
+    }
+
+    /** Um dividendo que já está na folha sai da lista por registar; com todos registados, a linha desaparece. */
+    @Test
+    fun dividendosPorRegistar() {
+        fun comRegistados(vararg tickers: String) =
+            d.copy(dividendosPorMes = d.dividendosPorMes + tickers.map { DividendoMes(it, "2026-11", 1.0) })
+        fun linha(x: Dados) = Afazeres.doMes(x, MesReforco("2026-11"), Preferencias(), hoje) { "$it" }
+            .firstOrNull { it.tipo == TipoAfazer.DIVIDENDO }
+        assertEquals("Por registar: CAST, HORT, LON:ESTR", linha(comRegistados("EMRG", "GIRA"))?.detalhe)
+        assertNull(linha(comRegistados("EMRG", "CAST", "GIRA", "HORT", "LON:ESTR")))
     }
 
     @Test

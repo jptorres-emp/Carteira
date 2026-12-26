@@ -90,11 +90,19 @@ object Afazeres {
         val k = d.meta.hoje.takeIf { it.length >= 7 }?.substring(5, 7)?.toIntOrNull()?.minus(1)
         val mesCal = if (k != null && d.dividendos.calendario.size == 12) d.dividendos.calendario[k] else null
         val pagam = mesCal?.quemPaga?.trim()?.takeIf { it.isNotEmpty() && it != "—" }
-        if (mesCal != null && pagam != null) {
+        // Os que já estão na folha saem da lista, para não os registares duas vezes.
+        val registados = d.dividendosPorMes.filter { it.mes == d.meta.hoje.take(7) && it.usd > 0 }.map { it.ticker }.toSet()
+        val todos = pagam?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+        val faltam = todos.filter { it !in registados }
+        if (mesCal != null && faltam.isNotEmpty()) {
             itens += ItemAfazer(
                 TipoAfazer.DIVIDENDO,
                 "Dividendos de ${mesLongo(hojeFolha).substringBefore(" de ")}",
-                pagam + (mesCal.previstoLiquidoEur?.let { " · ≈ ${eur(it)} líquidos" } ?: ""),
+                if (faltam.size < todos.size) {
+                    "Por registar: ${faltam.joinToString(", ")}"
+                } else {
+                    faltam.joinToString(", ") + (mesCal.previstoLiquidoEur?.let { " · ≈ ${eur(it)} líquidos" } ?: "")
+                },
             )
         }
         return itens

@@ -543,7 +543,7 @@ private fun LazyListScope.itensCarteiraDaFolha(d: Dados, estado: Estado, vm: Car
     item { GrelhaRisco(d) }
     if (d.objetivos.isNotEmpty() || d.anoAAno != null) {
         item {
-            EntradaComVer("Objetivos e onde me situo", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos))) {
+            EntradaComVer("Objetivos e onde me situo", resumoObjetivos(d, MoedaComparacao.de(estado.prefs.moedaObjetivos), estado.prefs.soAcoes)) {
                 vm.irPara(Ecra.Objetivos)
             }
         }
