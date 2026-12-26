@@ -1,3 +1,6 @@
+1.38.2
+- Fecho do mês: um mês que já está fechado deixa de se poder fechar outra vez com os saldos de hoje.
+
 1.38.1
 - Ganhos e perdas: em «Por origem», cada linha diz quanto vem das ações e quanto vem dos ETFs.
 

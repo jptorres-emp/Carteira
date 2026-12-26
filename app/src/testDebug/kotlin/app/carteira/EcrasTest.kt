@@ -1029,6 +1029,9 @@ class EcrasTest {
         esperar(Formatos.eur(31_894.41, 2))
         esperar("Conta Mista")
         foto("13c-fechar-mes")
+        // Outubro já tem valor na folha: vê-se, mas não se pode fechar com os saldos de hoje.
+        esperar("Outubro de 2026 · já fechado")
+        assertTrue(compose.onAllNodes(hasText("out/26")).fetchSemanticsNodes().isEmpty())
         escrever("Valor atual: Certificado de Aforro (exemplo)", "7400,50")
         escrever("Valor atual: Dinheiro por investir", "2900")
         esperar("antes " + Formatos.eur(7_350.0, 2))
@@ -1065,6 +1068,26 @@ class EcrasTest {
         assertEquals(7_400.5, mudancas.getJSONObject(0).getDouble("depois"), 1e-9)
         assertEquals("CONTA MISTA", mudancas.getJSONObject(1).getString("grupo"))
         assertEquals("valor", mudancas.getJSONObject(1).getString("campo"))
+    }
+
+    /** Se o mês anterior ficou por fechar, ainda se pode escolher. */
+    @Test
+    fun oMesAnteriorPorFecharPodeSerEscolhido() {
+        val raiz = JSONObject(comSaldos())
+        val evolucao = raiz.getJSONObject("dados").getJSONArray("evolucao")
+        (0 until evolucao.length()).map { evolucao.getJSONObject(it) }.first { it.getString("mes") == "2026-10" }.put("netWorthFolhaEur", JSONObject.NULL)
+        val fonte = abrir(dados = raiz.toString())
+        esperar("Ações hoje")
+        tocarDescricao("Registar")
+        tocar("Saldos e fecho do mês")
+        esperar("Património com estes saldos")
+        compose.onNodeWithText("out/26").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Rever e fechar outubro")
+        compose.onNodeWithText("Rever e fechar outubro").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("Confirmar e fechar outubro")
+        compose.onNodeWithText("Confirmar e fechar outubro").performSemanticsAction(SemanticsActions.OnClick)
+        esperarQue("o fecho não foi enviado") { fonte.ultimoPedido != null }
+        assertEquals("2026-10", fonte.ultimoPedido!!.getString("mes"))
     }
 
     /** Com os fechos do mês (ponte v12), a Evolução diz o que mudou em cada tipo de ativo desde o último. */

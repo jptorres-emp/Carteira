@@ -61,8 +61,11 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
     val anterior = AnalisePatrimonio.somarMeses(corrente, -1)
     val porMes = d.evolucao.associateBy { it.mes }
     // No início do mês, o que faz sentido fechar é o que acabou.
-    val sugerido = if (hoje.dayOfMonth <= 10 && porMes[anterior] != null && porMes[anterior]?.netWorthFolhaEur == null) anterior else corrente
-    var mes by rememberSaveable { mutableStateOf(ecra.mes?.takeIf { it == corrente || it == anterior } ?: sugerido) }
+    // O mês anterior só se fecha se ainda estiver vazio: já fechado, os saldos e os preços de hoje estragavam o valor certo.
+    val anteriorPorFechar = porMes[anterior] != null && porMes[anterior]?.netWorthFolhaEur == null
+    val sugerido = if (hoje.dayOfMonth <= 10 && anteriorPorFechar) anterior else corrente
+    var escolhido by rememberSaveable { mutableStateOf(ecra.mes?.takeIf { it == corrente || it == anterior } ?: sugerido) }
+    val mes = if (escolhido == anterior && !anteriorPorFechar) corrente else escolhido
     var campo by rememberSaveable { mutableStateOf(CampoSaldo.VALOR) }
     // O que escreveste; limpa-se quando a folha volta com os saldos novos.
     var textos by rememberSaveable(d.saldos.hashCode()) { mutableStateOf(HashMap<String, String>()) }
@@ -152,7 +155,13 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
                 "fechares antes, podes fechar outra vez até ao fim do mês. Um mês que já acabou só recebe esses dois valores " +
                 "até ao dia 5 e se estiverem vazios.",
         ) {
-            Seletor(listOf(mesCurto(anterior), mesCurto(corrente)), mesCurto(mes)) { r -> mes = if (r == mesCurto(anterior)) anterior else corrente }
+            if (anteriorPorFechar) {
+                Seletor(listOf(mesCurto(anterior), mesCurto(corrente)), mesCurto(mes)) { r -> escolhido = if (r == mesCurto(anterior)) anterior else corrente }
+            } else {
+                porMes[anterior]?.netWorthFolhaEur?.let {
+                    LinhaValor("${maiuscula(mesLongo(anterior))} · já fechado", Formatos.eur(it, 2))
+                }
+            }
             LinhaValor("Na folha, em ${mesLongo(mes)}", naFolha?.let { Formatos.eur(it, 2) } ?: "por fechar")
             val faltam = YearMonth.parse(corrente).lengthOfMonth() - hoje.dayOfMonth
             if (mes == corrente && faltam > 0) {
