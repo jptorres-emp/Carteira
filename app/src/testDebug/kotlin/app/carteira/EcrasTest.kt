@@ -1029,6 +1029,11 @@ class EcrasTest {
         esperar(Formatos.eur(31_894.41, 2))
         esperar("Conta Mista")
         foto("13c-fechar-mes")
+        compose.onNodeWithText("Rende/ano").performSemanticsAction(SemanticsActions.OnClick)
+        esperar("≈ ${Formatos.eur(12_550.76 * 0.021, 0)} por ano em dividendos")
+        esperar("≈ ${Formatos.eur(7_350.0 * 0.025, 0)} por ano em juros")
+        foto("13c2-fechar-mes-rende")
+        compose.onNodeWithText("Valor atual").performSemanticsAction(SemanticsActions.OnClick)
         // Outubro já tem valor na folha: vê-se, mas não se pode fechar com os saldos de hoje.
         esperar("Outubro de 2026 · já fechado")
         assertTrue(compose.onAllNodes(hasText("out/26")).fetchSemanticsNodes().isEmpty())

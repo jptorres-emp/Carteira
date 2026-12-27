@@ -40,6 +40,7 @@ import app.carteira.dados.AnalisePatrimonio
 import app.carteira.dados.CampoSaldo
 import app.carteira.dados.Dados
 import app.carteira.dados.EdicaoSaldos
+import app.carteira.dados.Ganhos
 import app.carteira.dados.Saldo
 import java.time.LocalDate
 import java.time.YearMonth
@@ -124,6 +125,9 @@ fun FecharMesEcra(estado: Estado, vm: CarteiraViewModel, ecra: Ecra.AtualizarPat
                 "com fórmula não se editam aqui. Nas contas em que o valor atual é igual ao investido há um saldo só.",
         ) {
             Seletor(CampoSaldo.entries.map { it.rotulo }, campo.rotulo) { r -> campo = CampoSaldo.entries.first { it.rotulo == r } }
+            if (campo == CampoSaldo.TAXA) {
+                TextoPequeno("Quanto cada um rende por ano: dividendos nas ações e nos ETFs, juros nos certificados, no P2P e nas contas.")
+            }
             d.saldos.groupBy { it.grupo }.forEach { (grupo, linhas) ->
                 if (grupo != null) {
                     HorizontalDivider(color = corBordaCartao())
@@ -266,6 +270,10 @@ private fun LinhaSaldo(s: Saldo, campo: CampoSaldo, texto: String, mudou: Boolea
             val novo = Formatos.lerNumero(texto)
             // Um aviso (não impede): apanha um algarismo a mais ou a menos.
             val estranho = mudou && campo != CampoSaldo.TAXA && antes != null && antes > 100 && novo != null && abs(novo / antes - 1) > 0.5
+            if (campo == CampoSaldo.TAXA && novo != null && novo > 0) {
+                val tipo = if (Ganhos.eDividendo(s.nome)) "dividendos" else "juros"
+                TextoPequeno("≈ ${Formatos.eur(s.valorEur * novo / 100, 0)} por ano em $tipo")
+            }
             if (mudou) {
                 TextoPequeno(
                     "antes ${mostrar(antes, campo)}" + if (estranho) " · confirma, muda muito" else "",

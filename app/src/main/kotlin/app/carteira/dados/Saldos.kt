@@ -33,7 +33,7 @@ data class Saldo(
 enum class CampoSaldo(val rotulo: String, val ponte: String) {
     VALOR("Valor atual", "valor"),
     INVESTIDO("Investido", "investido"),
-    TAXA("Taxa", "taxa"),
+    TAXA("Rende/ano", "taxa"),
 }
 
 /** Uma célula mudada na app, com o valor que lá estava (a ponte recusa se a folha tiver mudado entretanto). */

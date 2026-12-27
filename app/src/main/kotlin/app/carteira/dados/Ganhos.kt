@@ -125,6 +125,9 @@ data class Ganhos(
             }
         }
 
+        /** O que uma linha dos saldos rende por ano são dividendos (ações e ETFs) ou juros (o resto). */
+        fun eDividendo(nome: String): Boolean = classificar(nome).second == OrigemGanho.VALORIZACAO
+
         internal fun classificar(nome: String): Pair<String, OrigemGanho> {
             val n = nome.lowercase()
             if ("etf" in n) return ETFS to OrigemGanho.VALORIZACAO
