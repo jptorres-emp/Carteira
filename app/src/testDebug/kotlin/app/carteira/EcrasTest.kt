@@ -676,12 +676,16 @@ class EcrasTest {
                     tocarDescricao("Explicação: Rendimentos no futuro")
                     esperar("o dinheiro novo vai todo para o ETF global de acumulação, que não paga dividendos")
                     fecharDica("Mediana de")
+                    // Os pressupostos só abrem quando se pedem.
+                    assertTrue(
+                        "as escolhas estão fechadas",
+                        compose.onAllNodes(hasText("Com 28%")).fetchSemanticsNodes().isEmpty(),
+                    )
                     // Pelas metas, com as contas de sempre.
                     rolarEtocar("Mudar")
                     foto("11j0-patrimonio-futuro-dinheiro-novo")
                     rolarEtocar("Pelas metas")
                     esperar("depois de 28% de IRS · dinheiro novo pelas metas")
-                    rolarEtocar("Fechar")
                     // Monte Carlo (2 000 simulações) com o teu reforço real (446 €, a média dos últimos 12 meses
                     // fechados), a taxa base do plano (6,5%), a volatilidade da carteira (14,3%), euros de hoje e
                     // depois dos 28% de IRS. Primeiro a resposta: daqui a 10 anos, 1 124 € por ano.
@@ -691,11 +695,6 @@ class EcrasTest {
                     esperar("Mercados maus")
                     esperar("Quando chegas a")
                     esperar("${Formatos.eur(446.0, 0)} por mês · euros de hoje · depois de 28% de IRS")
-                    // Os pressupostos só abrem quando se pedem.
-                    assertTrue(
-                        "as escolhas estão fechadas",
-                        compose.onAllNodes(hasText("Com 28%")).fetchSemanticsNodes().isEmpty(),
-                    )
                     // Tocar num ano muda a resposta toda.
                     rolarEtocar("30 anos")
                     esperar("Daqui a 30 anos, em 2056")
@@ -712,7 +711,6 @@ class EcrasTest {
                     esperar("IRS: com 28%")
                     fotoDaDica("11l-patrimonio-futuro-dica")
                     fecharDica("Mediana de")
-                    rolarEtocar("Mudar")
                     esperar("Investes ${Formatos.eur(446.0, 0)}/mês (plano ${Formatos.eur(400.0, 0)}) · a carteira rendeu 8,3%/ano (plano 6,5%)")
                     foto("11k2-patrimonio-futuro-pressupostos")
                     // O ⓘ da tua evolução: porque a projeção usa a taxa do plano.
