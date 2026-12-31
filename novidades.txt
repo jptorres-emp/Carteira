@@ -1,3 +1,6 @@
+1.38.4
+- Dividendos por ano: o ano novo começa com «até hoje», ao lado da previsão da folha, em vez de aparecer como uma queda de 100%.
+
 1.38.3
 - Saldos: «Taxa» passa a «Rende/ano» e diz, em cada linha, quantos euros são por ano e se são dividendos ou juros.
 

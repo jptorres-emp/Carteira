@@ -426,7 +426,37 @@ data class Dividendos(
     val esteAno: EsteAno?,
 ) {
     fun indicador(rotulo: String): Indicador? = indicadores.firstOrNull { it.rotulo == rotulo }
+
+    /**
+     * Uma barra por ano e, no fim, a previsão da folha. O ano em curso não tem crescimento (não se compara com um ano
+     * completo) e os anos que ainda não começaram, que a folha já pode ter a zeros, só aparecem na previsão.
+     */
+    fun barrasPorAno(anoAtual: Int?): List<BarraDividendos> {
+        val feitos = anos.sortedBy { it.ano }.filter { anoAtual == null || it.ano <= anoAtual }
+        val barras = feitos.mapIndexed { k, a ->
+            val antes = feitos.getOrNull(k - 1)?.usd
+            val emCurso = a.ano == anoAtual
+            BarraDividendos(
+                ano = a.ano,
+                usd = a.usd,
+                crescimento = if (!emCurso && antes != null && antes > 0) a.usd / antes - 1 else null,
+                emCurso = emCurso,
+            )
+        }
+        val ano = previsaoAno?.takeIf { anoAtual == null || it >= anoAtual } ?: return barras
+        val bruto = indicador("BRUTO $ano ($)")?.valor ?: return barras
+        return barras + BarraDividendos(ano, bruto, previsao = true)
+    }
 }
+
+/** Os dividendos brutos de um ano: recebidos ou, na última barra, os que a folha prevê. */
+data class BarraDividendos(
+    val ano: Int,
+    val usd: Double,
+    val crescimento: Double? = null,
+    val emCurso: Boolean = false,
+    val previsao: Boolean = false,
+)
 
 data class MesCalendario(
     val mes: String,
@@ -437,7 +467,9 @@ data class MesCalendario(
     val quemPaga: String?,
 )
 
-data class AnoDividendos(val ano: Int, val meses: List<Double>, val totalUsd: Double?)
+data class AnoDividendos(val ano: Int, val meses: List<Double>, val totalUsd: Double?) {
+    val usd: Double get() = totalUsd ?: meses.sum()
+}
 
 data class EsteAno(val ano: Int, val empresas: List<DividendoEmpresa>)
 

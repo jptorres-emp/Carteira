@@ -220,31 +220,29 @@ private fun CartaoMesAMes(d: Dados) {
 private fun CartaoPorAno(d: Dados) {
     val div = d.dividendos
     val anoAtual = d.meta.hoje.take(4).toIntOrNull()
-    val anos = div.anos.sortedBy { it.ano }
-    val previsao = div.previsaoAno
-    val brutoPrevisto = previsao?.let { div.indicador("BRUTO $it ($)")?.valor }
-    val itens = anos.mapIndexed { k, a ->
-        val valor = a.totalUsd ?: a.meses.sum()
-        val antes = anos.getOrNull(k - 1)?.let { it.totalUsd ?: it.meses.sum() }
-        val crescimento = if (antes != null && antes > 0) valor / antes - 1 else null
+    val barras = div.barrasPorAno(anoAtual)
+    val previsao = barras.lastOrNull { it.previsao }?.ano
+    val itens = barras.map { b ->
         BarraAno(
-            rotulo = a.ano.toString(),
-            valor = valor,
-            nota = crescimento?.let { Formatos.pctSinal(it, 0) },
-            corNota = corDoSinal(crescimento),
+            rotulo = b.ano.toString(),
+            valor = b.usd,
+            previsao = b.previsao,
+            nota = when {
+                b.previsao -> "prev."
+                b.emCurso -> "até hoje"
+                else -> b.crescimento?.let { Formatos.pctSinal(it, 0) }
+            },
+            corNota = corDoSinal(b.crescimento),
         )
-    } + listOfNotNull(
-        if (previsao != null && brutoPrevisto != null && anos.none { it.ano == previsao }) {
-            BarraAno(previsao.toString(), brutoPrevisto, previsao = true, nota = "prev.")
-        } else {
-            null
-        },
-    )
+    }
     Cartao("Por ano") {
         BarrasAnuais(itens, formatar = { Formatos.compacto(it) })
         TextoPequeno(
-            "Brutos, em dólares." + (anoAtual?.let { " $it vai até hoje." } ?: "") +
-                (previsao?.let { " $it é a previsão da folha." } ?: ""),
+            "Brutos, em dólares." + when (previsao) {
+                null -> ""
+                anoAtual -> " A última barra é a previsão da folha para $previsao."
+                else -> " $previsao é a previsão da folha."
+            },
         )
     }
 }
