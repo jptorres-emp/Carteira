@@ -37,9 +37,22 @@ class ServicoAlertas(contexto: Context) {
     suspend fun processar(mercado: Mercado, agora: LocalDateTime = agoraEmLisboa()): List<Alerta> = withContext(Dispatchers.IO) {
         // O trinco é apanhado e largado dentro do IO: quem o segura nunca fica à espera da thread principal.
         trinco.withLock {
-            val antes = ArquivoAlertas.estadoDeJson(repo.lerEstadoAlertas())
-            val (novos, depois) = Detetor.comparar(antes, mercado, preferencias(), agora, repo.favoritos)
-            repo.guardarEstadoAlertas(ArquivoAlertas.estadoParaJson(depois))
+            // Os alertas de preço contam mesmo com os outros desligados.
+            var alvos = emptyList<Alerta>()
+            repo.mudarAlertasPreco { lista ->
+                val (chegaram, ficam) = AlertasPreco.verificar(lista, mercado, agora)
+                alvos = chegaram
+                ficam
+            }
+            val sinais = if (repo.alertasAtivos) {
+                val antes = ArquivoAlertas.estadoDeJson(repo.lerEstadoAlertas())
+                val (vistos, depois) = Detetor.comparar(antes, mercado, preferencias(), agora, repo.favoritos)
+                repo.guardarEstadoAlertas(ArquivoAlertas.estadoParaJson(depois))
+                vistos
+            } else {
+                emptyList()
+            }
+            val novos = alvos + sinais
             if (novos.isNotEmpty()) {
                 repo.guardarHistoricoAlertas(ArquivoAlertas.historicoParaJson((novos + historico()).take(MAX_HISTORICO)))
             }

@@ -186,6 +186,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   favoritas). Avisa também, só para saber, quando o preço entra em compra forte ou em venda e as regras não mandam
   agir (`Sinais.soPreco`; no Hoje é o cartão «Só pelo preço»). Cada empresa dá um aviso por verificação e vários
   avisos juntam-se numa notificação.
+- **Alertas de preço**: em cada posição e ETF escolhe-se um preço, na moeda da cotação, e a app avisa uma vez quando
+  lá chega (`alertas/AlertasPreco.kt`). Ficam só no telemóvel, funcionam com os outros alertas desligados e, enquanto
+  houver algum à espera, a verificação corre de 30 em 30 minutos. A resposta leve da ponte só traz dólares nas ações:
+  o câmbio de cada alerta acerta-se sempre que a app lê a folha toda.
 
 ## Instalar a ponte (uma vez)
 

@@ -26,7 +26,7 @@ object Notificacoes {
 
     fun criarCanal(contexto: Context) {
         val canal = NotificationChannel(CANAL, "Alertas da carteira", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Sinais de compra, watchlist abaixo do valor justo e variações grandes de preço"
+            description = "Os teus alertas de preço, sinais de compra, watchlist abaixo do valor justo e variações grandes"
         }
         contexto.getSystemService(NotificationManager::class.java)?.createNotificationChannel(canal)
     }
@@ -120,6 +120,6 @@ object Notificacoes {
             .setOnlyAlertOnce(true)
     }
 
-    /** Um id por tipo e empresa: um aviso novo da mesma empresa substitui o anterior. */
-    private fun idDe(a: Alerta): Int = 1000 + ("${a.tipo.name}:${a.chave}".hashCode() and 0x7FFFFFF)
+    /** Um id por tipo e empresa: um aviso novo da mesma empresa substitui o anterior (cada alerta de preço tem o seu). */
+    private fun idDe(a: Alerta): Int = 1000 + ("${a.tipo.name}:${a.chave}${if (a.tipo == TipoAlerta.ALVO) a.titulo else ""}".hashCode() and 0x7FFFFFF)
 }

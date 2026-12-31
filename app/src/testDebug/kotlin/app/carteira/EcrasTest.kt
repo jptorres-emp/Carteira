@@ -221,6 +221,12 @@ class EcrasTest {
         assentar()
     }
 
+    private fun tocarParcial(texto: String) {
+        esperar(texto)
+        compose.onAllNodes(comTexto(texto, parcial = true) and hasClickAction()).onFirst().performClick()
+        assentar()
+    }
+
     /** Um separador de baixo (há outros textos iguais, como o filtro "Carteira" do Desempenho). */
     private fun tocarSeparador(nome: String) {
         compose.onNode(hasText(nome) and eSeparador).performClick()
@@ -2337,6 +2343,50 @@ class EcrasTest {
         assentar()
         esperar("KAPA")
         assertEquals(listOf(Ecra.Mais, Ecra.Watchlist), vm.estado.value.pilha)
+    }
+
+    /** Um alerta de preço numa posição: cria-se com um atalho, avisa em segundo plano (com os outros desligados) e repete-se. */
+    @Test
+    fun alertasDePreco() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val fonte = abrir()
+        esperar("Ações hoje")
+        compose.runOnIdle { vm.irPara(Ecra.Posicao("ALFA")) }
+        assentar()
+        deslizarAte("Alertas de preço")
+        tocar("Criar alerta de preço")
+        esperar("Avisar quando chegar a")
+        // Mais 5% de 268,15 $ (o atalho enche o campo).
+        tocar("+5%")
+        esperar("avisa quando subir")
+        foto("41-alerta-preco-criar")
+        tocar("Guardar alerta")
+        esperar("Sobe a 281,56")
+        esperar("falta +5,0%")
+        foto("41b-alerta-preco-guardado")
+        assertTrue("os outros alertas continuam desligados", !vm.estado.value.defAlertas.ativo)
+
+        // Na folha, a ALFA sobe para 290 $.
+        fonte.dados = amostra.replace("268.15", "290.0")
+        VerificadorAlertas.criarFonte = { _, _ -> fonte }
+        val trabalhador = TestListenableWorkerBuilder<VerificadorAlertas>(app)
+            .setInputData(workDataOf(VerificadorAlertas.FORCAR to true))
+            .build()
+        assertEquals(ListenableWorker.Result.success(), runBlocking { trabalhador.doWork() })
+        val aviso = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        val titulo = aviso.extras.getCharSequence("android.title").toString()
+        assertTrue(titulo, titulo.startsWith("ALFA subiu a 281,56"))
+
+        compose.runOnIdle { vm.abrir(MainActivity.ABRIR_ALERTAS) }
+        assentar()
+        esperar("Últimos avisos")
+        esperar("Avisou")
+        foto("41c-alertas-de-preco")
+        tocarParcial("Repetir o alerta de ALFA")
+        esperar("falta +5,0%")
+        tocarParcial("Apagar o alerta de ALFA")
+        esperar("Abre uma posição ou um ETF")
+        assertTrue(vm.estado.value.alertasPreco.isEmpty())
     }
 
     /** Reforço do mês (regra 10): o plano com a amostra, registar uma compra a partir dele e as frações. */

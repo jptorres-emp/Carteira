@@ -13,7 +13,8 @@ import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class TipoAlerta { COMPRA, VENDA, WATCHLIST, VARIACAO, PRECO }
+/** PRECO é o «só pelo preço» das regras; ALVO é um preço escolhido por ti ([AlertaPreco]). */
+enum class TipoAlerta { COMPRA, VENDA, WATCHLIST, VARIACAO, PRECO, ALVO }
 
 data class Alerta(
     val tipo: TipoAlerta,

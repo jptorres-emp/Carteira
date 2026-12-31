@@ -1,6 +1,8 @@
 package app.carteira.dados
 
 import android.content.Context
+import app.carteira.alertas.AlertaPreco
+import app.carteira.alertas.AlertasPreco
 import java.io.File
 
 /** Definições (link e chave da ponte) e a última cópia dos dados, para abrir sem rede. */
@@ -204,8 +206,29 @@ class Repositorio(contexto: Context) {
         runCatching { ficheiroHistorico.writeText(texto) }
     }
 
+    /** Os preços que escolheste para seres avisado. */
+    val alertasPreco: List<AlertaPreco> get() = AlertasPreco.deJson(preferencias.getString("alertas_preco", null))
+
+    val temAlertasPreco: Boolean get() = alertasPreco.any { it.ativo }
+
+    /** Há alguma coisa para a verificação em segundo plano ver. */
+    val precisaDeVerificar: Boolean get() = alertasAtivos || temAlertasPreco
+
+    /** Lê, muda e grava de uma vez: a app e a verificação em segundo plano podem mexer ao mesmo tempo. */
+    fun mudarAlertasPreco(mudar: (List<AlertaPreco>) -> List<AlertaPreco>): List<AlertaPreco> = synchronized(trincoPreco) {
+        val antes = alertasPreco
+        val depois = mudar(antes)
+        if (depois != antes) preferencias.edit().putString("alertas_preco", AlertasPreco.paraJson(depois)).apply()
+        depois
+    }
+
+    private companion object {
+        val trincoPreco = Any()
+    }
+
     /** Ao mudar de folha, os alertas recomeçam do zero. */
     fun apagarAlertas() {
+        mudarAlertasPreco { emptyList() }
         runCatching { ficheiroEstadoAlertas.delete() }
         runCatching { ficheiroHistorico.delete() }
     }

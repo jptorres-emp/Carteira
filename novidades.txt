@@ -1,3 +1,7 @@
+1.40.0
+- Alertas de preço: na página de cada posição ou ETF, escolhe um preço e a app avisa-te no telemóvel quando lá chegar. Há atalhos para ±5%, ±10% e para os preços de comprar, reduzir e vender da folha.
+- O sino mostra todos os alertas de preço, quanto falta para cada um e deixa apagar ou repetir. Funcionam mesmo com os outros alertas desligados.
+
 1.39.0
 - Hoje: «Só pelo preço» mostra as ações em preço de compra forte ou de venda em que as tuas regras não mandam agir, e diz porquê. Também aparece na Carteira, nos detalhes e num aviso que podes desligar.
 - Alertas mais limpos: um aviso por empresa em cada verificação, vários juntos numa só notificação, e as variações da Watchlist só nas favoritas.

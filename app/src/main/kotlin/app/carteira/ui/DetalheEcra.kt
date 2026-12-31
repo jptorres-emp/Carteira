@@ -82,7 +82,9 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
             }
         }
         // Os preços de comprar e vender que contam para a camada, logo a seguir aos botões.
-        Gatilhos.de(p.camada, a)?.let { g -> item { CartaoGatilhos(g) } }
+        val gatilhos = Gatilhos.de(p.camada, a)
+        gatilhos?.let { g -> item { CartaoGatilhos(g) } }
+        if (p.precoUsd != null) item { CartaoAlertasPreco(estado, vm, "P:${p.ticker}", gatilhos) }
         item {
             Cartao("A tua posição") {
                 LinhaValor("Ações", Formatos.quantidade(p.quantidade))
@@ -239,6 +241,7 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 ) { Text("Registar venda") }
             }
         }
+        if (e.precoEur != null) item { CartaoAlertasPreco(estado, vm, "E:${e.ticker}") }
         item {
             Cartao("A tua posição") {
                 LinhaValor("Unidades", Formatos.quantidade(e.quantidade))

@@ -18,14 +18,14 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Verificação em segundo plano: de X em X horas pede os preços à ponte e avisa no telemóvel.
+ * Verificação em segundo plano: de X em X horas (de 30 em 30 minutos com alertas de preço) pede os preços à ponte e avisa no telemóvel.
  * O Android decide a hora exata (poupança de bateria), por isso pode atrasar uns minutos.
  */
 class VerificadorAlertas(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
 
     override suspend fun doWork(): Result {
         val repo = Repositorio(applicationContext)
-        if (!repo.configurado || !repo.alertasAtivos) return Result.success()
+        if (!repo.configurado || !repo.precisaDeVerificar) return Result.success()
         val forcar = inputData.getBoolean(FORCAR, false)
         if (!forcar && repo.soMercadoAberto && !ServicoAlertas.mercadoAberto(ZonedDateTime.now(ServicoAlertas.ZONA))) {
             return Result.success()
@@ -44,6 +44,7 @@ class VerificadorAlertas(contexto: Context, parametros: WorkerParameters) : Coro
         private const val NOME = "verificar-alertas"
         private const val NOME_JA = "verificar-alertas-agora"
         const val FORCAR = "forcar"
+        private const val MINUTOS_PRECO = 30L
 
         /** A ponte a sério; os testes trocam por uma fonte falsa. */
         @Volatile
@@ -54,11 +55,13 @@ class VerificadorAlertas(contexto: Context, parametros: WorkerParameters) : Coro
             val repo = Repositorio(contexto)
             runCatching {
                 val wm = WorkManager.getInstance(contexto)
-                if (!repo.alertasAtivos || !repo.configurado) {
+                if (!repo.precisaDeVerificar || !repo.configurado) {
                     wm.cancelUniqueWork(NOME)
                     return
                 }
-                val pedido = PeriodicWorkRequestBuilder<VerificadorAlertas>(repo.intervaloHoras.toLong().coerceAtLeast(1), TimeUnit.HOURS)
+                // Um alerta de preço pede mais atenção do que os sinais, que mudam devagar.
+                val minutos = if (repo.temAlertasPreco) MINUTOS_PRECO else repo.intervaloHoras.toLong().coerceAtLeast(1) * 60
+                val pedido = PeriodicWorkRequestBuilder<VerificadorAlertas>(minutos, TimeUnit.MINUTES)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
                 wm.enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.UPDATE, pedido)

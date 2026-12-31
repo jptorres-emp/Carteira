@@ -39,7 +39,7 @@ import app.carteira.alertas.Notificacoes
 @Composable
 fun AlertasEcra(estado: Estado, vm: CarteiraViewModel) {
     LaunchedEffect(estado.alertas.firstOrNull()?.quando) { vm.marcarAlertasVistos() }
-    if (estado.alertas.isEmpty()) {
+    if (estado.alertas.isEmpty() && estado.alertasPreco.isEmpty()) {
         Column(
             Modifier.fillMaxSize().padding(32.dp),
             verticalArrangement = Arrangement.Center,
@@ -59,6 +59,8 @@ fun AlertasEcra(estado: Estado, vm: CarteiraViewModel) {
             )
             Spacer(Modifier.size(16.dp))
             Button(onClick = { vm.irPara(Ecra.Definicoes) }) { Text("Definições dos alertas") }
+            Spacer(Modifier.size(24.dp))
+            CartaoTodosAlertasPreco(estado, vm)
         }
         return
     }
@@ -67,8 +69,9 @@ fun AlertasEcra(estado: Estado, vm: CarteiraViewModel) {
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            Cartao {
+        item { CartaoTodosAlertasPreco(estado, vm) }
+        if (estado.alertas.isNotEmpty()) item {
+            Cartao("Últimos avisos") {
                 estado.alertas.forEachIndexed { k, a ->
                     if (k > 0) HorizontalDivider(color = corBordaCartao())
                     LinhaAlerta(a) { vm.abrir(a.chave) }

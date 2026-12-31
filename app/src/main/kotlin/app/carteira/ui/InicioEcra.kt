@@ -224,6 +224,7 @@ fun LinhaAlerta(a: Alerta, aoTocar: () -> Unit) {
         TipoAlerta.VENDA -> Paleta.ambar
         TipoAlerta.VARIACAO -> if (a.positivo) Paleta.verde else Paleta.vermelho
         TipoAlerta.PRECO -> Paleta.cinzento
+        TipoAlerta.ALVO -> if (a.positivo) Paleta.verde else Paleta.vermelho
     }
     val simbolo = when (a.tipo) {
         TipoAlerta.COMPRA -> "🟢"
@@ -231,6 +232,7 @@ fun LinhaAlerta(a: Alerta, aoTocar: () -> Unit) {
         TipoAlerta.VENDA -> "🟠"
         TipoAlerta.VARIACAO -> if (a.positivo) "▲" else "▼"
         TipoAlerta.PRECO -> "ⓘ"
+        TipoAlerta.ALVO -> "🔔"
     }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 4.dp),

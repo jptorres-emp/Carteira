@@ -99,6 +99,7 @@ private fun resumoRegras(d: Dados?): String {
 
 private fun resumoAlertas(estado: Estado): String = when {
     estado.alertasNaoVistos > 0 -> "${estado.alertasNaoVistos} novos"
+    estado.alertasPreco.any { it.ativo } -> plural(estado.alertasPreco.count { it.ativo }, "alerta de preço à espera", "alertas de preço à espera")
     estado.defAlertas.ativo -> "Ligados · de ${estado.defAlertas.intervaloHoras} em ${estado.defAlertas.intervaloHoras} horas"
     else -> "Desligados"
 }

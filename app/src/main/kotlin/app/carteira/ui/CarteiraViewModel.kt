@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.carteira.BuildConfig
 import app.carteira.alertas.Alerta
+import app.carteira.alertas.AlertaPreco
+import app.carteira.alertas.AlertasPreco
 import app.carteira.alertas.Notificacoes
 import app.carteira.alertas.ServicoAlertas
 import app.carteira.alertas.VerificadorAlertas
@@ -166,6 +168,8 @@ data class Estado(
     /** Histórico de alertas, do mais recente para o mais antigo. */
     val alertas: List<Alerta> = emptyList(),
     val alertasNaoVistos: Int = 0,
+    /** Os preços escolhidos nas posições e nos ETFs. */
+    val alertasPreco: List<AlertaPreco> = emptyList(),
     val defAlertas: DefinicoesAlertas = DefinicoesAlertas(),
     val aVerificarAlertas: Boolean = false,
     /** Mostrar no ecrã inicial o convite para ativar os alertas. */
@@ -551,8 +555,9 @@ class CarteiraViewModel(
                 juntarFavoritosDaFolha(dados)
                 _estado.update { it.copy(dados = dados, aCarregar = false, erro = null) }
                 Widgets.atualizarTodos(getApplication())
+                repositorio.mudarAlertasPreco { AlertasPreco.acertarCambio(it, dados) }
                 carregarAlertas()
-                if (repositorio.alertasAtivos) procurarAlertas(dados)
+                if (repositorio.precisaDeVerificar) procurarAlertas(dados)
             } catch (e: Exception) {
                 _estado.update { it.copy(aCarregar = false, erro = mensagemDe(e)) }
             }
@@ -603,6 +608,7 @@ class CarteiraViewModel(
             it.copy(
                 alertas = historico,
                 alertasNaoVistos = historico.count { a -> a.quando > vistos },
+                alertasPreco = repositorio.alertasPreco,
                 defAlertas = DefinicoesAlertas(
                     ativo = repositorio.alertasAtivos,
                     compras = repositorio.alertaCompras,
@@ -648,6 +654,39 @@ class CarteiraViewModel(
         if (nova.ativo && !antes.ativo && d != null) {
             viewModelScope.launch { runCatching { servico.processar(Mercado.de(d)) } }
         }
+    }
+
+    /** Guarda um alerta de preço; devolve false se o preço não serve. */
+    fun criarAlertaPreco(chave: String, nivel: Double, comAviso: Boolean): Boolean {
+        val agora = _estado.value.dados?.let { AlertasPreco.precoAgora(it, chave) } ?: return false
+        val novo = AlertasPreco.criar(System.currentTimeMillis(), chave, nivel, agora) ?: return false
+        mudarAlertasPreco { lista -> lista.filterNot { it.chave == chave && it.nivel == nivel } + novo }
+        val preco = Formatos.preco(nivel, agora.moeda)
+        mostrar(
+            if (comAviso) {
+                "Aviso-te quando ${novo.ticker} ${if (novo.acima) "subir" else "descer"} a $preco."
+            } else {
+                "Alerta guardado, mas sem autorização para notificações: só o vês na app (no sino)."
+            },
+        )
+        return true
+    }
+
+    /** Volta a pôr à espera um alerta que já avisou; o sentido sai do preço de agora. */
+    fun religarAlertaPreco(id: Long) {
+        val a = _estado.value.alertasPreco.firstOrNull { it.id == id } ?: return
+        val agora = _estado.value.dados?.let { AlertasPreco.precoAgora(it, a.chave) } ?: return
+        val novo = AlertasPreco.criar(id, a.chave, a.nivel, agora) ?: return mostrar("O preço está agora mesmo nesse valor.")
+        mudarAlertasPreco { lista -> lista.map { if (it.id == id) novo else it } }
+        mostrar("Aviso-te quando ${a.ticker} ${if (novo.acima) "subir" else "descer"} a ${Formatos.preco(a.nivel, a.moeda)}.")
+    }
+
+    fun apagarAlertaPreco(id: Long) = mudarAlertasPreco { lista -> lista.filterNot { it.id == id } }
+
+    private fun mudarAlertasPreco(mudar: (List<AlertaPreco>) -> List<AlertaPreco>) {
+        val depois = repositorio.mudarAlertasPreco(mudar)
+        _estado.update { it.copy(alertasPreco = depois) }
+        VerificadorAlertas.agendar(getApplication())
     }
 
     fun verificarAlertasAgora() {
