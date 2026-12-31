@@ -487,7 +487,7 @@ class EcrasTest {
         tocar("Mostrar menos")
         // O Fazer agora mostra o resto num toque.
         deslizarPara(2)
-        tocar("Ver todos (10)")
+        tocar("Ver todos (7)")
         esperar("Mostrar menos")
         esperar("Setor acima do limite")
         // Tocar nas ações do topo abre o Desempenho nas ações.
@@ -2288,8 +2288,8 @@ class EcrasTest {
         // O Hoje leva às regras com aviso.
         tocarSeparador("Hoje")
         deslizarPara(2)
-        tocar("Ver todos (10)")
-        tocar("Satélites acima do alvo de um Core B")
+        tocar("Ver todos (7)")
+        tocar("4 regras com aviso")
         esperar("As outras")
         assertEquals(Ecra.Regras, vm.estado.value.ecra)
     }
