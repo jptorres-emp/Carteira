@@ -703,6 +703,7 @@ class EcrasTest {
                     esperar("${Formatos.eur(951.0, 0)} a ${Formatos.eur(1_087.0, 0)} por mês")
                     foto("11j2-patrimonio-futuro-30-anos")
                     // O ⓘ do título: o método, o intervalo e os pressupostos que vêm da folha.
+                    rolarAte(hasContentDescription("Explicação: Rendimentos no futuro"))
                     tocarDescricao("Explicação: Rendimentos no futuro")
                     esperar("Mediana de ${Formatos.numero(2_000.0, 0)} simulações de mercado")
                     esperar("com volatilidade de 14,3%, a da tua carteira")

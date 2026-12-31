@@ -110,7 +110,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   em euros — aparece ao lado da TIR do mesmo dinheiro no VUAA.
   O Património tem o total no topo e quatro vistas: Evolução (mês a mês, ano a ano, rentabilidade por ano e o registo do
   mês), Plano (face ao plano e marcos), Ativos (composição, alocação ideal e segurança) e Rendimento. Nesta, o cartão
-  «Quanto rende hoje» (`dados/Rendimentos.kt`) diz quanto o património rende por mês, por ano e por dia, em bruto, e separa os dividendos (ações e ETFs), os juros
+  «Quanto rende hoje» (`dados/Rendimentos.kt`) diz quanto o património rende por mês, por ano e por dia (primeiro o que fica depois do IRS e, por baixo, o bruto) e separa os dividendos (ações e ETFs), os juros
   (certificados, depósitos e saldos das contas), o P2P e o resto, com o total por mês, em % do património e (com
   IRS) depois dos 28%. A base é a coluna Rendimento Anual da tab Investimentos; os ETFs que lá estão a 0% mas pagam
   distribuições contam pelo que pagaram nos últimos 12 meses. Mostra também os dividendos recebidos nos últimos
@@ -129,7 +129,8 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   IRS à escolha e valores em euros de hoje (2% de inflação; nominais à escolha). Com os 28% de IRS (taxa
   liberatória, por omissão), os dividendos reinvestem-se líquidos e os valores são o que fica depois do imposto;
   sem IRS, reinvestem-se por inteiro e tudo fica bruto. A escolha fica guardada e vale também para o cartão
-  «Quanto rende hoje».
+  «Quanto rende hoje». O dinheiro novo conta como indo todo para o ETF global de acumulação, que não paga
+  dividendos; em «Mudar» pode dividir-se pelas metas das ações (peso alvo × yield).
   Ajusta-se sozinho à tua evolução: parte do património e das taxas de hoje (tab Investimentos), usa o teu
   reforço real (a média dos últimos 12 meses fechados; o do plano à escolha) e a volatilidade da tua carteira
   (Dashboard). A rendibilidade mediana é a do cenário base do plano (linha 3 da tab Evolução Patrimonial), e não a
