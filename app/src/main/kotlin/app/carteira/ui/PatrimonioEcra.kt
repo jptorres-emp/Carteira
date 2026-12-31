@@ -511,27 +511,31 @@ internal fun CartaoSeguranca(a: Alocacao) {
 internal fun CartaoRendimentos(r: Rendimentos, comIrs: Boolean = true) {
     if (r.tipos.isEmpty()) return
     val total = r.totalEur
-    val dicaRendimentos = "Valores brutos, por ano, ao ritmo de hoje: o valor de cada classe × a taxa da tab Investimentos" +
+    val dicaRendimentos = "Ao ritmo de hoje: o valor de cada classe × a taxa da tab Investimentos" +
         (if (r.temPagosUltimos12m) "; os ETFs que lá estão a 0%, pelo que pagaram nos últimos 12 meses" else "") +
         if (comIrs) {
-            ". Os 28% de IRS são a taxa liberatória sobre dividendos e juros."
+            ". O valor grande é o que te fica depois dos 28% de IRS (a taxa liberatória sobre dividendos e juros), como em " +
+                "Rendimentos no futuro; a lista por tipo é bruta."
         } else {
             ". O IRS está desligado (escolhe-se em Rendimentos no futuro)."
         }
     Cartao("Quanto rende hoje", dica = dicaRendimentos) {
         Text(
-            "${Formatos.eur(r.porMesEur, 0)} por mês",
+            "${Formatos.eur(if (comIrs) r.liquidoEur / 12 else r.porMesEur, 0)} por mês",
             style = MaterialTheme.typography.headlineSmall.numeros(),
             fontWeight = FontWeight.SemiBold,
         )
+        // O líquido em cima, como em «Rendimentos no futuro», para os dois cartões se poderem comparar.
+        if (comIrs) TextoPequeno("Depois de 28% de IRS · ${Formatos.eur(r.liquidoEur, 0)} por ano")
         TextoPequeno(
             listOfNotNull(
+                if (comIrs) "Bruto: ${Formatos.eur(r.porMesEur, 0)} por mês" else null,
                 "${Formatos.eur(total, 0)} por ano",
                 "${Formatos.eur(r.porDiaEur, 2)} por dia",
                 r.taxa?.let { "${Formatos.pct(it)} do património" },
             ).joinToString(" · "),
         )
-        if (comIrs) TextoPequeno("Bruto. Ficam ≈ ${Formatos.eur(r.liquidoEur / 12, 0)} por mês depois dos 28% de IRS.")
+        TextoPequeno("De onde vem, por ano" + if (comIrs) " (bruto)" else "")
         BarraEmpilhada(r.tipos.mapIndexed { k, t -> t.valorEur to Paleta.categoria(k) })
         r.tipos.forEachIndexed { k, t ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

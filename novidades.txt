@@ -1,3 +1,7 @@
+1.42.0
+- Rendimentos no futuro: o dinheiro novo conta como indo todo para o ETF global, que não paga dividendos (cresce em valor). Em «Mudar» podes voltar a dividi-lo pelas tuas metas de ações.
+- «Quanto rende hoje» mostra primeiro o que te fica depois do IRS, como em «Rendimentos no futuro», e o bruto por baixo.
+
 1.41.0
 - Alertas de preço também na Watchlist: na página de cada empresa, escolhe um preço (ou o valor justo) e a app avisa-te quando lá chegar. Aparecem no sino com os das tuas posições.
 

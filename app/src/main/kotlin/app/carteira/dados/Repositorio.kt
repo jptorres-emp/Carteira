@@ -98,6 +98,11 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getBoolean("irs_rendimentos", true)
         set(v) = preferencias.edit().putBoolean("irs_rendimentos", v).apply()
 
+    /** Na projeção dos rendimentos, o dinheiro novo vai todo para o ETF global (que não paga); por omissão, sim. */
+    var novoNoEtf: Boolean
+        get() = preferencias.getBoolean("novo_no_etf", true)
+        set(v) = preferencias.edit().putBoolean("novo_no_etf", v).apply()
+
     /** A moeda do ecrã Objetivos e do widget dos objetivos: "Em euros" (por omissão) ou "Em dólares". */
     var moedaObjetivos: String
         get() = preferencias.getString("moeda_objetivos", MoedaComparacao.EUR.rotulo) ?: MoedaComparacao.EUR.rotulo

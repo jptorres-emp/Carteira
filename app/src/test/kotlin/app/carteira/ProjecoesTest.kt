@@ -190,4 +190,18 @@ class ProjecoesTest {
         assertNull(ProjecaoRendimentos.calcular(classes(), 150.0, emptyList(), 2026, 0.065))
         assertNull(ProjecaoRendimentos.calcular(listOf(classe("Cash", 500.0, 0.0)), 0.0, reforcos, 2026, 0.065))
     }
+
+    @Test
+    fun dinheiroNovoNoEtfNaoPagaDividendosMasCresce() {
+        val metas = projecao(horizontes = listOf(10)).copy(taxaExistente = 0.02, taxaNovo = 0.02)
+        val etf = metas.comNovoNoEtf(true)
+        val (m, e) = metas.linear(450.0).single() to etf.linear(450.0).single()
+        // Só rende o que já tens: o mesmo que sem reforços nenhuns.
+        assertEquals(metas.linear(0.0).single().rendimento.p50, e.rendimento.p50, 1e-6)
+        assertTrue(e.rendimento.p50 < m.rendimento.p50)
+        // Sem dividendos não há IRS pelo caminho: o património fica um pouco maior.
+        assertTrue(e.patrimonio.p50 > m.patrimonio.p50)
+        // Pelas metas, nada muda.
+        assertEquals(metas, metas.comNovoNoEtf(false))
+    }
 }

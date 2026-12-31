@@ -657,17 +657,31 @@ class EcrasTest {
                 }
                 8 -> {
                     foto("11i-patrimonio-rendimentos")
-                    esperar("${Formatos.eur(48.0, 0)} por mês")
-                    esperar("${Formatos.eur(577.0, 0)} por ano · ${Formatos.eur(1.58, 2)} por dia · 1,8% do património")
+                    // O líquido primeiro, como em «Rendimentos no futuro»; o bruto por baixo.
+                    esperar("${Formatos.eur(35.0, 0)} por mês")
+                    esperar("Depois de 28% de IRS · ${Formatos.eur(415.0, 0)} por ano")
+                    esperar("Bruto: ${Formatos.eur(48.0, 0)} por mês · ${Formatos.eur(577.0, 0)} por ano · ${Formatos.eur(1.58, 2)} por dia · 1,8% do património")
                     // Os ETFs estão a 0% na folha: contam pelo que o EMRG pagou nos últimos 12 meses.
                     esperar("ETFs 61")
                     esperar("pagos em 12 meses")
                     esperar("Certificados de Aforro 180")
                     esperar("351")
-                    esperar("depois dos 28% de IRS")
+                    esperar("De onde vem, por ano (bruto)")
                 }
                 9 -> {
                     foto("11j-patrimonio-futuro")
+                    // Por omissão, o dinheiro novo vai todo para o ETF global, que não paga dividendos.
+                    esperar("euros de hoje · depois de 28% de IRS · dinheiro novo no ETF global")
+                    esperar("Depois de 28% de IRS. Bruto: ")
+                    tocarDescricao("Explicação: Rendimentos no futuro")
+                    esperar("o dinheiro novo vai todo para o ETF global de acumulação, que não paga dividendos")
+                    fecharDica("Mediana de")
+                    // Pelas metas, com as contas de sempre.
+                    rolarEtocar("Mudar")
+                    foto("11j0-patrimonio-futuro-dinheiro-novo")
+                    rolarEtocar("Pelas metas")
+                    esperar("depois de 28% de IRS · dinheiro novo pelas metas")
+                    rolarEtocar("Fechar")
                     // Monte Carlo (2 000 simulações) com o teu reforço real (446 €, a média dos últimos 12 meses
                     // fechados), a taxa base do plano (6,5%), a volatilidade da carteira (14,3%), euros de hoje e
                     // depois dos 28% de IRS. Primeiro a resposta: daqui a 10 anos, 1 124 € por ano.
@@ -683,7 +697,7 @@ class EcrasTest {
                         compose.onAllNodes(hasText("Com 28%")).fetchSemanticsNodes().isEmpty(),
                     )
                     // Tocar num ano muda a resposta toda.
-                    tocar("30 anos")
+                    rolarEtocar("30 anos")
                     esperar("Daqui a 30 anos, em 2056")
                     esperar("${Formatos.eur(3_405.0, 0)} por ano")
                     esperar(Formatos.eur(326_220.0, 0))
@@ -726,8 +740,8 @@ class EcrasTest {
                     esperar(Formatos.eur(354_837.0, 0))
                     esperar("euros de hoje · sem IRS")
                     assertTrue(
-                        "sem IRS, nada \"depois dos 28%\"",
-                        compose.onAllNodes(hasText("depois dos 28% de IRS", substring = true)).fetchSemanticsNodes().isEmpty(),
+                        "sem IRS, nada \"depois de 28%\"",
+                        compose.onAllNodes(hasText("Depois de 28% de IRS", substring = true)).fetchSemanticsNodes().isEmpty(),
                     )
                     foto("11n-patrimonio-futuro-sem-irs")
                     // A escolha fica guardada no telemóvel; volta-se a ligar no mesmo sítio.

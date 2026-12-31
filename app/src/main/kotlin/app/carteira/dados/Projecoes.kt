@@ -38,7 +38,8 @@ data class MarcoRendimento(val mensalEur: Double, val ano: Int, val anos: Int)
  * - O que já está na carteira rende [taxaExistente]: a previsão de dividendos do próximo ano (tab Dividendos, já sem
  *   as vendas do plano) ÷ o valor; sem previsão, a de hoje.
  * - O dinheiro novo entra no fim de cada mês e rende [taxaNovo]: o que pagam as tuas metas (peso alvo × yield de cada
- *   ação), com o resto no ETF global, que é de acumulação e não paga.
+ *   ação), com o resto no ETF global, que é de acumulação e não paga. Com [comNovoNoEtf], vai todo para esse ETF e não
+ *   paga nada: cresce só em valor.
  * - Com IRS ([irs] = 28%, a taxa liberatória), os dividendos são reinvestidos já líquidos: a carteira cresce à taxa do
  *   plano menos o imposto sobre o que paga, e o rendimento mostra-se depois do imposto ([fatorLiquido]). Sem IRS
  *   ([irs] = 0), reinvestem-se por inteiro e tudo fica bruto. Os dividendos crescem ao ritmo do preço (a yield fica
@@ -73,6 +74,8 @@ data class ProjecaoRendimentos(
     val volatilidadeReal: Boolean = false,
     /** O imposto sobre dividendos e juros: os 28% de IRS (taxa liberatória) ou 0 (sem IRS). */
     val irs: Double = IRS,
+    /** True se todo o dinheiro novo vai para o ETF global de acumulação (não paga dividendos). */
+    val novoNoEtf: Boolean = false,
 ) {
     val rendimentoHojeEur: Double get() = carteiraEur * taxaCarteira + outras.sumOf { (v, t) -> v * t }
     val patrimonioHojeEur: Double get() = carteiraEur + outras.sumOf { it.first }
@@ -82,6 +85,9 @@ data class ProjecaoRendimentos(
 
     /** A mesma projeção com os 28% de IRS ou sem imposto nenhum. */
     fun comIrs(sim: Boolean): ProjecaoRendimentos = copy(irs = if (sim) IRS else 0.0)
+
+    /** A mesma projeção com o dinheiro novo todo no ETF global de acumulação, ou dividido pelas tuas metas. */
+    fun comNovoNoEtf(sim: Boolean): ProjecaoRendimentos = if (sim) copy(taxaNovo = 0.0, novoNoEtf = true) else this
 
     /** A mesma projeção com todos os anos até ao último horizonte (os percursos são os mesmos, com a mesma semente). */
     fun anoAAno(): ProjecaoRendimentos = copy(horizontes = (1..(horizontes.maxOrNull() ?: 0)).toList())

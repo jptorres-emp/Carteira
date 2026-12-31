@@ -100,7 +100,15 @@ fun PatrimonioSeparador(estado: Estado, vm: CarteiraViewModel) {
                 val comIrs = estado.prefs.irsRendimentos
                 if (ganhos != null) item { CartaoGanhos(ganhos) }
                 if (rendimentos != null) item { CartaoRendimentos(rendimentos, comIrs) }
-                if (projecao != null) item { CartaoProjecao(projecao, comIrs, aoMudarIrs = vm::escolherIrsRendimentos) }
+                if (projecao != null) item {
+                    CartaoProjecao(
+                        projecao,
+                        comIrs,
+                        aoMudarIrs = vm::escolherIrsRendimentos,
+                        novoNoEtf = estado.prefs.novoNoEtf,
+                        aoMudarNovo = vm::escolherNovoNoEtf,
+                    )
+                }
             }
         }
     }

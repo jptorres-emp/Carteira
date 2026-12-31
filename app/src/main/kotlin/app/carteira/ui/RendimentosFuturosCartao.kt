@@ -44,7 +44,13 @@ import app.carteira.dados.ProjecaoRendimentos
  * As contas são as da ProjecaoRendimentos: Monte Carlo a partir dos valores, taxas e reforços de hoje.
  */
 @Composable
-internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMudarIrs: (Boolean) -> Unit = {}) {
+internal fun CartaoProjecao(
+    p: ProjecaoRendimentos,
+    comIrs: Boolean = true,
+    aoMudarIrs: (Boolean) -> Unit = {},
+    novoNoEtf: Boolean = true,
+    aoMudarNovo: (Boolean) -> Unit = {},
+) {
     if (p.reforcos.isEmpty()) return
     var reforcoEscolhido by rememberSaveable { mutableIntStateOf(p.indiceReforcoPadrao) }
     var nominais by rememberSaveable { mutableStateOf(false) }
@@ -52,7 +58,7 @@ internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMu
     var aberto by rememberSaveable { mutableStateOf(false) }
     val reforco = p.reforcos[reforcoEscolhido.coerceIn(0, p.reforcos.lastIndex)]
     // Com IRS, os dividendos reinvestem-se líquidos e o rendimento mostra-se depois dos 28%; sem IRS, tudo bruto.
-    val projecao = remember(p, comIrs) { p.comIrs(comIrs) }
+    val projecao = remember(p, comIrs, novoNoEtf) { p.comIrs(comIrs).comNovoNoEtf(novoNoEtf) }
     val todos = remember(projecao, reforco.mensalEur) { projecao.anoAAno().simular(reforco.mensalEur) }
     val pontos = todos.filter { it.anos in p.horizontes }
     if (pontos.isEmpty()) return
@@ -75,6 +81,9 @@ internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMu
             style = MaterialTheme.typography.bodyMedium.numeros(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (comIrs) {
+            TextoPequeno("Depois de 28% de IRS. Bruto: ${Formatos.eur(mes.p50 / projecao.fatorLiquido, 0)} por mês.")
+        }
         Cenarios(mes)
         TextoPequeno("Por mês, em cada ano. Toca num para ver os detalhes.")
         val escala = pontos.maxOf { porMes(it.rendimento, it.anos).p90 }
@@ -149,6 +158,7 @@ internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMu
                         "${Formatos.eur(reforco.mensalEur, 0)} por mês",
                         if (nominais) "euros desse ano" else "euros de hoje",
                         if (comIrs) "depois de 28% de IRS" else "sem IRS",
+                        if (novoNoEtf) "dinheiro novo no ETF global" else "dinheiro novo pelas metas",
                     ).joinToString(" · "),
                 )
             }
@@ -163,6 +173,9 @@ internal fun CartaoProjecao(p: ProjecaoRendimentos, comIrs: Boolean = true, aoMu
             val rotulosReforcos = p.reforcos.map { "${it.nome} ${Formatos.eur(it.mensalEur, 0)}" }
             LinhaEscolha("Reforço", rotulosReforcos, rotulosReforcos[p.reforcos.indexOf(reforco)]) { rotulo ->
                 reforcoEscolhido = rotulosReforcos.indexOf(rotulo).coerceAtLeast(0)
+            }
+            LinhaEscolha("Dinheiro novo", listOf(NOVO_ETF, NOVO_METAS), if (novoNoEtf) NOVO_ETF else NOVO_METAS) { rotulo ->
+                aoMudarNovo(rotulo == NOVO_ETF)
             }
             LinhaEscolha("Valores", listOf(VALORES_DE_HOJE, VALORES_DO_ANO), if (nominais) VALORES_DO_ANO else VALORES_DE_HOJE) { rotulo ->
                 nominais = rotulo == VALORES_DO_ANO
@@ -237,6 +250,8 @@ private fun LinhaAnoFuturo(rotulo: String, ano: String?, mes: Faixa, escala: Dou
 private const val ALFA_BONS = 0.25f
 private const val VALORES_DE_HOJE = "Euros de hoje"
 private const val VALORES_DO_ANO = "Euros desse ano"
+private const val NOVO_ETF = "ETF global"
+private const val NOVO_METAS = "Pelas metas"
 private const val COM_IRS = "Com 28%"
 private const val SEM_IRS = "Sem"
 
@@ -253,7 +268,14 @@ private fun dicaProjecao(p: ProjecaoRendimentos, reforco: OpcaoReforco, nominais
         "${Formatos.pct(p.taxaMediana)} ao ano na mediana (o cenário base do teu plano), com volatilidade de $volatilidade, " +
         (if (comIrs) "e os dividendos reinvestidos depois dos 28% de IRS. " else "e os dividendos reinvestidos por inteiro. ") +
         "O que já tens rende ${Formatos.pct(p.taxaExistente)} " +
-        "(a previsão de dividendos, já sem as vendas do plano); o dinheiro novo rende ${Formatos.pct(p.taxaNovo)}$metas. " +
+        "(a previsão de dividendos, já sem as vendas do plano); " +
+        (
+            if (p.novoNoEtf) {
+                "o dinheiro novo vai todo para o ETF global de acumulação, que não paga dividendos: cresce em valor. "
+            } else {
+                "o dinheiro novo rende ${Formatos.pct(p.taxaNovo)}$metas. "
+            }
+        ) +
         "Certificados, P2P e saldos às taxas da tab Investimentos, sem reforços. O teu reforço fica sempre igual em euros: " +
         "com a inflação vale menos, e por isso «Vais pôr» é menor do que a soma, em euros de hoje.\n\n" +
         (

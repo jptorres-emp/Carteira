@@ -129,6 +129,8 @@ data class Preferencias(
     val basePesos: String = BasePesos.CARTEIRA.rotulo,
     /** Descontar os 28% de IRS (taxa liberatória) dos dividendos e juros nos rendimentos do separador Património. */
     val irsRendimentos: Boolean = true,
+    /** Nos rendimentos no futuro, o dinheiro novo vai todo para o ETF global de acumulação (e não pelas metas). */
+    val novoNoEtf: Boolean = true,
     /** A moeda do ecrã Objetivos (e do widget dos objetivos): "Em euros" ou "Em dólares". */
     val moedaObjetivos: String = MoedaComparacao.EUR.rotulo,
     /** Comparar só as ações com os índices (Objetivos e Rentabilidade por ano). */
@@ -336,6 +338,7 @@ class CarteiraViewModel(
         vistaPosicoes = repositorio.vistaPosicoes,
         basePesos = repositorio.basePesos,
         irsRendimentos = repositorio.irsRendimentos,
+        novoNoEtf = repositorio.novoNoEtf,
         moedaObjetivos = MoedaComparacao.de(repositorio.moedaObjetivos).rotulo,
         soAcoes = repositorio.compararSoAcoes,
     )
@@ -356,6 +359,7 @@ class CarteiraViewModel(
         repositorio.vistaPosicoes = nova.vistaPosicoes
         repositorio.basePesos = nova.basePesos
         repositorio.irsRendimentos = nova.irsRendimentos
+        repositorio.novoNoEtf = nova.novoNoEtf
         repositorio.moedaObjetivos = nova.moedaObjetivos
         repositorio.compararSoAcoes = nova.soAcoes
         _estado.update { it.copy(prefs = nova) }
@@ -370,6 +374,8 @@ class CarteiraViewModel(
     fun escolherBasePesos(base: String) = definirPreferencias(_estado.value.prefs.copy(basePesos = base))
 
     fun escolherIrsRendimentos(comIrs: Boolean) = definirPreferencias(_estado.value.prefs.copy(irsRendimentos = comIrs))
+
+    fun escolherNovoNoEtf(noEtf: Boolean) = definirPreferencias(_estado.value.prefs.copy(novoNoEtf = noEtf))
 
     fun compararSoAcoes(sim: Boolean) = definirPreferencias(_estado.value.prefs.copy(soAcoes = sim))
 
