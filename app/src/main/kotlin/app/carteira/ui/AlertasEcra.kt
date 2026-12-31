@@ -127,7 +127,7 @@ fun CartaoDefinicoesAlertas(estado: Estado, vm: CarteiraViewModel) {
             ) { vm.definirAlertas(def.copy(watchlist = it)) }
             LinhaInterruptor(
                 "Variações grandes de preço",
-                "Num dia, nas posições, ETFs e watchlist. Outro aviso se chegar ao dobro.",
+                "Num dia, nas posições, ETFs e favoritas da watchlist. Outro aviso se chegar ao dobro.",
                 def.variacao,
             ) { vm.definirAlertas(def.copy(variacao = it)) }
             if (def.variacao) {
@@ -141,6 +141,11 @@ fun CartaoDefinicoesAlertas(estado: Estado, vm: CarteiraViewModel) {
                 "Quando o sinal passa a 🟠 Reduzir ou 🔴 Sair.",
                 def.vendas,
             ) { vm.definirAlertas(def.copy(vendas = it)) }
+            LinhaInterruptor(
+                "Só pelo preço, para saberes",
+                "Quando o preço entra em compra forte ou em venda, mas as tuas regras não mandam agir. Diz sempre porquê.",
+                def.soPreco,
+            ) { vm.definirAlertas(def.copy(soPreco = it)) }
             HorizontalDivider(color = corBordaCartao())
             Text("Verificar a cada", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             val horas = listOf(1, 2, 4)

@@ -7,6 +7,7 @@ import app.carteira.alertas.PreferenciasAlertas
 import app.carteira.alertas.TipoAlerta
 import app.carteira.dados.Cotacao
 import app.carteira.dados.Mercado
+import app.carteira.dados.Sinais
 import app.carteira.dados.TipoCotacao
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -128,6 +129,62 @@ class DetetorTest {
         )
         assertTrue(correr(*passos)[1].isEmpty())
         assertEquals(TipoAlerta.VENDA, correr(*passos, p = prefs.copy(vendas = true))[1].single().tipo)
+    }
+
+    private fun comZona(ticker: String, zona: String, sinal: String, varDia: Double = 0.0) =
+        Cotacao(TipoCotacao.POSICAO, ticker, "Empresa $ticker", 100.0, "USD", varDia, zona, sinal, "Satélite")
+
+    @Test
+    fun precoForteSemAsRegrasMandaremAvisaSoParaSaber() {
+        val r = correr(
+            segunda to mercado(
+                "2026-11-16",
+                comZona("DUNA", "🟢 Comprar", "🟡 Em zona · acima do alvo"),
+                comZona("JADE", "🟠 Reduzir", "⚪ Manter (core)"),
+            ),
+            segunda.plusHours(2) to mercado(
+                "2026-11-16",
+                comZona("DUNA", "🟢🟢 Reforçar forte", "🟡 Em zona · acima do alvo"),
+                comZona("JADE", "🔴 Vender", "⚪ Manter (core)"),
+            ),
+            // Continua lá: não volta a avisar.
+            segunda.plusHours(4) to mercado("2026-11-16", comZona("DUNA", "🟢🟢 Reforçar forte", "🟡 Em zona · acima do alvo")),
+        )
+        assertEquals(listOf("DUNA · preço de compra forte", "JADE · preço de venda"), r[1].map { it.titulo })
+        assertTrue(r[1].all { it.tipo == TipoAlerta.PRECO })
+        assertTrue(r[1][0].texto, r[1][0].texto.startsWith("Só para saberes, não comprar: acima do alvo"))
+        assertTrue(r[1][1].texto, r[1][1].texto.startsWith("Só para saberes, não vender: o core não se vende"))
+        assertTrue(r[2].isEmpty())
+    }
+
+    @Test
+    fun soPrecoSoQuandoAsRegrasNaoDizemOMesmo() {
+        assertEquals(null, Sinais.soPreco("🟢🟢 Reforçar forte", "🟢🟢 Reforçar forte até ao alvo"))
+        assertEquals(null, Sinais.soPreco("🔴 Vender", "🟠 Reduzir até ao alvo"))
+        assertEquals(null, Sinais.soPreco("⚪ Manter", "🟠 Reduzir até ao peso máx."))
+        assertEquals(null, Sinais.soPreco("🟢 Comprar", null))
+        assertEquals("não comprar: sem compras: alarme ativo", Sinais.soPreco("🟢🟢 Reforçar forte", "🟡 Em zona · sem compras: alarme ativo")?.regra)
+        assertEquals("não comprar: é residual, não conta", Sinais.soPreco("🟢 Comprar", "⚪ Residual (não conta)")?.regra)
+    }
+
+    @Test
+    fun umAvisoPorEmpresaEmCadaVerificacao() {
+        // Cai 8% e passa a sinal de compra: sai só o do sinal, que já diz quanto caiu.
+        val r = correr(
+            segunda to mercado("2026-11-16", posicao("ALFA", "⚪ Manter (core)")),
+            segunda.plusHours(2) to mercado("2026-11-16", posicao("ALFA", "🟢 Reforçar", varDia = -0.08)),
+        )
+        assertEquals(TipoAlerta.COMPRA, r[1].single().tipo)
+        assertTrue(r[1].single().texto, r[1].single().texto.contains("−8,0%"))
+    }
+
+    @Test
+    fun variacaoDaWatchlistSoNasFavoritas() {
+        val antes = mercado("2026-11-16", watch("KAPA", "🟡 Perto do justo", 50.0), watch("RIOS", "🟡 Perto do justo", 50.0))
+        val depois = mercado("2026-11-17", watch("KAPA", "🟡 Perto do justo", 45.0), watch("RIOS", "🟡 Perto do justo", 45.0))
+        val estado = Detetor.comparar(null, antes, prefs, segunda, setOf("RIOS")).second
+        val novos = Detetor.comparar(estado, depois, prefs, segunda.plusDays(1), setOf("RIOS")).first
+        assertEquals(listOf("RIOS"), novos.map { it.ticker })
     }
 
     @Test

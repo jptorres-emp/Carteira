@@ -339,7 +339,7 @@ object Widgets {
     @ColorRes
     private fun corDoTipo(t: TipoAfazer): Int = when (t) {
         TipoAfazer.REFORCO, TipoAfazer.COMPRA -> R.color.widget_verde
-        TipoAfazer.FEITO -> R.color.widget_cinzento
+        TipoAfazer.FEITO, TipoAfazer.PRECO_COMPRA, TipoAfazer.PRECO_VENDA -> R.color.widget_cinzento
         TipoAfazer.PATRIMONIO, TipoAfazer.REDUZIR, TipoAfazer.REGRA -> R.color.widget_ambar
         TipoAfazer.DIVIDENDO -> R.color.widget_dourado
         TipoAfazer.SAIR, TipoAfazer.SETOR -> R.color.widget_vermelho

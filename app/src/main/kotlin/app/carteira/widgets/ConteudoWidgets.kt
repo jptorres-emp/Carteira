@@ -162,7 +162,7 @@ object ConteudoWidgets {
         val atencao = Afazeres.atencao(d, hoje)
         val compras = atencao.filter { it.tipo == TipoAfazer.COMPRA }
         val regras = atencao.filter { it.tipo == TipoAfazer.REGRA }
-        val outras = atencao.filter { it.tipo != TipoAfazer.COMPRA && it.tipo != TipoAfazer.REGRA }
+        val outras = Afazeres.resumir(atencao.filter { it.tipo != TipoAfazer.COMPRA && it.tipo != TipoAfazer.REGRA })
         val linhas = mutableListOf<LinhaAfazer>()
         linhas += (doMes + outras).map { linhaDe(it) }
         when {
@@ -197,7 +197,7 @@ object ConteudoWidgets {
         i.tipo == TipoAfazer.PATRIMONIO -> "ECRA:AtualizarPatrimonio" + (i.mes?.let { ":$it" } ?: "")
         i.tipo == TipoAfazer.DIVIDENDO -> "ECRA:Dividendo"
         i.tipo == TipoAfazer.REGRA -> "ECRA:Regras"
-        i.tipo == TipoAfazer.SAIR || i.tipo == TipoAfazer.SETOR -> "ECRA:Posicoes"
+        i.tipo == TipoAfazer.SAIR || i.tipo == TipoAfazer.SETOR || i.tipo == TipoAfazer.REDUZIR -> "ECRA:Posicoes"
         else -> "ECRA:Hoje"
     }
 }

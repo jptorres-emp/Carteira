@@ -651,8 +651,51 @@ object Sinais {
     fun sair(sinal: String?) = inicio(sinal).startsWith("🔴")
     fun emZona(sinal: String?) = inicio(sinal).startsWith("🟡")
 
+    /**
+     * O preço está em zona de comprar ou de vender, mas as regras não mandam agir (acima do alvo, core que não se vende
+     * por estar caro, residual...). É só para saber; null quando o preço não diz nada ou as regras dizem o mesmo.
+     */
+    fun soPreco(zona: String?, sinal: String?): SoPreco? = when {
+        sinal.isNullOrBlank() -> null
+        compra(zona) && !compra(sinal) -> SoPreco(true, compraForte(zona), motivo(sinal, false))
+        (reduzir(zona) || sair(zona)) && !reduzir(sinal) && !sair(sinal) ->
+            SoPreco(false, sair(zona), motivo(sinal, "(core)" in sinal))
+        else -> null
+    }
+
+    private fun motivo(sinal: String, coreQueNaoVende: Boolean): String {
+        val s = semEmoji(sinal)
+        return when {
+            coreQueNaoVende -> "o core não se vende só por estar caro"
+            s.startsWith("Residual") -> "é residual, não conta"
+            s.startsWith("Sair") -> "está a sair"
+            " · " in s -> s.substringAfterLast(" · ")
+            else -> "as regras dizem ${s.replaceFirstChar { it.lowercase() }}"
+        }
+    }
+
     /** "🟢🟢 Reforçar forte até ao máx." → "Reforçar forte até ao máx.". */
     fun semEmoji(s: String?): String = s?.trim()?.replace(emojiInicial, "")?.ifEmpty { s.trim() } ?: ""
+}
+
+/** O que o preço diz quando as regras não mandam agir (ver [Sinais.soPreco]). */
+data class SoPreco(
+    /** Preço de comprar; senão, de reduzir ou vender. */
+    val compra: Boolean,
+    /** 🟢🟢 (compra forte) ou 🔴 (vender): os extremos, que dão aviso. */
+    val forte: Boolean,
+    /** Porque é que as regras não mandam agir. */
+    val motivo: String,
+) {
+    /** "preço de compra forte". */
+    val preco: String
+        get() = when {
+            compra -> if (forte) "preço de compra forte" else "preço de compra"
+            else -> if (forte) "preço de venda" else "preço de reduzir"
+        }
+
+    /** "não comprar: acima do alvo". */
+    val regra: String get() = (if (compra) "não comprar: " else "não vender: ") + motivo
 }
 
 /** De onde vem o preço de um alerta. */

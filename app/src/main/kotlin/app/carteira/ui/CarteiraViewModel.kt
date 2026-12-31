@@ -147,6 +147,7 @@ data class DefinicoesAlertas(
     val compras: Boolean = true,
     val watchlist: Boolean = true,
     val vendas: Boolean = false,
+    val soPreco: Boolean = true,
     val variacao: Boolean = true,
     val limiar: Double = 0.05,
     val intervaloHoras: Int = 2,
@@ -607,6 +608,7 @@ class CarteiraViewModel(
                     compras = repositorio.alertaCompras,
                     watchlist = repositorio.alertaWatchlist,
                     vendas = repositorio.alertaVendas,
+                    soPreco = repositorio.alertaSoPreco,
                     variacao = repositorio.alertaVariacao,
                     limiar = repositorio.limiarVariacao,
                     intervaloHoras = repositorio.intervaloHoras,
@@ -634,6 +636,7 @@ class CarteiraViewModel(
         repositorio.alertaCompras = nova.compras
         repositorio.alertaWatchlist = nova.watchlist
         repositorio.alertaVendas = nova.vendas
+        repositorio.alertaSoPreco = nova.soPreco
         repositorio.alertaVariacao = nova.variacao
         repositorio.limiarVariacao = nova.limiar
         repositorio.intervaloHoras = nova.intervaloHoras

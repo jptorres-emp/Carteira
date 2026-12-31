@@ -18,7 +18,6 @@ import app.carteira.R
 /** Notificações dos alertas: um canal próprio e um toque que abre a empresa na app. */
 object Notificacoes {
     const val CANAL = "alertas"
-    private const val GRUPO = "app.carteira.ALERTAS"
     private const val ID_RESUMO = 1
     private const val ID_TESTE = 2
     private const val ID_ATUALIZADA = 3
@@ -44,23 +43,20 @@ object Notificacoes {
         if (alertas.isEmpty() || !podeNotificar(contexto)) return
         criarCanal(contexto)
         val gestor = NotificationManagerCompat.from(contexto)
-        alertas.take(8).forEach { a ->
-            val n = base(contexto, a.titulo, a.texto, a.chave)
-                .setGroup(GRUPO)
-                .build()
-            gestor.notify(idDe(a), n)
+        if (alertas.size == 1) {
+            val a = alertas[0]
+            gestor.notify(idDe(a), base(contexto, a.titulo, a.texto, a.chave).build())
+            return
         }
-        if (alertas.size > 1) {
-            val caixa = NotificationCompat.InboxStyle()
-            alertas.take(6).forEach { caixa.addLine(it.titulo) }
-            caixa.setSummaryText("${alertas.size} alertas")
-            val resumo = base(contexto, "${alertas.size} alertas na carteira", alertas.joinToString(" · ") { it.ticker }, null)
-                .setStyle(caixa)
-                .setGroup(GRUPO)
-                .setGroupSummary(true)
-                .build()
-            gestor.notify(ID_RESUMO, resumo)
-        }
+        // Vários de uma vez: um só aviso com a lista, em vez de um por empresa. O toque abre os alertas na app.
+        val caixa = NotificationCompat.InboxStyle()
+        alertas.take(6).forEach { caixa.addLine(it.titulo) }
+        if (alertas.size > 6) caixa.setSummaryText("e mais ${alertas.size - 6}")
+        val n = base(contexto, "${alertas.size} alertas na carteira", alertas.joinToString(" · ") { it.titulo.replace(" · ", ": ") }, null)
+            .setStyle(caixa)
+            .setOnlyAlertOnce(false)
+            .build()
+        gestor.notify(ID_RESUMO, n)
     }
 
     /** Para confirmares que o telemóvel mostra os avisos. */

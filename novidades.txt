@@ -1,3 +1,8 @@
+1.39.0
+- Hoje: «Só pelo preço» mostra as ações em preço de compra forte ou de venda em que as tuas regras não mandam agir, e diz porquê. Também aparece na Carteira, nos detalhes e num aviso que podes desligar.
+- Alertas mais limpos: um aviso por empresa em cada verificação, vários juntos numa só notificação, e as variações da Watchlist só nas favoritas.
+- Hoje: «Fazer agora» junta numa linha as regras com aviso e, noutra, as ações a reduzir.
+
 1.38.4
 - Dividendos por ano: o ano novo começa com «até hoje», ao lado da previsão da folha, em vez de aparecer como uma queda de 100%.
 

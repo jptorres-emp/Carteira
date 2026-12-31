@@ -415,11 +415,11 @@ class EcrasTest {
         // O número grande é o património; por baixo, as ações, os ETFs e o resto (31 894 − 12 551 − 5 344).
         esperar("Resto ›")
         esperar(Formatos.eur(14_000.0, 0))
-        val marcas = listOf("Ações hoje", "Ativar alertas", "Fazer agora", "Sinais de compra (3)", "Contra o S&P 500, desde o início", "Sobem mais")
+        val marcas = listOf("Ações hoje", "Ativar alertas", "Fazer agora", "Sinais de compra (3)", "Só pelo preço (1)", "Contra o S&P 500, desde o início", "Sobem mais")
         val vistas = mutableSetOf<String>()
-        // Itens: 0 principal, 1 ações hoje, 2 fazer agora, 3 sinais de compra, 4 convite dos alertas, 5 contra o S&P 500,
-        // 6 hoje, 7 rodapé. (Desliza por índice: o deslizar "até um texto" anima e, com o relógio parado, não acaba.)
-        for (k in 0..7) {
+        // Itens: 0 principal, 1 ações hoje, 2 fazer agora, 3 sinais de compra, 4 só pelo preço, 5 convite dos alertas,
+        // 6 contra o S&P 500, 7 hoje, 8 rodapé. (Desliza por índice: o deslizar "até um texto" anima e, com o relógio parado, não acaba.)
+        for (k in 0..8) {
             deslizarPara(k)
             registar(marcas, vistas)
             when (k) {
@@ -435,20 +435,26 @@ class EcrasTest {
                 }
                 2 -> {
                     // O reforço do mês (400 € do plano: GIRA e MUND), quem paga dividendos em novembro e o que as
-                    // regras pedem: 10 coisas, 5 à vista.
+                    // regras pedem: 7 coisas (as 4 regras com aviso numa linha), 5 à vista.
                     esperar("${Formatos.eur(400.0, 0)} por investir")
                     esperar("→ GIRA, MUND")
                     esperar("Dividendos de novembro")
                     esperar("EMRG, CAST, GIRA, HORT, LON:ESTR")
                     esperar("BORE · Reduzir até ao alvo")
-                    esperar("Ver todos (10)")
+                    esperar("Ver todos (7)")
                     foto("01b-hoje-fazer-agora")
                 }
                 3 -> {
                     esperar("ILHA · Comprar até ao alvo")
                     foto("01c-hoje-sinais")
                 }
-                5 -> {
+                4 -> {
+                    // A JADE está em preço de venda, mas é Core A: as regras não a vendem por estar cara.
+                    esperar("JADE · preço de venda")
+                    esperar("Não vender: o core não se vende só por estar caro")
+                    foto("01j-hoje-so-preco")
+                }
+                6 -> {
                     // Desde a primeira compra: as ações à frente, os ETFs (com as obrigações) atrás.
                     esperar("▲ ${Formatos.eurSinal(1_119.0)}")
                     esperar("▼ ${Formatos.eurSinal(-937.0)}")
@@ -457,7 +463,7 @@ class EcrasTest {
                     esperar("em dólares): ações ")
                     foto("01d-hoje-contra-indice")
                 }
-                6 -> foto("01e-hoje-dia")
+                7 -> foto("01e-hoje-dia")
             }
         }
         assertEquals(marcas.toSet(), vistas)
@@ -2008,7 +2014,7 @@ class EcrasTest {
             .edit().putStringSet("favoritos_watchlist", setOf("RIOS", "MONT", "KAPA")).commit()
         abrir()
         esperar("Ações hoje")
-        deslizarPara(4)
+        deslizarPara(5)
         esperar("A seguir na Watchlist")
         esperar("Rios Infraestruturas Inc")
         foto("01i-hoje-a-seguir")
@@ -2294,7 +2300,7 @@ class EcrasTest {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val fonte = abrir()
         esperar("Ações hoje")
-        deslizarPara(4)
+        deslizarPara(5)
         tocar("Ativar alertas")
         // Ao ligar, a app regista o ponto de partida.
         esperarQue("Não guardou o estado dos alertas") { File(app.filesDir, "alertas-estado.json").exists() }
@@ -2311,8 +2317,10 @@ class EcrasTest {
             .build()
         assertEquals(ListenableWorker.Result.success(), runBlocking { trabalhador.doWork() })
 
+        // Três avisos de uma vez: uma só notificação, com a lista.
         val avisos = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
-        val titulos = avisos.mapNotNull { it.extras.getCharSequence("android.title")?.toString() }
+        assertEquals("3 alertas na carteira", avisos.single().extras.getCharSequence("android.title")?.toString())
+        val titulos = avisos.single().extras.getCharSequenceArray("android.textLines").orEmpty().map { it.toString() }
         assertTrue(titulos.toString(), titulos.contains("ALFA · Reforçar até ao alvo"))
         assertTrue(titulos.toString(), titulos.contains("KAPA · abaixo do valor justo"))
         assertTrue(titulos.toString(), titulos.contains("GIRA −7,2% hoje"))

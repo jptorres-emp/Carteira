@@ -154,6 +154,10 @@ class Repositorio(contexto: Context) {
         get() = preferencias.getBoolean("alerta_vendas", false)
         set(v) = preferencias.edit().putBoolean("alerta_vendas", v).apply()
 
+    var alertaSoPreco: Boolean
+        get() = preferencias.getBoolean("alerta_so_preco", true)
+        set(v) = preferencias.edit().putBoolean("alerta_so_preco", v).apply()
+
     var alertaVariacao: Boolean
         get() = preferencias.getBoolean("alerta_variacao", true)
         set(v) = preferencias.edit().putBoolean("alerta_variacao", v).apply()

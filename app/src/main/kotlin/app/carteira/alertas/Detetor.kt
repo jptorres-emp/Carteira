@@ -13,7 +13,7 @@ import kotlin.math.abs
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class TipoAlerta { COMPRA, VENDA, WATCHLIST, VARIACAO }
+enum class TipoAlerta { COMPRA, VENDA, WATCHLIST, VARIACAO, PRECO }
 
 data class Alerta(
     val tipo: TipoAlerta,
@@ -35,6 +35,8 @@ data class PreferenciasAlertas(
     val watchlist: Boolean = true,
     /** Sinal de reduzir ou sair nas posições. */
     val vendas: Boolean = false,
+    /** Preço de compra forte ou de venda quando as regras não mandam agir: só para saber. */
+    val soPreco: Boolean = true,
     /** Variação grande de preço num dia. */
     val variacao: Boolean = true,
     /** 0,05 = 5%. A partir do dobro há um segundo aviso no mesmo dia. */
@@ -53,6 +55,8 @@ data class EstadoItem(
     /** Nível de variação já avisado (1 = limiar, 2 = dobro) e o dia desse aviso. */
     val nivelAvisado: Int = 0,
     val diaAvisado: String? = null,
+    /** A zona do preço, sem as regras (null nas verificações antigas, que não a guardavam). */
+    val zona: String? = null,
 )
 
 data class EstadoAlertas(
@@ -66,6 +70,9 @@ data class EstadoAlertas(
  *
  * Só avisa mudanças: um sinal que passa a compra, uma empresa da watchlist que passa a
  * subvalorizada, uma variação que passa o limiar. Na primeira verificação só regista o estado.
+ *
+ * Para não encher: cada empresa dá no máximo um aviso por verificação (o do sinal já diz quanto mexeu no dia) e as
+ * variações da watchlist só contam nas favoritas.
  */
 object Detetor {
     /** Depois de avisar uma entrada em zona, não repete o mesmo aviso durante 3 dias (o preço pode oscilar no limite). */
@@ -79,6 +86,8 @@ object Detetor {
         mercado: Mercado,
         prefs: PreferenciasAlertas,
         agora: LocalDateTime,
+        /** As favoritas da watchlist: só estas avisam de variações (null: todas). */
+        favoritas: Set<String>? = null,
     ): Pair<List<Alerta>, EstadoAlertas> {
         val quando = agora.truncatedTo(ChronoUnit.MINUTES).toString().take(16)
         val hoje = mercado.hoje.takeIf { it.length == 10 } ?: agora.toLocalDate().toString()
@@ -103,6 +112,8 @@ object Detetor {
                 precoRef = ant.preco
                 diaRef = ant.diaPreco
             }
+            val variacao = c.varDiaPct ?: variacaoDesde(c.preco, precoRef, diaRef, hoje)
+            val avisosAntes = novos.size
 
             if (ant != null) {
                 when (c.tipo) {
@@ -121,6 +132,17 @@ object Detetor {
                         if (prefs.vendas && venda && !jaEraVenda) {
                             emitir(TipoAlerta.VENDA, c, "${c.ticker} · ${Sinais.semEmoji(c.sinal)}", textoPosicao(c), false, true)
                         }
+                        // Só quando o preço entra no extremo; e só com a zona da última vez guardada, para poder comparar.
+                        val soPreco = Sinais.soPreco(c.zona, c.sinal)
+                        val jaLa = if (soPreco?.compra == true) Sinais.compraForte(ant.zona) else Sinais.sair(ant.zona)
+                        if (prefs.soPreco && soPreco?.forte == true && ant.zona != null && !jaLa) {
+                            emitir(
+                                TipoAlerta.PRECO, c, "${c.ticker} · ${soPreco.preco}",
+                                "Só para saberes, ${soPreco.regra} · ${c.nome} · ${precoTexto(c)}" +
+                                    (c.varDiaPct?.let { " (hoje ${Formatos.pctSinal(it)})" } ?: ""),
+                                soPreco.compra, true, sufixo = if (soPreco.compra) "+" else "-",
+                            )
+                        }
                     }
                     TipoCotacao.WATCHLIST -> {
                         if (prefs.watchlist && Sinais.compra(c.sinal) && !Sinais.compra(ant.sinal)) {
@@ -128,6 +150,7 @@ object Detetor {
                                 append(c.nome).append(" · ").append(Formatos.numero(c.preco))
                                 append(" → justo ").append(Formatos.numero(c.valorJusto))
                                 c.margem?.let { append(" (margem ").append(Formatos.pctSinal(it)).append(")") }
+                                variacao?.takeIf { abs(it) >= prefs.limiar }?.let { append(" · ").append(Formatos.pctSinal(it)).append(" desde a última sessão") }
                                 c.testeTroca?.let { append(" · ").append(it) }
                             }
                             emitir(TipoAlerta.WATCHLIST, c, "${c.ticker} · abaixo do valor justo", texto, true, true)
@@ -140,8 +163,8 @@ object Detetor {
             // Variação grande: a da folha (posições e ETFs) ou a calculada (watchlist).
             var nivel = if (ant?.diaAvisado == hoje) ant.nivelAvisado else 0
             var diaAvisado = if (ant?.diaAvisado == hoje) hoje else null
-            val variacao = c.varDiaPct ?: variacaoDesde(c.preco, precoRef, diaRef, hoje)
-            if (prefs.variacao && variacao != null && prefs.limiar > 0) {
+            val segue = c.tipo != TipoCotacao.WATCHLIST || favoritas == null || c.ticker in favoritas
+            if (prefs.variacao && segue && variacao != null && prefs.limiar > 0) {
                 val n = when {
                     abs(variacao) >= 2 * prefs.limiar -> 2
                     abs(variacao) >= prefs.limiar -> 1
@@ -149,7 +172,8 @@ object Detetor {
                 }
                 if (n > nivel) {
                     // Na primeira vez que se vê a empresa só se regista (não se sabe se já foi avisado).
-                    if (ant != null) {
+                    // Se já saiu um aviso desta empresa agora, não sai outro só pela variação.
+                    if (ant != null && novos.size == avisosAntes) {
                         val quandoTexto = if (c.varDiaPct != null) "hoje" else "desde ${Formatos.data(diaRef).take(5)}"
                         val texto = buildString {
                             append(c.nome).append(" · ").append(precoTexto(c))
@@ -180,6 +204,7 @@ object Detetor {
                 diaRef = diaRef,
                 nivelAvisado = nivel,
                 diaAvisado = diaAvisado,
+                zona = c.zona,
             )
         }
         return novos to EstadoAlertas(itens, ultimos)
@@ -221,6 +246,7 @@ object ArquivoAlertas {
                 k,
                 JSONObject()
                     .put("s", i.sinal ?: JSONObject.NULL)
+                    .put("z", i.zona ?: JSONObject.NULL)
                     .put("p", i.preco ?: JSONObject.NULL)
                     .put("dp", i.diaPreco ?: JSONObject.NULL)
                     .put("pr", i.precoRef ?: JSONObject.NULL)
@@ -250,6 +276,7 @@ object ArquivoAlertas {
                         diaRef = i.textoOuNulo("dr"),
                         nivelAvisado = i.optInt("n", 0),
                         diaAvisado = i.textoOuNulo("da"),
+                        zona = i.textoOuNulo("z"),
                     )
                 }
             }

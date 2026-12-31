@@ -26,6 +26,7 @@ class ServicoAlertas(contexto: Context) {
         compras = repo.alertaCompras,
         watchlist = repo.alertaWatchlist,
         vendas = repo.alertaVendas,
+        soPreco = repo.alertaSoPreco,
         variacao = repo.alertaVariacao,
         limiar = repo.limiarVariacao,
     )
@@ -37,7 +38,7 @@ class ServicoAlertas(contexto: Context) {
         // O trinco é apanhado e largado dentro do IO: quem o segura nunca fica à espera da thread principal.
         trinco.withLock {
             val antes = ArquivoAlertas.estadoDeJson(repo.lerEstadoAlertas())
-            val (novos, depois) = Detetor.comparar(antes, mercado, preferencias(), agora)
+            val (novos, depois) = Detetor.comparar(antes, mercado, preferencias(), agora, repo.favoritos)
             repo.guardarEstadoAlertas(ArquivoAlertas.estadoParaJson(depois))
             if (novos.isNotEmpty()) {
                 repo.guardarHistoricoAlertas(ArquivoAlertas.historicoParaJson((novos + historico()).take(MAX_HISTORICO)))

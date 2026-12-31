@@ -20,6 +20,8 @@ enum class TipoAfazer(val selo: String) {
     SAIR("Sair"),
     SETOR("Setor"),
     REGRA("Regra"),
+    PRECO_COMPRA("Preço de compra, mas não comprar"),
+    PRECO_VENDA("Preço de venda, mas não vender"),
 }
 
 /**
@@ -41,6 +43,7 @@ fun corDoAfazer(t: TipoAfazer): Color = when (t) {
     TipoAfazer.PATRIMONIO, TipoAfazer.REDUZIR, TipoAfazer.REGRA -> Paleta.ambar
     TipoAfazer.DIVIDENDO -> Paleta.dourado
     TipoAfazer.SAIR, TipoAfazer.SETOR -> Paleta.vermelho
+    TipoAfazer.PRECO_COMPRA, TipoAfazer.PRECO_VENDA -> Paleta.cinzento
 }
 
 /** O que há a fazer agora, para o cartão "Fazer agora" do Hoje e para o widget. Sem Compose: só contas e textos. */
@@ -159,4 +162,39 @@ object Afazeres {
         }
         return itens
     }
+
+    /** Para o Hoje: as regras com aviso numa linha e, se houver várias a reduzir, essas também. */
+    fun resumir(itens: List<ItemAfazer>): List<ItemAfazer> {
+        val reduzir = itens.filter { it.tipo == TipoAfazer.REDUZIR }
+        val regras = itens.filter { it.tipo == TipoAfazer.REGRA }
+        val saida = mutableListOf<ItemAfazer>()
+        itens.forEach { i ->
+            when {
+                i.tipo == TipoAfazer.REDUZIR && reduzir.size > 1 -> if (i === reduzir[0]) {
+                    saida += ItemAfazer(TipoAfazer.REDUZIR, "${reduzir.size} a reduzir", reduzir.joinToString(", ") { it.titulo.substringBefore(" · ") })
+                }
+                i.tipo == TipoAfazer.REGRA && regras.size > 1 -> if (i === regras[0]) {
+                    saida += ItemAfazer(TipoAfazer.REGRA, "${regras.size} regras com aviso", regras.joinToString(" · ") { it.titulo })
+                }
+                else -> saida += i
+            }
+        }
+        return saida
+    }
+
+    /** Preços de compra forte e de venda em que as regras não mandam agir: só para saber. Primeiro as compras. */
+    fun soPreco(d: Dados): List<ItemAfazer> = d.posicoes.mapNotNull { p -> Sinais.soPreco(p.zona, p.sinal)?.takeIf { it.forte }?.let { p to it } }
+        .sortedByDescending { it.second.compra }
+        .map { (p, s) ->
+            val a = p.avaliacao
+            val moeda = a?.moeda ?: "USD"
+            val limite = if (s.compra) a?.reforcarForteAbaixo else a?.venderAcima
+            ItemAfazer(
+                if (s.compra) TipoAfazer.PRECO_COMPRA else TipoAfazer.PRECO_VENDA,
+                "${p.ticker} · ${s.preco}",
+                s.regra.replaceFirstChar { it.uppercase() } + (a?.precoLocal?.let { " · ${Formatos.preco(it, moeda)}" } ?: "") +
+                    (limite?.let { " (${if (s.compra) "abaixo" else "acima"} de ${Formatos.preco(it, moeda)})" } ?: ""),
+                "P:${p.ticker}",
+            )
+        }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.carteira.dados.Sinais
 import app.carteira.dados.Gatilhos
 import app.carteira.dados.Historico
 import app.carteira.dados.CriteriosCamadas
@@ -196,6 +197,7 @@ private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
             if (p.sinal == null || !estiloZona(p.sinal).rotulo.startsWith(zona)) SeloZona(p.zona)
             p.sinal?.let { SeloZona(it) }
         }
+        Sinais.soPreco(p.zona, p.sinal)?.let { TextoPequeno("${it.preco.replaceFirstChar { c -> c.uppercase() }}, mas ${it.regra}.") }
     }
 }
 

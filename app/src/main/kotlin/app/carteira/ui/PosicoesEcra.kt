@@ -361,6 +361,8 @@ private fun CartaoLinha(l: Linha, alvo: Double?, aoTocar: () -> Unit) {
                 )
             }
             if (!sinal.isNullOrBlank()) detalhes()
+            // O preço diz uma coisa e as regras outra: fica escrito, só para saber.
+            Sinais.soPreco(l.zona, l.sinal)?.let { TextoPequeno("${it.preco.replaceFirstChar { c -> c.uppercase() }}, mas ${it.regra}") }
         }
     }
 }

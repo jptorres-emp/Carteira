@@ -182,7 +182,10 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   lê a folha; o ↻ pede dados novos à ponte e, com algum widget no ecrã, pedem-se sozinhos de 3 em 3 horas.
 - **Alertas**: uma verificação em segundo plano (WorkManager) compara a folha com a verificação anterior
   e avisa quando o **sinal** de uma posição passa a compra (o sinal já aplica as regras da folha), quando
-  uma empresa da watchlist passa a subvalorizada e quando há variações grandes de preço.
+  uma empresa da watchlist passa a subvalorizada e quando há variações grandes de preço (na watchlist, só nas
+  favoritas). Avisa também, só para saber, quando o preço entra em compra forte ou em venda e as regras não mandam
+  agir (`Sinais.soPreco`; no Hoje é o cartão «Só pelo preço»). Cada empresa dá um aviso por verificação e vários
+  avisos juntam-se numa notificação.
 
 ## Instalar a ponte (uma vez)
 

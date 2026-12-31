@@ -65,9 +65,11 @@ fun InicioEcra(estado: Estado, vm: CarteiraViewModel) {
         item { CartaoPrincipal(d, a, vm) }
         if (d.posicoes.isNotEmpty()) item { CartaoAcoesHoje(d, vm) }
         if (recentes.isNotEmpty()) item { CartaoAlertasRecentes(recentes, estado.alertasNaoVistos, vm) }
-        item { CartaoFazerAgora(d, estado, atencao.filter { it.tipo != TipoAfazer.COMPRA }, vm) }
+        item { CartaoFazerAgora(d, estado, Afazeres.resumir(atencao.filter { it.tipo != TipoAfazer.COMPRA }), vm) }
         val compras = atencao.filter { it.tipo == TipoAfazer.COMPRA }
         if (compras.isNotEmpty()) item { CartaoSinaisCompra(compras, vm) }
+        val soPreco = Afazeres.soPreco(d)
+        if (soPreco.isNotEmpty()) item { CartaoSoPreco(soPreco, vm) }
         // O convite só depois do que há a fazer: não empurra para baixo o que interessa todos os dias.
         val seguidas = aSeguir(d, estado.favoritos)
         if (seguidas.isNotEmpty()) item { CartaoASeguir(seguidas, vm) }
@@ -221,12 +223,14 @@ fun LinhaAlerta(a: Alerta, aoTocar: () -> Unit) {
         TipoAlerta.COMPRA, TipoAlerta.WATCHLIST -> Paleta.verde
         TipoAlerta.VENDA -> Paleta.ambar
         TipoAlerta.VARIACAO -> if (a.positivo) Paleta.verde else Paleta.vermelho
+        TipoAlerta.PRECO -> Paleta.cinzento
     }
     val simbolo = when (a.tipo) {
         TipoAlerta.COMPRA -> "🟢"
         TipoAlerta.WATCHLIST -> "👀"
         TipoAlerta.VENDA -> "🟠"
         TipoAlerta.VARIACAO -> if (a.positivo) "▲" else "▼"
+        TipoAlerta.PRECO -> "ⓘ"
     }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = aoTocar).padding(vertical = 4.dp),
@@ -263,6 +267,7 @@ private fun acaoDe(item: ItemAfazer, vm: CarteiraViewModel): (() -> Unit)? = whe
     item.tipo == TipoAfazer.PATRIMONIO -> { { vm.irPara(Ecra.AtualizarPatrimonio(item.mes)) } }
     item.tipo == TipoAfazer.DIVIDENDO -> { { vm.irPara(Ecra.Registar(ModoRegisto.DIVIDENDO)) } }
     item.tipo == TipoAfazer.REGRA -> { { vm.irPara(Ecra.Regras) } }
+    item.tipo == TipoAfazer.REDUZIR -> { { vm.irPara(Ecra.Posicoes) } }
     else -> null
 }
 
@@ -288,11 +293,21 @@ private fun CartaoSinaisCompra(compras: List<ItemAfazer>, vm: CarteiraViewModel)
     ListaDeAfazeres("Sinais de compra (${compras.size})", compras.map { afazerDe(it, vm) }, mostrar = 3)
 }
 
+/** Preços de compra forte ou de venda sem que as regras mandem agir. */
 @Composable
-private fun ListaDeAfazeres(titulo: String, itens: List<Afazer>, mostrar: Int) {
+private fun CartaoSoPreco(itens: List<ItemAfazer>, vm: CarteiraViewModel) {
+    ListaDeAfazeres(
+        "Só pelo preço (${itens.size})", itens.map { afazerDe(it, vm) }, mostrar = 4,
+        dica = "Só para saberes: o preço está em compra forte ou em venda, mas as tuas regras não mandam agir. " +
+            "Cada linha diz porquê e a partir de que preço.",
+    )
+}
+
+@Composable
+private fun ListaDeAfazeres(titulo: String, itens: List<Afazer>, mostrar: Int, dica: String? = null) {
     var tudo by rememberSaveable(titulo) { mutableStateOf(false) }
     val visiveis = if (tudo) itens else itens.take(mostrar)
-    Cartao(titulo) {
+    Cartao(titulo, dica = dica) {
         visiveis.forEachIndexed { k, item ->
             if (k > 0) HorizontalDivider(color = corBordaCartao())
             val acao = item.acao
