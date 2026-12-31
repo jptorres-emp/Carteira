@@ -8,12 +8,12 @@ import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Um preço que escolheste para uma posição ou um ETF: avisa uma vez quando lá chegar. */
+/** Um preço que escolheste para uma posição, um ETF ou uma empresa da Watchlist: avisa uma vez quando lá chegar. */
 data class AlertaPreco(
     val id: Long,
-    /** "P:ALFA" (posição) ou "E:MUND" (ETF). */
+    /** "P:ALFA" (posição), "E:MUND" (ETF) ou "W:KAPA" (Watchlist). */
     val chave: String,
-    /** O preço, na moeda da cotação ([moeda]). */
+    /** O preço, na moeda da cotação ([moeda]; vazia na Watchlist, porque a folha não a diz). */
     val nivel: Double,
     /** Avisa quando o preço subir até ao nível (true) ou descer até ele (false). */
     val acima: Boolean,
@@ -30,7 +30,7 @@ data class AlertaPreco(
     val ativo: Boolean get() = avisouEm == null
 }
 
-/** O preço de agora de uma posição, na moeda da cotação. */
+/** O preço de agora, na moeda da cotação. */
 data class PrecoAgora(val nome: String, val preco: Double, val moeda: String, val fator: Double)
 
 object AlertasPreco {
@@ -40,6 +40,11 @@ object AlertasPreco {
         if (chave.startsWith("E:")) {
             val e = d.etfs.firstOrNull { it.ticker == ticker } ?: return null
             return e.precoEur?.takeIf { it > 0 }?.let { PrecoAgora(e.nome ?: ticker, it, "EUR", 1.0) }
+        }
+        if (chave.startsWith("W:")) {
+            // A app e a verificação leem o mesmo preço, na moeda da bolsa: não há câmbio a fazer.
+            val w = d.watchlist.firstOrNull { it.ticker == ticker } ?: return null
+            return w.preco?.takeIf { it > 0 }?.let { PrecoAgora(w.empresa ?: ticker, it, "", 1.0) }
         }
         val p = d.posicoes.firstOrNull { it.ticker == ticker } ?: return null
         val usd = p.precoUsd?.takeIf { it > 0 }

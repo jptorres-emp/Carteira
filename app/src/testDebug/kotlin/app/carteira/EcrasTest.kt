@@ -2385,8 +2385,42 @@ class EcrasTest {
         tocarParcial("Repetir o alerta de ALFA")
         esperar("falta +5,0%")
         tocarParcial("Apagar o alerta de ALFA")
-        esperar("Abre uma posição ou um ETF")
+        esperar("Abre uma posição, um ETF ou")
         assertTrue(vm.estado.value.alertasPreco.isEmpty())
+    }
+
+    /** O mesmo na Watchlist: com o atalho do valor justo, e o sino leva à página da empresa. */
+    @Test
+    fun alertasDePrecoNaWatchlist() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val fonte = abrir()
+        esperar("Ações hoje")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("KAPA")) }
+        assentar()
+        deslizarAte("Alertas de preço")
+        tocar("Criar alerta de preço")
+        esperar("Avisar quando chegar a")
+        tocar("Valor justo")
+        esperar("avisa quando subir")
+        foto("41d-alerta-watchlist-criar")
+        tocar("Guardar alerta")
+        esperar("Sobe a 175,00")
+
+        fonte.dados = amostra.replace("152.3", "176.0")
+        VerificadorAlertas.criarFonte = { _, _ -> fonte }
+        val trabalhador = TestListenableWorkerBuilder<VerificadorAlertas>(app)
+            .setInputData(workDataOf(VerificadorAlertas.FORCAR to true))
+            .build()
+        assertEquals(ListenableWorker.Result.success(), runBlocking { trabalhador.doWork() })
+        val aviso = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications.single()
+        assertEquals("KAPA subiu a 175,00", aviso.extras.getCharSequence("android.title").toString())
+
+        compose.runOnIdle { vm.abrir(MainActivity.ABRIR_ALERTAS) }
+        assentar()
+        esperar("Avisou")
+        foto("41e-alertas-watchlist")
+        tocarParcial("KAPA · Sobe a 175,00")
+        compose.runOnIdle { assertEquals(Ecra.EmpresaWatchlist("KAPA"), vm.estado.value.pilha.last()) }
     }
 
     /** Reforço do mês (regra 10): o plano com a amostra, registar uma compra a partir dele e as frações. */

@@ -73,6 +73,15 @@ class AlertasPrecoTest {
     }
 
     @Test
+    fun naWatchlistComparaSemCambioNemMoeda() {
+        val lista = listOf(AlertasPreco.criar(3, "W:KAPA", 140.0, PrecoAgora("Kapa", 152.3, "", 1.0))!!)
+        assertTrue(AlertasPreco.verificar(lista, mercado("KAPA", 139.0), agora).first.isEmpty())
+        val novo = AlertasPreco.verificar(lista, mercado("KAPA", 139.0, TipoCotacao.WATCHLIST), agora).first.single()
+        assertEquals("KAPA desceu a 140,00", novo.titulo)
+        assertEquals("W:KAPA", novo.chave)
+    }
+
+    @Test
     fun guardaELe() {
         val lista = listOf(criar(90.0)!!, AlertaPreco(2, "E:MUND", 140.5, true, "EUR", 1.0, "2026-11-16T15:00"))
         assertEquals(lista, AlertasPreco.deJson(AlertasPreco.paraJson(lista)))

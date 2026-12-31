@@ -63,7 +63,7 @@ object Formatos {
 
     /** Preço de mercado (por ação ou unidade) na moeda dada: aparece também no modo privado. */
     fun preco(x: Double?, moeda: String?, casas: Int = 2): String =
-        if (x == null) "—" else numero(x, casas) + NB + simbolo(moeda)
+        if (x == null) "—" else numero(x, casas) + (if (moeda == "") "" else NB + simbolo(moeda))
 
     /** Número de ações ou unidades: escondido no modo privado (com o preço, dava o valor). */
     fun quantidade(x: Double?): String = if (x == null) "—" else if (privado) OCULTO else numeroLivre(x)

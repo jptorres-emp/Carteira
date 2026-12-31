@@ -80,6 +80,12 @@ fun EmpresaWatchlistEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) 
             }
         }
         item { CartaoPrecoEValor(w) }
+        // Se já a tens, os alertas são os mesmos da página da posição.
+        if (naCarteira != null) {
+            item { CartaoAlertasPreco(estado, vm, "P:${w.ticker}") }
+        } else if (w.preco != null) {
+            item { CartaoAlertasPreco(estado, vm, "W:${w.ticker}", valorJusto = w.valorJusto) }
+        }
         item { CartaoRetornoETroca(w, substituida?.ticker) { t -> vm.irPara(Ecra.Posicao(t)) } }
         w.porque?.let { texto -> item { Cartao("Porquê") { Text(texto, style = MaterialTheme.typography.bodyMedium) } } }
         w.comprarQuando?.let { texto ->

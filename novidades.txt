@@ -1,3 +1,6 @@
+1.41.0
+- Alertas de preço também na Watchlist: na página de cada empresa, escolhe um preço (ou o valor justo) e a app avisa-te quando lá chegar. Aparecem no sino com os das tuas posições.
+
 1.40.0
 - Alertas de preço: na página de cada posição ou ETF, escolhe um preço e a app avisa-te no telemóvel quando lá chegar. Há atalhos para ±5%, ±10% e para os preços de comprar, reduzir e vender da folha.
 - O sino mostra todos os alertas de preço, quanto falta para cada um e deixa apagar ou repetir. Funcionam mesmo com os outros alertas desligados.

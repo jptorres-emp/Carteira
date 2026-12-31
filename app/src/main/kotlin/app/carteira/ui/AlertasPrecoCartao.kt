@@ -28,9 +28,15 @@ import app.carteira.alertas.AlertasPreco
 import app.carteira.alertas.PrecoAgora
 import app.carteira.dados.Gatilhos
 
-/** Na página de uma posição ou de um ETF: os alertas de preço que lá puseste e o formulário para criar outro. */
+/** Na página de uma posição, de um ETF ou de uma empresa da Watchlist: os alertas de preço que lá puseste e o formulário para criar outro. */
 @Composable
-internal fun CartaoAlertasPreco(estado: Estado, vm: CarteiraViewModel, chave: String, gatilhos: Gatilhos? = null) {
+internal fun CartaoAlertasPreco(
+    estado: Estado,
+    vm: CarteiraViewModel,
+    chave: String,
+    gatilhos: Gatilhos? = null,
+    valorJusto: Double? = null,
+) {
     val agora = estado.dados?.let { AlertasPreco.precoAgora(it, chave) } ?: return
     val meus = estado.alertasPreco.filter { it.chave == chave }
     var aCriar by rememberSaveable(chave) { mutableStateOf(false) }
@@ -60,7 +66,7 @@ internal fun CartaoAlertasPreco(estado: Estado, vm: CarteiraViewModel, chave: St
                 nivel != null && nivel == agora.preco -> "É o preço de agora"
                 else -> null
             },
-            sufixo = simboloMoeda(agora.moeda),
+            sufixo = simboloMoeda(agora.moeda).ifEmpty { null },
         )
         TextoPequeno(
             "Agora: ${Formatos.preco(agora.preco, agora.moeda)}" +
@@ -72,7 +78,7 @@ internal fun CartaoAlertasPreco(estado: Estado, vm: CarteiraViewModel, chave: St
             listOf(-0.10, -0.05, 0.05, 0.10).forEach { v ->
                 AssistChip(onClick = { texto = Formatos.paraCampo(agora.preco * (1 + v)) }, label = { Text(Formatos.pctSinal(v, 0)) })
             }
-            niveisDaFolha(gatilhos).forEach { (nome, preco) ->
+            (niveisDaFolha(gatilhos) + listOfNotNull(valorJusto?.takeIf { it > 0 }?.let { "Valor justo" to it })).forEach { (nome, preco) ->
                 AssistChip(onClick = { texto = Formatos.paraCampo(preco) }, label = { Text(nome) })
             }
         }
@@ -105,14 +111,14 @@ internal fun LinhaAlertaPreco(a: AlertaPreco, agora: PrecoAgora?, vm: CarteiraVi
     val nome = (if (comTicker) "${a.ticker} · " else "") + (if (a.acima) "Sobe a " else "Desce a ") + preco
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
-            Modifier.weight(1f).then(if (comTicker) Modifier.clickable { vm.abrir(a.chave) } else Modifier),
+            Modifier.weight(1f).then(if (comTicker) Modifier.clickable { abrirDono(a, agora, vm) } else Modifier),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(nome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             TextoPequeno(
                 when {
                     !a.ativo -> "Avisou ${Formatos.quando(a.avisouEm)}"
-                    agora == null -> "Já não está na carteira"
+                    agora == null -> if (a.chave.startsWith("W:")) "Já não está na Watchlist" else "Já não está na carteira"
                     else -> "Agora ${Formatos.preco(agora.preco, agora.moeda)} · falta ${Formatos.pctSinal(a.nivel / agora.preco - 1)}"
                 },
             )
@@ -130,6 +136,10 @@ internal fun LinhaAlertaPreco(a: AlertaPreco, agora: PrecoAgora?, vm: CarteiraVi
     }
 }
 
+/** A página da empresa do alerta (na Watchlist, a da própria empresa e não a lista). */
+private fun abrirDono(a: AlertaPreco, agora: PrecoAgora?, vm: CarteiraViewModel) =
+    if (a.chave.startsWith("W:") && agora != null) vm.irPara(Ecra.EmpresaWatchlist(a.ticker)) else vm.abrir(a.chave)
+
 /** No ecrã Alertas: todos os alertas de preço, os que esperam primeiro. */
 @Composable
 internal fun CartaoTodosAlertasPreco(estado: Estado, vm: CarteiraViewModel) {
@@ -138,7 +148,10 @@ internal fun CartaoTodosAlertasPreco(estado: Estado, vm: CarteiraViewModel) {
             if (k > 0) HorizontalDivider(color = corBordaCartao())
             LinhaAlertaPreco(a, estado.dados?.let { AlertasPreco.precoAgora(it, a.chave) }, vm, comTicker = true)
         }
-        if (estado.alertasPreco.isEmpty()) TextoPequeno("Abre uma posição ou um ETF e escolhe o preço em que queres ser avisado.")
-        OutlinedButton(onClick = { vm.irPara(Ecra.Posicoes) }, modifier = Modifier.fillMaxWidth()) { Text("Escolher uma posição") }
+        if (estado.alertasPreco.isEmpty()) TextoPequeno("Abre uma posição, um ETF ou uma empresa da Watchlist e escolhe o preço em que queres ser avisado.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { vm.irPara(Ecra.Posicoes) }, modifier = Modifier.weight(1f)) { Text("Ver carteira") }
+            OutlinedButton(onClick = { vm.irPara(Ecra.Watchlist) }, modifier = Modifier.weight(1f)) { Text("Ver Watchlist") }
+        }
     }
 }
