@@ -1,6 +1,7 @@
 package app.carteira.dados
 
 import java.time.LocalDate
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.ceil
 
@@ -180,7 +181,10 @@ data class AnalisePatrimonio(
                     mesesEntre(serie.first().mes, mesAtual).coerceAtLeast(1)
                 else -> null
             }
-            val fechados = serie.filter { it.mes < mesAtual }.takeLast(12).mapNotNull { it.reforcoEur }
+            // O mês corrente também conta se já estiver fechado na folha (fecho feito no último dia).
+            val fimDoMes = runCatching { LocalDate.parse(hoje).let { it.dayOfMonth == it.lengthOfMonth() } }.getOrDefault(false)
+            val fechado = fimDoMes && mesAtual == mesHoje && evolucao.any { it.mes == mesAtual && it.netWorthFolhaEur != null }
+            val fechados = serie.filter { it.mes < mesAtual || (fechado && it.mes == mesAtual) }.takeLast(12).mapNotNull { it.reforcoEur }
             val reforcoMedio = fechados.takeIf { it.isNotEmpty() }?.average()
 
             val anos = serie.groupBy { it.mes.take(4).toInt() }.toSortedMap().map { (ano, pontos) ->

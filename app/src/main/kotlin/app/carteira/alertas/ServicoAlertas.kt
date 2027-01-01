@@ -1,12 +1,12 @@
 package app.carteira.alertas
 
 import android.content.Context
+import app.carteira.dados.Bolsa
 import app.carteira.dados.ErroPonte
 import app.carteira.dados.FonteDados
 import app.carteira.dados.Leitor
 import app.carteira.dados.Mercado
 import app.carteira.dados.Repositorio
-import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -82,7 +82,7 @@ class ServicoAlertas(contexto: Context) {
         /** Dias úteis entre as 8h e as 22h30 de Lisboa: abertura da Europa até depois do fecho dos EUA. */
         fun mercadoAberto(agora: ZonedDateTime): Boolean {
             val local = agora.withZoneSameInstant(ZONA)
-            if (local.dayOfWeek == DayOfWeek.SATURDAY || local.dayOfWeek == DayOfWeek.SUNDAY) return false
+            if (Bolsa.fechada(local.toLocalDate())) return false
             val minutos = local.hour * 60 + local.minute
             return minutos in (8 * 60)..(22 * 60 + 30)
         }

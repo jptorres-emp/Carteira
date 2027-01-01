@@ -162,8 +162,10 @@ object Detetor {
             }
 
             // Variação grande: a da folha (posições e ETFs) ou a calculada (watchlist).
-            var nivel = if (ant?.diaAvisado == hoje) ant.nivelAvisado else 0
-            var diaAvisado = if (ant?.diaAvisado == hoje) hoje else null
+            // O mesmo preço do dia em que se avisou é a mesma sessão (de manhã, a folha ainda traz a de ontem).
+            val mesmaSessao = ant?.diaAvisado != null && (ant.diaAvisado == hoje || (c.varDiaPct != null && c.preco != null && c.preco == ant.preco))
+            var nivel = if (mesmaSessao) ant?.nivelAvisado ?: 0 else 0
+            var diaAvisado = if (mesmaSessao) ant?.diaAvisado else null
             val segue = c.tipo != TipoCotacao.WATCHLIST || favoritas == null || c.ticker in favoritas
             if (prefs.variacao && segue && variacao != null && prefs.limiar > 0) {
                 val n = when {

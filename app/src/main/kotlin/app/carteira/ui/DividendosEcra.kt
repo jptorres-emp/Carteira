@@ -72,7 +72,8 @@ private fun CartaoRecebidoEsteAno(d: Dados) {
     val recebido = este?.totalUsd ?: este?.meses?.sum() ?: 0.0
     val ateHoje = este?.meses?.take(mes + 1)?.sum()
     val passadoAteHoje = passado?.meses?.take(mes + 1)?.sum()
-    val variacao = if (ateHoje != null && passadoAteHoje != null && passadoAteHoje > 0) ateHoje / passadoAteHoje - 1 else null
+    // Em janeiro ainda não há com que comparar: um mês a meio contra um inteiro dava sempre uma queda.
+    val variacao = if (mes > 0 && ateHoje != null && passadoAteHoje != null && passadoAteHoje > 0) ateHoje / passadoAteHoje - 1 else null
     val usdEur = d.cambio.usdEur
     Cartao("Recebido em $anoAtual") {
         Row(verticalAlignment = Alignment.Top) {
@@ -205,7 +206,7 @@ private fun CartaoMesAMes(d: Dados) {
         }
         val semVendas = div.indicador("SEM AS VENDAS DO PLANO ($)")?.valor
         val bruto = ano?.let { div.indicador("BRUTO $it ($)")?.valor }
-        if (semVendas != null && bruto != null) {
+        if (semVendas != null && bruto != null && kotlin.math.abs(semVendas - bruto) >= 1) {
             HorizontalDivider(color = corBordaCartao())
             TextoPequeno(
                 "Sem as vendas do plano, $ano daria ${Formatos.usd(semVendas, 0)} brutos (${Formatos.usdSinal(semVendas - bruto)}).",

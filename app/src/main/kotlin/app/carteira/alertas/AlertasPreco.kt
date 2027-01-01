@@ -7,6 +7,7 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 
 /** Um preço que escolheste para uma posição, um ETF ou uma empresa da Watchlist: avisa uma vez quando lá chegar. */
 data class AlertaPreco(
@@ -52,10 +53,14 @@ object AlertasPreco {
         val moeda = p.avaliacao?.moeda
         return when {
             usd == null -> null
-            local != null && moeda != null && moeda != "USD" -> PrecoAgora(p.nome, local, moeda, usd / local)
+            // Também em dólares quando a avaliação é por outra unidade (um ADR que vale duas ações, por exemplo).
+            local != null && moeda != null && (moeda != "USD" || outraUnidade(local, usd)) -> PrecoAgora(p.nome, local, moeda, usd / local)
             else -> PrecoAgora(p.nome, usd, "USD", 1.0)
         }
     }
+
+    /** O preço da avaliação é de outra unidade (um ADR de várias ações)? Mais de 2% não é só a hora da cotação. */
+    fun outraUnidade(local: Double, usd: Double): Boolean = usd > 0 && abs(local / usd - 1) > 0.02
 
     /** Um alerta novo; o sentido (subir ou descer) sai do preço de agora. Null se o nível não serve. */
     fun criar(id: Long, chave: String, nivel: Double, agora: PrecoAgora): AlertaPreco? {
@@ -66,7 +71,12 @@ object AlertasPreco {
     /** Acerta o câmbio de cada alerta com o da folha acabada de ler. */
     fun acertarCambio(lista: List<AlertaPreco>, d: Dados): List<AlertaPreco> = lista.map { a ->
         val p = precoAgora(d, a.chave)
-        if (p != null && p.moeda == a.moeda) a.copy(fator = p.fator) else a
+        when {
+            p == null || p.moeda != a.moeda -> a
+            // Mudou a unidade e não o câmbio: o nível passa para a unidade nova, para continuar no mesmo preço.
+            abs(p.fator / a.fator - 1) > 0.3 -> a.copy(nivel = a.nivel * a.fator / p.fator, fator = p.fator)
+            else -> a.copy(fator = p.fator)
+        }
     }
 
     /** Os que chegaram ao preço passam a avisados e dão um alerta cada; os outros ficam à espera. */

@@ -1,6 +1,10 @@
 1.42.0
 - Rendimentos no futuro: o dinheiro novo conta como indo todo para o ETF global, que não paga dividendos (cresce em valor). Em «Mudar» podes voltar a dividi-lo pelas tuas metas de ações.
 - «Quanto rende hoje» mostra primeiro o que te fica depois do IRS, como em «Rendimentos no futuro», e o bruto por baixo.
+- Reforço e «Fazer agora»: por omissão, o dinheiro novo vai todo para o ETF global. Liga ou desliga em «Só o ETF global», no ecrã Reforço.
+- As horas dos dados passam a ser as do teu telemóvel, e a app pede dados novos quando voltas a ela passados 15 minutos.
+- Nos feriados e fins de semana, a variação do dia diz «na última sessão», e o mesmo movimento já não avisa duas vezes.
+- Corrigido: o preço das empresas avaliadas por ADR (e os seus alertas de preço), a média dos teus reforços depois de fechar o mês e a comparação dos dividendos em janeiro.
 
 1.41.0
 - Alertas de preço também na Watchlist: na página de cada empresa, escolhe um preço (ou o valor justo) e a app avisa-te quando lá chegar. Aparecem no sino com os das tuas posições.

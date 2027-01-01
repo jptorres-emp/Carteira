@@ -66,12 +66,12 @@ object Afazeres {
             falta < 1 -> ItemAfazer(TipoAfazer.FEITO, "✓ Reforço de $nomeMes registado", "${eur(r.registadoEur)} investidos")
             else -> {
                 val etf = prefs.etfReforco.ifBlank { null }
-                val plano = Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados))
+                val plano = Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados), prefs.novoNoEtf)
                 ItemAfazer(
                     TipoAfazer.REFORCO,
                     "Reforço de $nomeMes: ${eur(falta)} por investir",
                     if (plano.compras.isEmpty()) null else "→ " + plano.compras.joinToString(", ") { it.ticker } +
-                        if (plano.soEtf) " (ações acima do alvo: só o ETF)" else "",
+                        if (plano.soEtf && !plano.porEscolha) " (ações acima do alvo: só o ETF)" else "",
                 )
             }
         }

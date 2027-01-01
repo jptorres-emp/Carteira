@@ -130,7 +130,7 @@ data class Preferencias(
     /** Descontar os 28% de IRS (taxa liberatória) dos dividendos e juros nos rendimentos do separador Património. */
     val irsRendimentos: Boolean = true,
     /** Nos rendimentos no futuro, o dinheiro novo vai todo para o ETF global de acumulação (e não pelas metas). */
-    val novoNoEtf: Boolean = true,
+    val novoNoEtf: Boolean = false,
     /** A moeda do ecrã Objetivos (e do widget dos objetivos): "Em euros" ou "Em dólares". */
     val moedaObjetivos: String = MoedaComparacao.EUR.rotulo,
     /** Comparar só as ações com os índices (Objetivos e Rentabilidade por ano). */
@@ -546,12 +546,21 @@ class CarteiraViewModel(
 
     // ── Dados ──
 
+    /** Quando se pediram dados pela última vez nesta sessão (relógio do telemóvel, em milissegundos). */
+    private var ultimoPedido = 0L
+
+    /** De volta à app: se os dados já têm mais de um quarto de hora, pede outros (o Android pode guardá-la dias). */
+    fun aoVoltar(agora: Long = System.currentTimeMillis()) {
+        if (repositorio.configurado && ultimoPedido > 0 && agora - ultimoPedido > IDADE_MAXIMA_MS) atualizar()
+    }
+
     fun atualizar() {
         if (!repositorio.configurado) {
             _estado.update { it.copy(erro = "Liga a app à folha nas Definições.") }
             return
         }
         if (_estado.value.aCarregar) return
+        ultimoPedido = System.currentTimeMillis()
         _estado.update { it.copy(aCarregar = true, erro = null) }
         viewModelScope.launch {
             try {
@@ -829,3 +838,6 @@ class CarteiraViewModel(
         else -> "Não consegui falar com a folha: ${e.message ?: e.javaClass.simpleName}"
     }
 }
+
+/** Passado este tempo, os dados pedem-se outra vez ao voltar à app. */
+internal const val IDADE_MAXIMA_MS = 15 * 60 * 1000L

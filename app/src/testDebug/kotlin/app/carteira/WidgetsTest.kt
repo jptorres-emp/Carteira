@@ -76,6 +76,7 @@ class WidgetsTest {
             .putString("url", "https://script.google.com/macros/s/teste/exec")
             .putString("chave", "chave-de-teste")
             .putBoolean("comparar_so_acoes", false)
+            .putBoolean("novo_no_etf", false)
             .commit()
         repo.guardarCache(amostra)
     }

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.carteira.alertas.AlertasPreco
 import app.carteira.dados.Sinais
 import app.carteira.dados.Gatilhos
 import app.carteira.dados.Historico
@@ -181,8 +182,10 @@ private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 val precoLocal = p.avaliacao?.precoLocal
+                val usd = p.precoUsd
+                val porAdr = precoLocal != null && moedaLocal == "USD" && usd != null && AlertasPreco.outraUnidade(precoLocal, usd)
                 Text(
-                    if (precoLocal != null && moedaLocal != "USD") Formatos.preco(precoLocal, moedaLocal) else Formatos.preco(p.precoUsd, "USD"),
+                    if (precoLocal != null && (moedaLocal != "USD" || porAdr)) Formatos.preco(precoLocal, moedaLocal) else Formatos.preco(p.precoUsd, "USD"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -191,6 +194,7 @@ private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
                     color = corDoSinal(p.varDiaPct),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (porAdr) TextoPequeno("por ADR · cada ação ${Formatos.preco(p.precoUsd, "USD")}")
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

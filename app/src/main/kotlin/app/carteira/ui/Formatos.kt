@@ -132,9 +132,17 @@ object Formatos {
         return sinal + numero(abs(x) * 100, casas) + "${NB}pp"
     }
 
+    /**
+     * A ponte escreve a hora no fuso da folha ("2026-11-16T07:42:00-08:00"): passa para a hora do telemóvel. Sem fuso
+     * no texto (os alertas), fica como está.
+     */
+    internal fun horaLocal(iso: String, zona: java.time.ZoneId = java.time.ZoneId.systemDefault()): String =
+        runCatching { java.time.OffsetDateTime.parse(iso).atZoneSameInstant(zona).toLocalDateTime().withNano(0).toString() }.getOrDefault(iso)
+
     /** "2026-11-16T15:42" → "hoje às 15:42", "ontem às 15:42" ou "13/11 às 15:42". */
-    fun quando(iso: String?, hoje: java.time.LocalDate = java.time.LocalDate.now()): String {
-        if (iso == null || iso.length < 16) return iso ?: "—"
+    fun quando(texto: String?, hoje: java.time.LocalDate = java.time.LocalDate.now()): String {
+        if (texto == null || texto.length < 16) return texto ?: "—"
+        val iso = horaLocal(texto)
         val dia = runCatching { java.time.LocalDate.parse(iso.substring(0, 10)) }.getOrNull() ?: return iso
         val hora = iso.substring(11, 16)
         return when (dia) {
@@ -151,8 +159,9 @@ object Formatos {
     }
 
     /** "2026-11-16T09:40:35+00:00" → "16/11 às 09:40". */
-    fun momento(iso: String?): String {
-        if (iso == null || iso.length < 16) return iso ?: "—"
+    fun momento(texto: String?): String {
+        if (texto == null || texto.length < 16) return texto ?: "—"
+        val iso = horaLocal(texto)
         return iso.substring(8, 10) + "/" + iso.substring(5, 7) + " às " + iso.substring(11, 16)
     }
 

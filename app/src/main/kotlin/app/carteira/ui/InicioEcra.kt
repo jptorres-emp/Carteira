@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.alertas.Alerta
 import app.carteira.alertas.TipoAlerta
+import app.carteira.dados.Bolsa
 import app.carteira.dados.SoAcoes
 import app.carteira.dados.ItemWatchlist
 import app.carteira.dados.AnalisePatrimonio
@@ -132,7 +133,7 @@ private fun CartaoPrincipal(d: Dados, a: AnalisePatrimonio?, vm: CarteiraViewMod
             LinhaLegendas(espaco = 8.dp) {
                 val hoje = r.hojeEur
                 if (hoje != null) {
-                    SeloHero("${if (hoje >= 0) "▲" else "▼"} ${Formatos.eurSinal(hoje)} (${Formatos.pctSinal(r.hojePct, 2)}) hoje", hoje >= 0)
+                    SeloHero("${if (hoje >= 0) "▲" else "▼"} ${Formatos.eurSinal(hoje)} (${Formatos.pctSinal(r.hojePct, 2)}) ${Bolsa.quando(d.meta.hoje)}", hoje >= 0)
                 }
                 val mes = r.mesEur
                 if (mes != null) {

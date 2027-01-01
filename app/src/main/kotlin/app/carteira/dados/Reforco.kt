@@ -65,6 +65,8 @@ data class PlanoReforco(
     val etfGlobal: String?,
     /** Core em 🟢 que ficaram de fora (por ex. uma ação custa mais do que o que sobra). */
     val deFora: List<ForaDoReforco>,
+    /** Vai tudo para o ETF por escolha tua («Só o ETF global»), e não pelo limite da regra 10. */
+    val porEscolha: Boolean = false,
 ) {
     val investidoEur: Double get() = compras.sumOf { it.custoEur }
 }
@@ -81,7 +83,8 @@ object Reforco {
 
     /**
      * [jaComprado]: por ticker, o que já compraste neste reforço e os dados ainda não mostram (ver [porRefletir]);
-     * sai do "Ajuste sugerido" para a mesma ação não ser sugerida duas vezes.
+     * sai do "Ajuste sugerido" para a mesma ação não ser sugerida duas vezes. [tudoNoEtf]: escolheste pôr todo o
+     * dinheiro novo no ETF global, por isso não se sugerem ações, nem em 🟢.
      */
     fun planear(
         d: Dados,
@@ -89,12 +92,14 @@ object Reforco {
         fracoes: Boolean,
         etfEscolhido: String? = null,
         jaComprado: Map<String, Double> = emptyMap(),
+        tudoNoEtf: Boolean = false,
     ): PlanoReforco {
         val usdEur = d.cambio.usdEur ?: 1.0
         val regra = d.regras.firstOrNull { it.regra.trim().startsWith("Peso das ações na carteira") }
         val peso = regra?.let { numero(it.hoje) }
         val limite = regra?.let { numero(it.limite) }
-        val soEtf = acimaDoLimite(regra?.estado, peso, limite)
+        val pelaRegra = acimaDoLimite(regra?.estado, peso, limite)
+        val soEtf = tudoNoEtf || pelaRegra
         var resta = montanteEur.coerceAtLeast(0.0)
         val compras = ArrayList<CompraSugerida>()
         val deFora = ArrayList<ForaDoReforco>()
@@ -135,12 +140,16 @@ object Reforco {
                 val custo = unidades * precoEtf
                 resta -= custo
                 compras += CompraSugerida(
-                    etf.ticker, etf.nome, true, if (soEtf) "ETF global (regra 10: ações acima do alvo)" else "ETF global (regra 10)",
+                    etf.ticker, etf.nome, true, when {
+                        pelaRegra -> "ETF global (regra 10: ações acima do alvo)"
+                        tudoNoEtf -> "ETF global (escolha tua)"
+                        else -> "ETF global (regra 10)"
+                    },
                     unidades, precoEtf, "EUR", precoEtf, custo, null,
                 )
             }
         }
-        return PlanoReforco(montanteEur, compras, resta.coerceAtLeast(0.0), soEtf, peso, limite, etf?.ticker, deFora)
+        return PlanoReforco(montanteEur, compras, resta.coerceAtLeast(0.0), soEtf, peso, limite, etf?.ticker, deFora, porEscolha = tudoNoEtf && !pelaRegra)
     }
 
     /**

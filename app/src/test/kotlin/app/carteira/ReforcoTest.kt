@@ -215,4 +215,15 @@ class ReforcoTest {
         // Um registo estragado fica de fora; o resto lê-se.
         assertEquals(listOf("AAA"), MesReforco.deTexto("2026-11|800.0|AAA;1.0;100.0;3.0|BBB;x;1;2")?.registados?.map { it.ticker })
     }
+
+    @Test
+    fun porEscolhaVaiTudoParaOEtf() {
+        val p = Reforco.planear(dados(carteira, etfs), 800.0, fracoes = true, tudoNoEtf = true)
+        assertTrue(p.soEtf)
+        assertTrue(p.porEscolha)
+        assertTrue(p.compras.single().etf)
+        assertEquals(800.0, p.investidoEur, 0.01)
+        // Acima do limite, a razão é a regra 10 e não a escolha.
+        assertFalse(Reforco.planear(dados(carteira, etfs, pesoAcoes = "0,8231"), 800.0, fracoes = true, tudoNoEtf = true).porEscolha)
+    }
 }

@@ -60,12 +60,12 @@ fun ReforcoEcra(estado: Estado, vm: CarteiraViewModel) {
     val montante = r.montanteEur ?: habitual?.first ?: 0.0
     val falta = (montante - r.registadoEur).coerceAtLeast(0.0)
     val etf = prefs.etfReforco.ifBlank { null }
-    val plano = remember(d, falta, prefs.reforcoFracoes, etf, r.registados) {
-        Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados))
+    val plano = remember(d, falta, prefs.reforcoFracoes, etf, r.registados, prefs.novoNoEtf) {
+        Reforco.planear(d, falta, prefs.reforcoFracoes, etf, Reforco.porRefletir(d, r.registados), prefs.novoNoEtf)
     }
 
     ListaAtualizavel(estado, vm) {
-        item { CartaoMontante(r, montante, habitual, prefs.reforcoFracoes, vm) }
+        item { CartaoMontante(r, montante, habitual, prefs.reforcoFracoes, prefs.novoNoEtf, vm) }
         if (r.registados.isNotEmpty()) item { CartaoRegistados(r, falta, vm) }
         item { CartaoResumoReforco(plano, montante, falta, r) }
         items(plano.compras, key = { "c${it.ticker}" }) { c ->
@@ -81,7 +81,7 @@ fun ReforcoEcra(estado: Estado, vm: CarteiraViewModel) {
 }
 
 @Composable
-private fun CartaoMontante(r: MesReforco, montante: Double, habitual: Pair<Double, String>?, fracoes: Boolean, vm: CarteiraViewModel) {
+private fun CartaoMontante(r: MesReforco, montante: Double, habitual: Pair<Double, String>?, fracoes: Boolean, novoNoEtf: Boolean, vm: CarteiraViewModel) {
     var texto by rememberSaveable { mutableStateOf(if (montante > 0) numeroParaEditar(montante) else "") }
     val valor = Formatos.lerNumero(texto)
     val erro = texto.isNotBlank() && (valor == null || valor < 0)
@@ -114,6 +114,12 @@ private fun CartaoMontante(r: MesReforco, montante: Double, habitual: Pair<Doubl
                 TextoPequeno("É ${habitual.second}.")
             }
         }
+        LinhaInterruptor(
+            "Só o ETF global",
+            if (novoNoEtf) "O dinheiro novo vai todo para o ETF, mesmo com ações em 🟢."
+            else "Primeiro as ações core em 🟢 abaixo do alvo; o resto no ETF.",
+            novoNoEtf,
+        ) { vm.escolherNovoNoEtf(it) }
         LinhaInterruptor(
             "Frações de ações",
             if (fracoes) "Compra partes de uma ação (se a corretora deixar)."
@@ -156,7 +162,9 @@ private fun CartaoResumoReforco(plano: PlanoReforco, montante: Double, falta: Do
                     style = MaterialTheme.typography.titleMedium.numeros(),
                     fontWeight = FontWeight.SemiBold,
                 )
-                if (plano.soEtf) {
+                if (plano.porEscolha) {
+                    TextoPequeno("Vai tudo para o ETF global, como escolheste em cima.")
+                } else if (plano.soEtf) {
                     Text(
                         "As ações pesam ${Formatos.pct(plano.pesoAcoes)} da carteira (limite ${Formatos.pct(plano.limiteAcoes)}): " +
                             "pela regra 10, o dinheiro novo vai todo para o ETF.",

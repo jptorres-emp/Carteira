@@ -152,12 +152,15 @@ data class Rendimentos(
                 return soma
             }
             val anoHoje = mesHoje?.year
+            val mesVazio = mesHoje != null && (porAno[mesHoje.year]?.meses?.getOrNull(mesHoje.monthValue - 1) ?: 0.0) == 0.0
             val desdeJaneiro = mesHoje?.let { m -> (1..m.monthValue).map { YearMonth.of(m.year, it).toString() } }.orEmpty()
 
             return Rendimentos(
                 tipos = tipos,
                 patrimonioEur = patrimonioEur,
-                dividendos12mEur = recebido(janela),
+                // Enquanto não entrar nada neste mês, valem os 12 meses que acabaram no anterior: senão, no dia 1
+                // saía um mês cheio da conta e entrava um vazio.
+                dividendos12mEur = recebido(if (mesVazio && mesHoje != null) (12 downTo 1).map { mesHoje.minusMonths(it.toLong()).toString() } else janela),
                 dividendosAnoEur = recebido(desdeJaneiro),
                 ano = anoHoje,
             )

@@ -171,6 +171,8 @@ class EcrasTest {
                 .putString("chave", "chave-de-teste")
                 // Os testes partem da carteira toda; a app parte de só ações.
                 .putBoolean("comparar_so_acoes", preferencias.getBoolean("comparar_so_acoes", false))
+                // E do dinheiro novo pelas metas; a app parte do ETF global (ver separadorPatrimonio e soOEtfGlobal).
+                .putBoolean("novo_no_etf", preferencias.getBoolean("novo_no_etf", false))
                 .commit()
         } else {
             preferencias.edit().clear().commit()
@@ -592,8 +594,37 @@ class EcrasTest {
         assertEquals(marcas.toSet(), vistas)
     }
 
+    /** Com o dinheiro novo todo no ETF global, o Hoje e o Reforço não sugerem ações, nem em 🟢. */
+    @Test
+    fun soOEtfGlobal() {
+        app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().putBoolean("novo_no_etf", true).commit()
+        abrir()
+        esperar("→ MUND")
+        vm.irPara(Ecra.Reforco)
+        esperar("Vai tudo para o ETF global, como escolheste em cima.")
+        foto("62-reforco-so-etf")
+        // Desligado, voltam as ações core em 🟢.
+        vm.escolherNovoNoEtf(false)
+        esperar("Primeiro as ações core em 🟢 abaixo do alvo; o resto no ETF.")
+        assertFalse(app.getSharedPreferences("carteira", Context.MODE_PRIVATE).getBoolean("novo_no_etf", true))
+    }
+
+    /** De volta à app passado um quarto de hora, pedem-se dados novos; antes disso, não. */
+    @Test
+    fun deVoltaAAppPedeDadosNovos() {
+        val fonte = abrir()
+        esperar("Ações hoje")
+        fonte.dados = amostra.replace("\"folha\":", "\"folha\" :").replaceFirst("2026-11-16", "2026-11-17")
+        val agora = System.currentTimeMillis()
+        vm.aoVoltar(agora + 60_000)
+        assertFalse(vm.estado.value.aCarregar)
+        vm.aoVoltar(agora + IDADE_MAXIMA_MS + 60_000)
+        esperarQue("não pediu dados novos") { !vm.estado.value.aCarregar && vm.estado.value.dados?.meta?.hoje == "2026-11-17" || vm.estado.value.aCarregar }
+    }
+
     @Test
     fun separadorPatrimonio() {
+        app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().putBoolean("novo_no_etf", true).commit()
         abrir()
         esperar("Ações hoje")
         tocarSeparador("Património")

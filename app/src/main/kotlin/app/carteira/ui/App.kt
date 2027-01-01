@@ -40,6 +40,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.carteira.R
@@ -59,6 +61,9 @@ private val separadores = listOf(
 fun AppCarteira(vm: CarteiraViewModel = viewModel(), abrir: String? = null, aoAbrir: () -> Unit = {}) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
+
+    // De volta à app depois de um bocado: os dados podem ser de ontem.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.aoVoltar() }
 
     // Toque numa notificação: abre a empresa (ou a lista de alertas).
     LaunchedEffect(abrir) {
