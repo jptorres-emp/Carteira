@@ -66,6 +66,7 @@ import app.carteira.ui.AppCarteira
 import app.carteira.ui.CarteiraViewModel
 import app.carteira.ui.Ecra
 import app.carteira.ui.Formatos
+import app.carteira.ui.IDADE_MAXIMA_MS
 import app.carteira.ui.TemaCarteira
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -614,12 +615,12 @@ class EcrasTest {
     fun deVoltaAAppPedeDadosNovos() {
         val fonte = abrir()
         esperar("Ações hoje")
-        fonte.dados = amostra.replace("\"folha\":", "\"folha\" :").replaceFirst("2026-11-16", "2026-11-17")
+        fonte.dados = amostra.replaceFirst("2026-11-16", "2026-11-17").replaceFirst("Carteira de exemplo", "Carteira nova")
         val agora = System.currentTimeMillis()
         vm.aoVoltar(agora + 60_000)
         assertFalse(vm.estado.value.aCarregar)
         vm.aoVoltar(agora + IDADE_MAXIMA_MS + 60_000)
-        esperarQue("não pediu dados novos") { !vm.estado.value.aCarregar && vm.estado.value.dados?.meta?.hoje == "2026-11-17" || vm.estado.value.aCarregar }
+        esperarQue("não pediu dados novos") { vm.estado.value.dados?.meta?.folha == "Carteira nova" }
     }
 
     @Test
