@@ -162,17 +162,23 @@ object Detetor {
             }
 
             // Variação grande: a da folha (posições e ETFs) ou a calculada (watchlist).
-            // O mesmo preço do dia em que se avisou é a mesma sessão (de manhã, a folha ainda traz a de ontem).
-            val mesmaSessao = ant?.diaAvisado != null && (ant.diaAvisado == hoje || (c.varDiaPct != null && c.preco != null && c.preco == ant.preco))
+            fun nivelDe(v: Double?): Int = when {
+                v == null || prefs.limiar <= 0 -> 0
+                abs(v) >= 2 * prefs.limiar -> 2
+                abs(v) >= prefs.limiar -> 1
+                else -> 0
+            }
+            // O mesmo preço e a mesma variação de quando se avisou: é a mesma sessão (de manhã, a folha ainda traz a
+            // de ontem).
+            val mesmaSessao = ant?.diaAvisado != null && (
+                ant.diaAvisado == hoje ||
+                    (c.varDiaPct != null && c.preco != null && c.preco == ant.preco && nivelDe(variacao) == ant.nivelAvisado)
+                )
             var nivel = if (mesmaSessao) ant?.nivelAvisado ?: 0 else 0
             var diaAvisado = if (mesmaSessao) ant?.diaAvisado else null
             val segue = c.tipo != TipoCotacao.WATCHLIST || favoritas == null || c.ticker in favoritas
             if (prefs.variacao && segue && variacao != null && prefs.limiar > 0) {
-                val n = when {
-                    abs(variacao) >= 2 * prefs.limiar -> 2
-                    abs(variacao) >= prefs.limiar -> 1
-                    else -> 0
-                }
+                val n = nivelDe(variacao)
                 if (n > nivel) {
                     // Na primeira vez que se vê a empresa só se regista (não se sabe se já foi avisado).
                     // Se já saiu um aviso desta empresa agora, não sai outro só pela variação.

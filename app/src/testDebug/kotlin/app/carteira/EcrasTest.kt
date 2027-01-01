@@ -2526,7 +2526,7 @@ class EcrasTest {
         esperar("Investe 391,56")
 
         // Com frações, o dinheiro vai quase todo: até a ILHA leva uma parte (o ajuste dela é menor do que uma ação).
-        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        compose.onAllNodes(isToggleable())[1].performClick()
         assentar()
         esperar("Investe 399,99")
         esperar("0,2348")

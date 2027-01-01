@@ -110,6 +110,20 @@ class DetetorTest {
         assertTrue(r[4].single().positivo)
     }
 
+    /** Na manhã seguinte a folha ainda traz a variação de ontem: o mesmo movimento não avisa outra vez. */
+    @Test
+    fun aMesmaSessaoNaoAvisaNoDiaSeguinte() {
+        val r = correr(
+            segunda to mercado("2026-11-16", posicao("JADE", "⚪ Manter (core)", varDia = -0.01)),
+            segunda.plusHours(2) to mercado("2026-11-16", posicao("JADE", "⚪ Manter (core)", varDia = -0.062)),
+            segunda.plusDays(1) to mercado("2026-11-17", posicao("JADE", "⚪ Manter (core)", varDia = -0.062)),
+            segunda.plusDays(2) to mercado("2026-11-18", posicao("JADE", "⚪ Manter (core)", varDia = -0.062)),
+        )
+        assertEquals(1, r[1].size)
+        assertTrue(r[2].isEmpty())
+        assertTrue(r[3].isEmpty())
+    }
+
     @Test
     fun watchlistUsaOUltimoPrecoDoDiaAnterior() {
         val r = correr(
