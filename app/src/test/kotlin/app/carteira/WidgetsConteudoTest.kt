@@ -51,7 +51,7 @@ class WidgetsConteudoTest {
     @Test
     fun patrimonioNumFeriado() {
         val c = ConteudoWidgets.patrimonio(d.copy(meta = d.meta.copy(hoje = "2027-01-01")), FormatoWidget(false), hoje)
-        assertTrue(c.hoje!!.endsWith(" na última sessão"))
+        assertTrue(c.hoje!!.endsWith(" no fecho"))
     }
 
     @Test
