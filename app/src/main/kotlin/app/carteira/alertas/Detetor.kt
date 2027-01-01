@@ -152,7 +152,6 @@ object Detetor {
                                 append(" → justo ").append(Formatos.numero(c.valorJusto))
                                 c.margem?.let { append(" (margem ").append(Formatos.pctSinal(it)).append(")") }
                                 variacao?.takeIf { abs(it) >= prefs.limiar }?.let { append(" · ").append(Formatos.pctSinal(it)).append(" desde a última sessão") }
-                                c.testeTroca?.let { append(" · ").append(it) }
                             }
                             emitir(TipoAlerta.WATCHLIST, c, "${c.ticker} · abaixo do valor justo", texto, true, true)
                         }

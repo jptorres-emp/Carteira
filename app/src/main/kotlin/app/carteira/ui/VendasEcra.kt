@@ -40,6 +40,7 @@ import app.carteira.dados.Rentabilidade
 import app.carteira.dados.Venda
 import app.carteira.dados.VendasDoTicker
 import app.carteira.dados.VendasSeparadas
+import kotlin.math.abs
 
 private const val TODAS = "Todas"
 private const val VISTA_VENDAS = "Vendas"
@@ -459,7 +460,11 @@ private fun LinhaVenda(v: Venda) {
 @Composable
 private fun SeloVendeste(g: VendasDoTicker) {
     val pct = g.hojeVsVendaPct ?: return
-    val veredito = if (g.vendesteBem == true) "🟢 Vendeste bem" else "🔴 Devias ter mantido"
+    val veredito = when {
+        abs(pct) < 0.02 -> "⚪ Quase igual"
+        g.vendesteBem == true -> "🟢 Vendeste bem"
+        else -> "🔴 Devias ter mantido"
+    }
     SeloZona("$veredito · hoje valeriam ${Formatos.pctSinal(pct, 0)} do que recebeste")
 }
 

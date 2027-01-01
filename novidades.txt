@@ -1,3 +1,7 @@
+1.43.0
+- Watchlist: saiu o «teste de troca». Era texto a mais: para saber se uma empresa está barata, conta o valor justo e o «Comprar quando». As oportunidades aparecem agora pela distância ao valor justo.
+- Vendas: «⚪ Quase igual» quando o preço de hoje está a menos de 2% do que recebeste, em vez de dizer que vendeste bem ou mal.
+
 1.42.0
 - Rendimentos no futuro: o dinheiro novo conta como indo todo para o ETF global, que não paga dividendos (cresce em valor). Em «Mudar» podes voltar a dividi-lo pelas tuas metas de ações.
 - «Quanto rende hoje» mostra primeiro o que te fica depois do IRS, como em «Rendimentos no futuro», e o bruto por baixo.

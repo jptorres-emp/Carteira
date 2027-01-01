@@ -125,7 +125,7 @@ fun CartaoDefinicoesAlertas(estado: Estado, vm: CarteiraViewModel) {
             ) { vm.definirAlertas(def.copy(compras = it)) }
             LinhaInterruptor(
                 "Watchlist abaixo do valor justo",
-                "Quando uma empresa passa a 🟢 Subvalorizada, com o teste de troca da folha.",
+                "Quando uma empresa passa a 🟢 Subvalorizada.",
                 def.watchlist,
             ) { vm.definirAlertas(def.copy(watchlist = it)) }
             LinhaInterruptor(

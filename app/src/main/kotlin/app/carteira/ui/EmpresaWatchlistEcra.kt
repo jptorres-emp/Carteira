@@ -1,7 +1,6 @@
 package app.carteira.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +29,8 @@ import app.carteira.dados.ItemWatchlist
 
 /**
  * Os detalhes de uma empresa da Watchlist: a checklist das camadas (cada critério de Core A e Core B, com o
- * porquê do limite) e a classificação no fim; o preço face ao valor justo; a rendibilidade indicativa e o
- * teste de troca da regra 14; e as notas da folha (porquê, quando comprar).
+ * porquê do limite) e a classificação no fim; o preço face ao valor justo;
+ * e as notas da folha (porquê, quando comprar).
  */
 @Composable
 fun EmpresaWatchlistEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
@@ -48,7 +47,6 @@ fun EmpresaWatchlistEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) 
         d.watchlist.any { it.roic5a != null || it.conversaoFcf != null || it.dividaEbitda != null || it.receitas5a != null }
     val check = ChecklistCamadas.de(w, d.criteriosCamadas ?: CriteriosCamadas())
     val naCarteira = d.posicoes.firstOrNull { it.ticker == w.ticker }
-    val substituida = w.substituiria?.let { s -> d.posicoes.firstOrNull { it.ticker == s } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -86,7 +84,6 @@ fun EmpresaWatchlistEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) 
         } else if (w.preco != null) {
             item { CartaoAlertasPreco(estado, vm, "W:${w.ticker}", valorJusto = w.valorJusto) }
         }
-        item { CartaoRetornoETroca(w, substituida?.ticker) { t -> vm.irPara(Ecra.Posicao(t)) } }
         w.porque?.let { texto -> item { Cartao("Porquê") { Text(texto, style = MaterialTheme.typography.bodyMedium) } } }
         w.comprarQuando?.let { texto ->
             item { Cartao("Comprar quando / reconsiderar se") { Text(texto, style = MaterialTheme.typography.bodyMedium) } }
@@ -206,56 +203,3 @@ private fun vezesP(x: Double?): String = if (x == null) "—" else Formatos.nume
 internal fun fracaoDoIntervalo(texto: String): Float? =
     Regex("""(-?\d+(?:[.,]\d+)?)\s*%""").find(texto)?.groupValues?.get(1)?.replace(',', '.')?.toFloatOrNull()
         ?.let { (it / 100f).coerceIn(0f, 1f) }
-
-// ───────────────────────────── Retorno e troca ─────────────────────────────
-
-@Composable
-private fun CartaoRetornoETroca(w: ItemWatchlist, posicaoSubstituida: String?, abrirPosicao: (String) -> Unit) {
-    Cartao(
-        "Retorno e teste de troca",
-        dica = "Regra 14: só se troca por uma candidata de camada igual ou superior, com a rendibilidade indicativa (a mesma " +
-            "fórmula dos dois lados) pelo menos 2 pp/ano acima da posição depois do custo fiscal, e confirmada pela " +
-            "avaliação de 3 cenários. O dividendo está dentro do FCF yield.",
-    ) {
-        LinhaValor("FCF yield hoje", Formatos.pct(w.fcfYield, 1))
-        // O crescimento que conta é o que sobra da rendibilidade (o esperado, ou o dos 5 anos, até ao teto).
-        val crescimentoUsado = if (w.rendIndicativa != null && w.fcfYield != null) w.rendIndicativa - w.fcfYield else null
-        LinhaValor(
-            if (w.crescimento != null) "+ crescimento esperado" else "+ crescimento (5 anos)",
-            Formatos.pct(crescimentoUsado ?: w.crescimento ?: w.receitas5a),
-        )
-        LinhaValor("= Rend. indicativa", Formatos.pct(w.rendIndicativa), destaque = true)
-        if (w.substituiria != null) {
-            HorizontalDivider(color = corBordaCartao())
-            LinhaValor("Substituiria", w.substituiria)
-            LinhaValor("Rend. indicativa dela", Formatos.pct(w.rendIndicativaDela))
-            LinhaValor("Custo fiscal da troca", "${Formatos.pct(w.custoFiscalTroca)}/ano")
-            val vantagem = if (w.rendIndicativa != null && w.rendIndicativaDela != null) {
-                w.rendIndicativa - w.rendIndicativaDela - (w.custoFiscalTroca ?: 0.0)
-            } else {
-                null
-            }
-            vantagem?.let { LinhaValor("Vantagem depois do imposto", "${Formatos.pctSinal(it)}/ano", cor = if (it >= 0.02) Paleta.verde else Paleta.vermelho) }
-        }
-        w.testeTroca?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = when {
-                    it.startsWith("✓") -> legivel(Paleta.verde)
-                    it.startsWith("⏳") -> legivel(Paleta.ambar)
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        }
-        if (posicaoSubstituida != null) {
-            Text(
-                "Ver $posicaoSubstituida na carteira",
-                Modifier.clickable { abrirPosicao(posicaoSubstituida) }.padding(vertical = 2.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-    }
-}

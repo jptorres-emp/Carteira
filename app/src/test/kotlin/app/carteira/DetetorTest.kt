@@ -11,6 +11,7 @@ import app.carteira.dados.Sinais
 import app.carteira.dados.TipoCotacao
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,7 +93,7 @@ class DetetorTest {
         )
         assertEquals(TipoAlerta.WATCHLIST, r[1].single().tipo)
         assertEquals("W:KAPA", r[1].single().chave)
-        assertTrue(r[1].single().texto.contains("✓ Avaliar troca"))
+        assertFalse(r[1].single().texto.contains("Avaliar troca"))
     }
 
     @Test

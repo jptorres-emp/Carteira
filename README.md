@@ -59,8 +59,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   checklist»: cada critério de Core A e de Core
   B com o valor e onde passa ou falha, o porquê do limite ao tocar, e no fim a classificação, com as mesmas contas
   da coluna Camada potencial da folha (`dados/ChecklistCamadas.kt`, incluindo a exceção do goodwill e a camada
-  mantida pela regra 14), mais o preço face ao valor justo, o intervalo de 52 semanas e o teste de troca com as
-  contas; a checklist precisa da ponte 9), Regras (todas as verificações da tab Regras da Carteira), Alertas e
+  mantida pela regra 14), mais o preço face ao valor justo e o intervalo de 52 semanas; a checklist precisa da ponte 9), Regras (todas as verificações da tab Regras da Carteira), Alertas e
   Definições. No detalhe de cada posição há a mesma checklist, da secção 4 das Regras, com a camada pelos números
   ao lado da atribuída (a que conta, que só muda com 2 revisões seguidas e desce uma camada de cada vez — regra 9), o
   que isso quer dizer (a vigiar e sem compras, desce, sobe) e as notas e a perspetiva da folha. O «+» da barra de

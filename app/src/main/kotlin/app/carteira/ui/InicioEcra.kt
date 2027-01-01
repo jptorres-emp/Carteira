@@ -359,7 +359,7 @@ private fun CartaoASeguir(empresas: List<ItemWatchlist>, vm: CarteiraViewModel) 
         acao = "Ver todas",
         aoAcao = { vm.irPara(Ecra.Watchlist) },
         dica = "As tuas favoritas (★), das mais baratas para as mais caras. A percentagem compara o valor justo da folha com o " +
-            "preço: a verde, o preço está abaixo do justo. Estar barata não chega para comprar: o teste de troca e as regras decidem.",
+            "preço: a verde, o preço está abaixo do justo. Estar barata não chega para comprar: as regras decidem.",
     ) {
         (if (tudo) empresas else empresas.take(4)).forEachIndexed { k, w ->
             if (k > 0) HorizontalDivider(color = corBordaCartao())

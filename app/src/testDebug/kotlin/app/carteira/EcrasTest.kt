@@ -2149,12 +2149,10 @@ class EcrasTest {
         // Tocar num critério mostra o porquê do limite (da tab Regras da Carteira).
         tocar("ROIC médio (5 anos)")
         esperar("Exemplo: o mínimo de Core A fica acima da média do mercado.")
-        // Mais abaixo: o valor justo e o teste de troca, com as contas.
+        // Mais abaixo: o valor justo; o teste de troca já não aparece.
         deslizarPara(3)
-        esperar("= Rend. indicativa")
-        esperar("Vantagem depois do imposto")
-        esperar("✗ +1,0%/ano face a GIRA (mín. +2%)")
-        foto("05f-watchlist-detalhes-troca")
+        assertEquals(0, compose.onAllNodes(hasText("Retorno e teste de troca")).fetchSemanticsNodes().size)
+        foto("05f-watchlist-detalhes-valor")
     }
 
     /** Posições: a checklist da secção 4 das Regras, com a camada pelos números e a atribuída. */

@@ -55,9 +55,9 @@ fun WatchlistEcra(estado: Estado, vm: CarteiraViewModel) {
             else -> nomes[w.tabela] == filtro
         }
     }
-    // Primeiro as que passam o teste de troca da folha (pelo ganho por ano); depois pela margem.
+    // Primeiro a que está mais abaixo do valor justo.
     val oportunidades = d.watchlist.filter { Sinais.compra(it.sinal) }
-        .sortedWith(compareByDescending<ItemWatchlist> { ganhoDaTroca(it) ?: -1.0 }.thenByDescending { it.margem ?: 0.0 })
+        .sortedWith(compareByDescending<ItemWatchlist> { it.margem ?: 0.0 })
 
     // A procura passa por cima do filtro: todas as tabelas, pelo ticker (com ou sem a bolsa), pelo nome ou pelo
     // setor, sem acentos, e com letras trocadas se nada bater à letra. Empatadas, ficam pela margem.
@@ -235,14 +235,6 @@ private fun CartaoWatchlist(
                 }
                 if (aberto) {
                     w.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    w.testeTroca?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = if (it.startsWith("✓")) legivel(Paleta.verde) else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     w.prioridade?.let { LinhaValor("Prioridade", it) }
                     LinhaValor("P/E atual / justo", "${Formatos.numero(w.pe, 1)} / ${Formatos.numero(w.peJusto, 1)}")
                     w.moat?.let { LinhaValor("Moat", it) }
@@ -259,21 +251,13 @@ private fun CartaoWatchlist(
     }
 }
 
-/** "✓ Avaliar troca com DUNA: +15,3%/ano" → 15,3. Só conta se o teste passou (✓). */
-private fun ganhoDaTroca(w: ItemWatchlist): Double? {
-    val t = w.testeTroca ?: return null
-    if (!t.startsWith("✓")) return null
-    return Regex("""\+(\d+(?:,\d+)?)%/ano""").find(t)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
-}
-
 // ───────────────────────────── Oportunidades ─────────────────────────────
 
 @Composable
 private fun CartaoOportunidades(lista: List<ItemWatchlist>, vm: CarteiraViewModel) {
     Cartao("Oportunidades agora") {
         TextoPequeno(
-            "${lista.size} abaixo do valor justo (🟢 Subvalorizada). Primeiro as que passam o teste de troca da folha, " +
-                "pelo ganho por ano. Toca para abrir.",
+            "${lista.size} abaixo do valor justo (🟢 Subvalorizada), pela margem. Toca para abrir.",
         )
         lista.take(3).forEachIndexed { k, w ->
             if (k > 0) HorizontalDivider(color = corBordaCartao())
@@ -290,7 +274,6 @@ private fun CartaoOportunidades(lista: List<ItemWatchlist>, vm: CarteiraViewMode
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    w.testeTroca?.takeIf { it.startsWith("✓") }?.let { TextoPequeno(it, cor = Paleta.verde) }
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
