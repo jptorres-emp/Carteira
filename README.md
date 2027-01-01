@@ -10,7 +10,7 @@ a folha calcula e escreve lá o que registas.
 App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
 ```
 
-- **Ponte** (`ponte/Codigo.gs`, versão 12): aplicação Web do Google Apps Script, publicada a partir da folha.
+- **Ponte** (`ponte/Codigo.gs`, versão 13): aplicação Web do Google Apps Script, publicada a partir da folha.
   `GET ?acao=dados` devolve a carteira em JSON (com a evolução mensal, o plano do património até 2030 —
   reforço e taxas assumidos e as metas de referência, base e alargada de cada mês —, os objetivos, o
   património, a comparação com o S&P 500 e os setores; e, desde a versão 4, todas as compras e vendas da tab
@@ -21,7 +21,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   várias coisas — cripto, ETFs, ações e dinheiro na mesma corretora — repartidas; e, desde a versão 8, as ações
   sozinhas mês a mês da tab Ações Histórico e a alocação ideal do património da tab Investimentos, com a reserva e
   o teste de queda; e, desde a versão 9, a linha toda de cada empresa da Watchlist — números de 5 anos, moat,
-  rendibilidade indicativa, teste de troca, porquê e camada mantida —, os limites de Core A e Core B da tab Regras
+  porquê, «Comprar quando» e camada mantida —, os limites de Core A e Core B da tab Regras
   da Carteira (secção 1) e, em cada posição, a validação das camadas da mesma tab (secção 4: números de 5 anos,
   camada pelos números e atribuída, revisões seguidas a falhar e notas); e, desde a versão 10, a rentabilidade de
   cada ano da tab Evolução Patrimonial — a carteira (sem o dinheiro que entrou ou saiu), o S&P 500 e o mundo com
@@ -31,7 +31,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   património de um mês (coluna Net Worth (€) da tab Evolução Patrimonial).
   Todos os pedidos levam uma chave secreta. Se uma tab mudar de forma, a resposta traz o resto e um aviso.
   A Google não deixa ler o GOOGLEFINANCE histórico fora do browser (dá #N/A), por isso as colunas «Preço SPY
-  na Data» e «Preço VUAA na Data» da tab Transações estão em valores; a ponte guarda o preço de cada dia
+  na Data», «Preço VUAA na Data» e «Preço VWCE na Data» da tab Transações estão em valores (a do VWCE desde a versão 13); a ponte guarda o preço de cada dia
   (nas propriedades do script) e, a partir do dia seguinte, passa a valor o preço das transações novas. Pela
   mesma razão, os meses fechados da tab Ações Histórico (o valor só das ações no fim de cada mês, reconstruído
   com os fechos do GOOGLEFINANCE) só contam em valor: passam-se a valor uma vez, no computador (copiar e colar
@@ -78,7 +78,7 @@ App Android  ⇄  ponte (Apps Script, na folha)  ⇄  folha Google
   médio; «Ver as N vendas» mostra cada uma), separadas por «se as tivesses mantido, hoje davam lucro» ou
   «continuavam em prejuízo». Cada empresa mostra lado a lado o custo (FIFO, como no IRS), por quanto vendeste (e a
   mais-valia) e quanto valeriam hoje (em euros ao câmbio de hoje, com os preços da tab Vendas), e o selo «vendeste
-  bem / devias ter mantido» compara as duas últimas em euros. Seguem-se as mais-valias por ano e as posições
+  bem / quase igual / devias ter mantido» compara as duas últimas em euros. Seguem-se as mais-valias por ano e as posições
   fechadas.
   Só a título informativo, a opção «De borla» desse ecrã (e uma linha no detalhe) mostra que posições já se
   pagaram com o lucro — as mais-valias das vendas e os dividendos pagam o que custaram as ações que ainda tens

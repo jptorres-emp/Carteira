@@ -456,7 +456,7 @@ private fun CartaoHoje(d: Dados, vm: CarteiraViewModel) {
     if (todos.isEmpty()) return
     val sobem = todos.filter { it.variacao > 0 }.sortedByDescending { it.variacao }.take(3)
     val descem = todos.filter { it.variacao < 0 }.sortedBy { it.variacao }.take(3)
-    Cartao("Maiores movimentos hoje") {
+    Cartao("Maiores movimentos ${Bolsa.quando(d.meta.hoje)}") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ColunaMovimentos("Sobem mais", sobem, Modifier.weight(1f), vm)
             ColunaMovimentos("Descem mais", descem, Modifier.weight(1f), vm)

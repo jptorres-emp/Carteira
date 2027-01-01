@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.carteira.alertas.AlertasPreco
+import app.carteira.dados.Bolsa
 import app.carteira.dados.Sinais
 import app.carteira.dados.Gatilhos
 import app.carteira.dados.Historico
@@ -69,7 +70,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { CabecalhoPosicao(p, moedaLocal) }
+        item { CabecalhoPosicao(p, moedaLocal, d.meta.hoje) }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -173,7 +174,7 @@ fun PosicaoDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
 }
 
 @Composable
-private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
+private fun CabecalhoPosicao(p: Posicao, moedaLocal: String, hoje: String) {
     Cartao {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -190,7 +191,7 @@ private fun CabecalhoPosicao(p: Posicao, moedaLocal: String) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "hoje ${Formatos.pctSinal(p.varDiaPct, 2)}",
+                    "${Bolsa.quando(hoje)} ${Formatos.pctSinal(p.varDiaPct, 2)}",
                     color = corDoSinal(p.varDiaPct),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -228,7 +229,7 @@ fun EtfDetalheEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) {
                 Text(e.ticker, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 e.nome?.let { TextoPequeno(it) }
                 Text(
-                    "${Formatos.preco(e.precoEur, "EUR")} · hoje ${Formatos.pctSinal(e.varDiaPct, 2)}",
+                    "${Formatos.preco(e.precoEur, "EUR")} · ${Bolsa.quando(d.meta.hoje)} ${Formatos.pctSinal(e.varDiaPct, 2)}",
                     color = corDoSinal(e.varDiaPct),
                 )
             }

@@ -4,13 +4,10 @@ import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import app.carteira.dados.FonteDados
 import app.carteira.dados.Ponte
 import app.carteira.dados.Repositorio
@@ -42,7 +39,7 @@ class VerificadorAlertas(contexto: Context, parametros: WorkerParameters) : Coro
 
     companion object {
         private const val NOME = "verificar-alertas"
-        private const val NOME_JA = "verificar-alertas-agora"
+        /** Verifica mesmo com os mercados fechados (os testes usam-no). */
         const val FORCAR = "forcar"
         private const val MINUTOS_PRECO = 30L
 
@@ -65,17 +62,6 @@ class VerificadorAlertas(contexto: Context, parametros: WorkerParameters) : Coro
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
                 wm.enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.UPDATE, pedido)
-            }
-        }
-
-        /** Uma verificação já, mesmo fora do horário dos mercados. */
-        fun verificarJa(contexto: Context) {
-            runCatching {
-                val pedido = OneTimeWorkRequestBuilder<VerificadorAlertas>()
-                    .setInputData(workDataOf(FORCAR to true))
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .build()
-                WorkManager.getInstance(contexto).enqueueUniqueWork(NOME_JA, ExistingWorkPolicy.REPLACE, pedido)
             }
         }
     }

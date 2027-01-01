@@ -1,5 +1,6 @@
 package app.carteira.widgets
 
+import app.carteira.dados.Bolsa
 import app.carteira.dados.Dados
 import app.carteira.dados.MesReforco
 import app.carteira.dados.MoedaComparacao
@@ -88,7 +89,7 @@ object ConteudoWidgets {
     fun patrimonio(d: Dados, f: FormatoWidget, hoje: LocalDate): ConteudoPatrimonio {
         val r = ResumoPatrimonio.de(d)
         val diaCurto = r.hojeEur?.let { eur -> "${if (eur >= 0) "▲" else "▼"} ${f.eurSinal(eur)} (${Formatos.pctSinal(r.hojePct, 2)})" }
-        val dia = diaCurto?.let { "$it hoje" }
+        val dia = diaCurto?.let { "$it ${Bolsa.quando(d.meta.hoje)}" }
         val mes = r.mesEur?.let { eur -> "${if (eur >= 0) "▲" else "▼"} ${f.eurSinal(eur)} este mês" }
         val partes = listOfNotNull(
             "Ações ${f.eur(r.acoesEur)}",

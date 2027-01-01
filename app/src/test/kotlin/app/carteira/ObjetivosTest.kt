@@ -86,6 +86,17 @@ class ObjetivosTest {
         assertNull(pontos[4].mundo)
     }
 
+    /** Em janeiro a folha ainda não tem a taxa sem risco do ano: fica o valor do fim do ano anterior. */
+    @Test
+    fun anoNovoAindaSemTaxaSemRisco() {
+        val novo = tabela.copy(anos = tabela.anos.dropLast(1) + ano(2025, "jan–01/01", Retornos(0.0, 0.0, 0.0, null)))
+        val pontos = Objetivos.crescimento(novo, MoedaComparacao.USD)
+        assertEquals(pontos[3].semRisco!!, pontos[4].semRisco!!, 1e-9)
+        // Num ano que já acabou, a falta da taxa continua a parar a série.
+        val falha = tabela.copy(anos = tabela.anos.map { if (it.ano == 2024) ano(2024, "jan–dez", Retornos(0.1, 0.1, 0.1, null)) else it })
+        assertNull(Objetivos.crescimento(falha, MoedaComparacao.USD).last().semRisco)
+    }
+
     @Test
     fun quantosObjetivosNoCaminho() {
         fun obj(estado: String) = Objetivo("x", 1.0, 1.0, null, null, null, estado)

@@ -2155,6 +2155,24 @@ class EcrasTest {
         foto("05f-watchlist-detalhes-valor")
     }
 
+    /** Um banco não tem ROIC, FCF nem dívida: vale a camada da folha, sem dizer que falha nos números. */
+    @Test
+    fun detalhesDeUmBanco() {
+        val raiz = JSONObject(amostra)
+        val lista = raiz.getJSONObject("dados").getJSONArray("watchlist")
+        for (i in 0 until lista.length()) lista.getJSONObject(i).takeIf { it.getString("ticker") == "KAPA" }?.apply {
+            listOf("roic5a", "roicSemGoodwill", "conversaoFcf", "dividaEbitda", "camadaMantida").forEach { put(it, JSONObject.NULL) }
+            put("camadaPotencial", "Core B")
+        }
+        abrir(dados = raiz.toString())
+        esperar("Ações hoje")
+        compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("KAPA")) }
+        assentar()
+        esperar("Camada na folha")
+        esperar("Os bancos têm critérios próprios")
+        assertEquals(0, compose.onAllNodes(hasText("Classificação")).fetchSemanticsNodes().size)
+    }
+
     /** Posições: a checklist da secção 4 das Regras, com a camada pelos números e a atribuída. */
     @Test
     fun checklistDasPosicoes() {

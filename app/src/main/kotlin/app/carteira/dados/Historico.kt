@@ -224,7 +224,11 @@ data class VendasDoTicker(val ticker: String, val nome: String?, val vendas: Lis
                 precoVenda = null, valorRecebido = recebido, precoAtual = com.first().precoAtual, valorSeMantivesse = hoje,
                 dividendosPerdidos = com.sumOf { it.dividendosPerdidos ?: 0.0 }, diferenca = diferenca,
                 diferencaPct = if (recebido > 0) diferenca / recebido else null,
-                veredito = if (diferenca >= 0) "🟢 Vendeste bem" else "🔴 Devias ter mantido",
+                veredito = when {
+                    recebido > 0 && kotlin.math.abs(recebido / (recebido - diferenca) - 1) < 0.02 -> "⚪ Quase igual"
+                    diferenca >= 0 -> "🟢 Vendeste bem"
+                    else -> "🔴 Devias ter mantido"
+                },
             )
         }
 }

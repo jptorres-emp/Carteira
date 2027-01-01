@@ -241,7 +241,7 @@ private fun CartaoWatchlist(
                     w.crescimento?.let { LinhaValor("Crescimento esperado", Formatos.pct(it)) }
                     w.fcfYield?.let { LinhaValor("FCF yield", Formatos.pct(it, 2)) }
                     w.intervalo52s?.let { LinhaValor("Intervalo de 52 semanas", it) }
-                    // A checklist das camadas, o valor e a troca, num ecrã só para a empresa.
+                    // A checklist das camadas e o valor, num ecrã só para a empresa.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = aoDetalhes) { Text("Ver detalhes e checklist") }
                     }
@@ -257,7 +257,7 @@ private fun CartaoWatchlist(
 private fun CartaoOportunidades(lista: List<ItemWatchlist>, vm: CarteiraViewModel) {
     Cartao("Oportunidades agora") {
         TextoPequeno(
-            "${lista.size} abaixo do valor justo (🟢 Subvalorizada), pela margem. Toca para abrir.",
+            "${lista.size} com o valor justo pelo menos 20% acima do preço (🟢). Toca para abrir.",
         )
         lista.take(3).forEachIndexed { k, w ->
             if (k > 0) HorizontalDivider(color = corBordaCartao())

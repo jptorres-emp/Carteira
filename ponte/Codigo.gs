@@ -37,7 +37,9 @@ const CHAVE = '__CHAVE__';
 //     grava os saldos, o Net Worth, o Portefólio ($) e o S&P500 ($) do mês; em dezembro também o câmbio e os fechos do ano.
 //     Cada fecho guarda também quanto havia em cada tipo de ativo (tab «Fechos do Mês», que a ponte cria), para a app
 //     mostrar o que mudou de um mês para o outro.
-const VERSAO_PONTE = 12;
+// v13: o preço do ETF mundial (VWCE) em cada compra e venda, que a ponte fixa na folha como já fazia com o S&P 500;
+//     e deixa de enviar o teste de troca da Watchlist, que a app já não mostra.
+const VERSAO_PONTE = 13;
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
   'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -609,7 +611,6 @@ function lerWatchlist_() {
         camadaPotencial: campo_(d[r], m, 'Camada potencial'),
         crescimento: num_(campo_(d[r], m, 'Crescimento esperado (2 anos)')),
         fcfYield: num_(campo_(d[r], m, 'FCF yield hoje')),
-        testeTroca: campo_(d[r], m, 'Teste de troca'),
         // Ponte v9: o resto da linha, para os detalhes da empresa na app.
         eps: num_(campo_(d[r], m, 'EPS (ttm)')),
         dividendYield: num_(campoComeca_(d[r], m, 'Dividend Yield')),
@@ -620,10 +621,6 @@ function lerWatchlist_() {
         conversaoFcf: num_(campo_(d[r], m, 'Conversão de FCF')),
         dividaEbitda: num_(campo_(d[r], m, 'DL ÷ EBITDA')),
         receitas5a: num_(campo_(d[r], m, 'Receitas (CAGR 5 anos)')),
-        rendIndicativa: num_(campo_(d[r], m, 'Rend. indicativa')),
-        substituiria: campo_(d[r], m, 'Substituiria'),
-        rendIndicativaDela: num_(campo_(d[r], m, 'Rend. indicativa dela')),
-        custoFiscalTroca: num_(campoComeca_(d[r], m, 'Custo fiscal da troca')),
         porque: campo_(d[r], m, 'Porquê'),
         comprarQuando: campoComeca_(d[r], m, 'Comprar quando'),
         camadaMantida: campoComeca_(d[r], m, 'Camada mantida'),
@@ -1156,7 +1153,7 @@ function lerParaAlertas_() {
     watchlist: lerWatchlist_().map(function (w) {
       return {
         tabela: w.tabela, ticker: w.ticker, empresa: w.empresa, preco: w.preco, valorJusto: w.valorJusto,
-        margem: w.margem, sinal: w.sinal, prioridade: w.prioridade, testeTroca: w.testeTroca
+        margem: w.margem, sinal: w.sinal, prioridade: w.prioridade
       };
     })
   };
@@ -1425,6 +1422,7 @@ function fixarMesesAcoes_(t, registo) {
 
 // ─────────────────────── Preço do S&P 500 (VUAA) em cada transação ───────────────────────
 //
+// (Desde a v13, também o do ETF mundial, VWCE, na coluna "Preço VWCE na Data".)
 // A Google não deixa a ponte ler o GOOGLEFINANCE histórico: fora do browser as colunas "Preço SPY na Data"
 // e "Preço VUAA na Data" da tab Transações dão #N/A, e a comparação com o S&P 500 sai errada. Por isso:
 //  1. sempre que a app pede dados ou verifica alertas, a ponte guarda o preço de hoje do SPY e do VUAA
@@ -1459,17 +1457,19 @@ function prepararIndice_(fixar) {
   return res;
 }
 
-/** Preço atual do SPY (dólares) e do VUAA (euros e dólares), do topo da tab Transações. */
+/** Preço atual do SPY (dólares), do VUAA (euros e dólares) e do VWCE (dólares; null se faltar), do topo da tab Transações. */
 function precosDeHoje_() {
   const sh = folha_('Transações');
   const topo = sh.getRange(1, 1, 5, Math.min(sh.getLastColumn(), 12)).getValues();
   let spy = null;
   let vuaaEur = null;
+  let vwceEur = null;
   topo.forEach(function (l) {
     for (let c = 0; c < l.length - 1; c++) {
       const t = norm_(l[c]);
       if (t === 'Preço Atual SPY ($)') spy = num_(l[c + 1]);
       if (t === 'Preço Atual VUAA (€)') vuaaEur = num_(l[c + 1]);
+      if (t === 'Preço Atual VWCE (€)') vwceEur = num_(l[c + 1]);
     }
   });
   let usdEur = null;
@@ -1477,18 +1477,20 @@ function precosDeHoje_() {
     if (norm_(l[0]) === 'Taxa de câmbio USD/EUR') usdEur = num_(l[1]);
   });
   if (!(spy > 0) || !(vuaaEur > 0)) throw new Error('não encontrei "Preço Atual SPY ($)" e "Preço Atual VUAA (€)" no topo da tab Transações');
-  return { data: hojeIso_(), spyUsd: spy, vuaaEur: vuaaEur, vuaaUsd: usdEur > 0 ? vuaaEur / usdEur : null, usdEur: usdEur };
+  return { data: hojeIso_(), spyUsd: spy, vuaaEur: vuaaEur, vuaaUsd: usdEur > 0 ? vuaaEur / usdEur : null,
+    vwceUsd: usdEur > 0 && vwceEur > 0 ? vwceEur / usdEur : null, usdEur: usdEur };
 }
 
-/** Guarda o preço de hoje (o último do dia fica) e devolve o registo {aaaa-mm-dd: [spy $, vuaa $]}. */
+/** Guarda o preço de hoje (o último do dia fica) e devolve o registo {aaaa-mm-dd: [spy $, vuaa $, vwce $]}. */
 function registarPrecosIndice_(hoje) {
   const props = PropertiesService.getScriptProperties();
   let registo = {};
   try { registo = JSON.parse(props.getProperty(CHAVE_REGISTO_INDICE) || '{}') || {}; } catch (e) { registo = {}; }
   if (hoje && hoje.spyUsd > 0 && hoje.vuaaUsd > 0) {
     const antes = registo[hoje.data];
-    const agora = [Math.round(hoje.spyUsd * 100) / 100, Math.round(hoje.vuaaUsd * 10000) / 10000];
-    if (!antes || antes[0] !== agora[0] || antes[1] !== agora[1]) {
+    const agora = [Math.round(hoje.spyUsd * 100) / 100, Math.round(hoje.vuaaUsd * 10000) / 10000,
+      hoje.vwceUsd > 0 ? Math.round(hoje.vwceUsd * 10000) / 10000 : null];
+    if (!antes || antes[0] !== agora[0] || antes[1] !== agora[1] || antes[2] !== agora[2]) {
       registo[hoje.data] = agora;
       const dias = Object.keys(registo).sort();
       dias.slice(0, Math.max(0, dias.length - DIAS_NO_REGISTO)).forEach(function (k) { delete registo[k]; });
@@ -1499,7 +1501,7 @@ function registarPrecosIndice_(hoje) {
 }
 
 /**
- * [spy $, vuaa $, dia] registados nesse dia ou, se não houver (fim de semana, feriado, app sem uso), no
+ * [spy $, vuaa $, dia, vwce $ (null antes da v13)] registados nesse dia ou, se não houver (fim de semana, feriado, app sem uso), no
  * primeiro dia seguinte, até 6 (como a fórmula, que usa o primeiro fecho da semana).
  */
 function precoNoRegisto_(registo, data) {
@@ -1509,7 +1511,7 @@ function precoNoRegisto_(registo, data) {
     const dia = new Date(t0 + k * 86400000);
     const chave = dia.getUTCFullYear() + '-' + ('0' + (dia.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + dia.getUTCDate()).slice(-2);
     const p = registo[chave];
-    if (p && p[0] > 0 && p[1] > 0) return [p[0], p[1], chave];
+    if (p && p[0] > 0 && p[1] > 0) return [p[0], p[1], chave, p[2] || null];
   }
   return null;
 }
@@ -1528,6 +1530,7 @@ function fixarPrecosIndice_(registo) {
     const b = blocoTransacoes_(sh);
     const cSpy = b.mapa[norm_('Preço SPY na Data ($)')];
     const cVuaa = b.mapa[norm_('Preço VUAA na Data (€)')];
+    const cVwce = b.mapa[norm_('Preço VWCE na Data (€)')]; // pode não existir
     const cCambio = b.mapa[norm_('Câmbio USD/EUR')];
     if (cSpy === undefined || cVuaa === undefined || cCambio === undefined) return res;
     const primeira = b.cab + 1; // 1.ª linha de dados (1-based)
@@ -1535,8 +1538,24 @@ function fixarPrecosIndice_(registo) {
     if (n <= 0) return res;
     const fSpy = sh.getRange(primeira, cSpy + 1, n, 1).getFormulas();
     const fVuaa = sh.getRange(primeira, cVuaa + 1, n, 1).getFormulas();
+    const fVwce = cVwce === undefined ? null : sh.getRange(primeira, cVwce + 1, n, 1).getFormulas();
     const hoje = hojeIso_();
     for (let i = 0; i < n; i++) {
+      // O ETF mundial à parte: sem preço, fica a fórmula e as outras duas colunas seguem na mesma.
+      if (fVwce && fVwce[i][0]) {
+        const lw = b.dados[b.cab + i];
+        const dw = v_(lw[b.mapa.Data]);
+        if (norm_(lw[b.mapa.Ticker]) && typeof dw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dw) && dw < hoje) {
+          const pw = precoNoRegisto_(registo, dw);
+          const fx = num_(lw[cCambio]);
+          let w = num_(lw[cVwce]);
+          if (w === null && pw && pw[3] && fx) w = Math.round(pw[3] * fx * 1e6) / 1e6;
+          if (w !== null) {
+            sh.getRange(primeira + i, cVwce + 1).setValue(w);
+            res.fixadas.push(primeira + i);
+          }
+        }
+      }
       if (!fSpy[i][0] && !fVuaa[i][0]) continue;
       const l = b.dados[b.cab + i];
       if (!norm_(l[b.mapa.Ticker])) continue;

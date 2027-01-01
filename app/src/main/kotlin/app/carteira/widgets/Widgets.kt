@@ -171,7 +171,7 @@ object Widgets {
                 repo.configurado,
             )
             TipoWidget.FAZER_AGORA -> {
-                val prefs = Preferencias(reforcoValor = repo.reforcoValor, reforcoFracoes = repo.reforcoFracoes, etfReforco = repo.etfReforco)
+                val prefs = Preferencias(reforcoValor = repo.reforcoValor, reforcoFracoes = repo.reforcoFracoes, etfReforco = repo.etfReforco, novoNoEtf = repo.novoNoEtf)
                 val reforco = MesReforco.deTexto(repo.reforcoMes) ?: MesReforco(hoje.toString().take(7))
                 fazerAgora(contexto, d?.let { ConteudoWidgets.fazerAgora(it, reforco, prefs, hoje, f) }, nivel, repo.configurado)
             }

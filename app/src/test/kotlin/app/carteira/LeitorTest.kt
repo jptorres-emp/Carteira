@@ -95,7 +95,6 @@ class LeitorTest {
         assertTrue(d.comparacaoPrincipal!!.principal)
         assertTrue(d.comparacaoPrincipal!!.diferencaPct!! < 0)
         assertTrue(d.setores.any { it.acima })
-        assertTrue(d.watchlist.all { it.testeTroca != null })
     }
 
     @Test

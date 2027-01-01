@@ -14,8 +14,8 @@ android {
         applicationId = "app.carteira"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 56
-        versionName = "1.43.0"
+        versionCode = 57
+        versionName = "1.44.0"
         // De onde a app descarrega as versões novas: o repositório que a compilou ("dono/nome", dito pelo GitHub Actions)
         // e o ramo com o APK. Compilada à parte, fica vazio e a app não procura.
         buildConfigField("String", "REPOSITORIO", "\"${providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("")}\"")

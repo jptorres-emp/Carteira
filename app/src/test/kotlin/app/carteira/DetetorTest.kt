@@ -25,7 +25,7 @@ class DetetorTest {
         Cotacao(TipoCotacao.POSICAO, ticker, "Empresa $ticker", preco, "USD", varDia, "⚪ Manter", sinal, "Core A")
 
     private fun watch(ticker: String, sinal: String, preco: Double = 50.0) =
-        Cotacao(TipoCotacao.WATCHLIST, ticker, "Empresa $ticker", preco, null, null, null, sinal, "POTENCIAL CORE A", 60.0, 0.2, "✓ Avaliar troca")
+        Cotacao(TipoCotacao.WATCHLIST, ticker, "Empresa $ticker", preco, null, null, null, sinal, "POTENCIAL CORE A", 60.0, 0.2)
 
     private fun mercado(dia: String, vararg c: Cotacao) = Mercado(dia, dia + "T15:00:00Z", c.toList())
 

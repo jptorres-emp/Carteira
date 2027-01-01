@@ -47,6 +47,13 @@ class WidgetsConteudoTest {
         assertTrue(p.hoje!!.contains("%"))
     }
 
+    /** Com a bolsa fechada, a variação é a da última sessão. */
+    @Test
+    fun patrimonioNumFeriado() {
+        val c = ConteudoWidgets.patrimonio(d.copy(meta = d.meta.copy(hoje = "2027-01-01")), FormatoWidget(false), hoje)
+        assertTrue(c.hoje!!.endsWith(" na última sessão"))
+    }
+
     @Test
     fun ondeMeSituo() {
         val c = ConteudoWidgets.objetivos(d, MoedaComparacao.EUR)
@@ -125,6 +132,10 @@ class WidgetsConteudoTest {
         val f = ConteudoWidgets.fazerAgora(d, feito, Preferencias(), hoje, FormatoWidget(false)).linhas.first()
         assertEquals("✓ Reforço de novembro registado", f.titulo)
         assertEquals(TipoAfazer.FEITO, f.tipo)
+
+        // «Só o ETF global»: o reforço não sugere ações.
+        val soEtf = ConteudoWidgets.fazerAgora(d, MesReforco("2026-11"), Preferencias(novoNoEtf = true), hoje, FormatoWidget(false))
+        assertEquals("→ MUND", soEtf.linhas[0].detalhe)
 
         // Modo privado: sem valores em euros.
         val p = ConteudoWidgets.fazerAgora(d, MesReforco("2026-11"), Preferencias(), hoje, FormatoWidget(true))

@@ -65,7 +65,13 @@ fun EmpresaWatchlistEcra(estado: Estado, vm: CarteiraViewModel, ticker: String) 
             }
         }
         item {
-            if (temChecklist) {
+            val semNumeros = w.roic5a == null && w.conversaoFcf == null && w.dividaEbitda == null
+            if (temChecklist && semNumeros && w.camadaPotencial != null && w.camadaPotencial != check.camada) {
+                Cartao("Checklist das camadas") {
+                    LinhaValor("Camada na folha", w.camadaPotencial, destaque = true)
+                    TextoPequeno("Os bancos têm critérios próprios (ROE, capital, depósitos e crédito): tab Regras da Carteira, secção 1.")
+                }
+            } else if (temChecklist) {
                 CartaoChecklist(w, check)
             } else {
                 Cartao("Checklist das camadas") {

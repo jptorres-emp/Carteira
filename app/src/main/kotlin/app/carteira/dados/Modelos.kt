@@ -492,8 +492,6 @@ data class ItemWatchlist(
     val camadaPotencial: String?,
     val crescimento: Double?,
     val fcfYield: Double?,
-    /** "✓ Avaliar troca com XYZ: +9,1%/ano", "⏳ ...", "✗ ...". */
-    val testeTroca: String? = null,
     // Ponte v9: o resto da linha da Watchlist, para os detalhes e a checklist das camadas.
     val eps: Double? = null,
     val dividendYield: Double? = null,
@@ -510,13 +508,6 @@ data class ItemWatchlist(
     val dividaEbitda: Double? = null,
     /** Receitas, crescimento médio dos últimos 5 anos. */
     val receitas5a: Double? = null,
-    /** FCF yield + crescimento esperado (máx. 8%; sem previsão, o dos 5 anos). */
-    val rendIndicativa: Double? = null,
-    /** A posição que esta substituiria no teste de troca. */
-    val substituiria: String? = null,
-    val rendIndicativaDela: Double? = null,
-    /** O imposto de vender a outra, diluído pelos anos do teste (por ano). */
-    val custoFiscalTroca: Double? = null,
     val porque: String? = null,
     val comprarQuando: String? = null,
     /** A camada que fica pela regra 14 na 1.ª revisão a falhar só no crescimento (vazio na maioria). */
@@ -716,7 +707,6 @@ data class Cotacao(
     val grupo: String?,
     val valorJusto: Double? = null,
     val margem: Double? = null,
-    val testeTroca: String? = null,
 ) {
     /** "P:ALFA", "E:MUND", "W:KAPA". */
     val chave: String get() = tipo.name.first() + ":" + ticker
@@ -735,7 +725,7 @@ data class Mercado(val hoje: String, val atualizadoEm: String, val cotacoes: Lis
             } + d.watchlist.map {
                 Cotacao(
                     TipoCotacao.WATCHLIST, it.ticker, it.empresa ?: it.ticker, it.preco, null, null, null, it.sinal,
-                    it.tabela, it.valorJusto, it.margem, it.testeTroca,
+                    it.tabela, it.valorJusto, it.margem,
                 )
             },
         )

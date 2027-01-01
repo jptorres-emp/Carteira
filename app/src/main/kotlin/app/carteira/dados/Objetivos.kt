@@ -109,7 +109,8 @@ object Objetivos {
             c = encadear(c, x.carteira)
             s = encadear(s, x.sp500)
             m = encadear(m, x.mundo)
-            r = encadear(r, x.semRisco)
+            // O ano que corre pode ainda não ter a taxa na folha: fica o valor do fim do ano anterior.
+            if (x.semRisco != null || !(ano.parcial && ano === a.anos.last())) r = encadear(r, x.semRisco)
             pontos += PontoCrescimento(ano.ano, c, s, m, r)
         }
         return pontos

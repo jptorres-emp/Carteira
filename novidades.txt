@@ -1,3 +1,10 @@
+1.44.0
+- Widget «Fazer agora»: respeita a escolha «Só o ETF global» e deixa de sugerir ações quando a tens ligada.
+- Objetivos: «100 investidos» volta a mostrar a taxa sem risco, mesmo antes de a folha ter a do ano novo.
+- Watchlist: nos bancos, a app mostra a camada da folha, que tem critérios próprios para eles.
+- Com a bolsa fechada, o widget, as páginas das posições e os maiores movimentos também dizem «na última sessão».
+- Ponte 13 (opcional): só é precisa para fixar o preço do ETF mundial em cada compra. Com a 12, a app funciona na mesma.
+
 1.43.0
 - Watchlist: saiu o «teste de troca». Era texto a mais: para saber se uma empresa está barata, conta o valor justo e o «Comprar quando». As oportunidades aparecem agora pela distância ao valor justo.
 - Vendas: «⚪ Quase igual» quando o preço de hoje está a menos de 2% do que recebeste, em vez de dizer que vendeste bem ou mal.

@@ -186,6 +186,16 @@ class WidgetsTest {
         contem(pequeno, "por investir")
     }
 
+    /** O widget segue a escolha «Só o ETF global» guardada no telemóvel. */
+    @Test
+    fun fazerAgoraSoComOEtfGlobal() {
+        contem(desenhar("52d-widget-fazer-agora-com-acoes", TipoWidget.FAZER_AGORA, 2, 330, 130), "GIRA, MUND")
+        repo.novoNoEtf = true
+        val v = desenhar("52e-widget-fazer-agora-so-etf", TipoWidget.FAZER_AGORA, 2, 330, 130)
+        contem(v, "→ MUND")
+        assertFalse(textos(v).toString(), textos(v).any { it.contains("GIRA, MUND") })
+    }
+
     @Test
     fun modoPrivadoEscondeOsValores() {
         app.getSharedPreferences("carteira", Context.MODE_PRIVATE).edit().putBoolean("privado", true).commit()

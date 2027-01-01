@@ -41,7 +41,7 @@ object Leitor {
                 Cotacao(
                     TipoCotacao.WATCHLIST, it.texto("ticker") ?: "?", it.texto("empresa") ?: it.texto("ticker") ?: "?",
                     it.num("preco"), null, null, null, it.texto("sinal"), it.texto("tabela"),
-                    it.num("valorJusto"), it.num("margem"), it.texto("testeTroca"),
+                    it.num("valorJusto"), it.num("margem"),
                 )
             },
         )
@@ -338,7 +338,6 @@ object Leitor {
                     camadaPotencial = it.texto("camadaPotencial"),
                     crescimento = it.num("crescimento"),
                     fcfYield = it.num("fcfYield"),
-                    testeTroca = it.texto("testeTroca"),
                     eps = it.num("eps"),
                     dividendYield = it.num("dividendYield"),
                     ameaca = it.texto("ameaca"),
@@ -348,10 +347,6 @@ object Leitor {
                     conversaoFcf = it.num("conversaoFcf"),
                     dividaEbitda = it.num("dividaEbitda"),
                     receitas5a = it.num("receitas5a"),
-                    rendIndicativa = it.num("rendIndicativa"),
-                    substituiria = it.texto("substituiria"),
-                    rendIndicativaDela = it.num("rendIndicativaDela"),
-                    custoFiscalTroca = it.num("custoFiscalTroca"),
                     porque = it.texto("porque"),
                     comprarQuando = it.texto("comprarQuando"),
                     camadaMantida = it.texto("camadaMantida"),
