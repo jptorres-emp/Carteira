@@ -2440,7 +2440,9 @@ class EcrasTest {
         esperar("Ações hoje")
         compose.runOnIdle { vm.irPara(Ecra.EmpresaWatchlist("KAPA")) }
         assentar()
-        deslizarAte("Alertas de preço")
+        // Sem o teste de troca, a lista é curta e o cartão já não chega ao topo do ecrã.
+        deslizarPara(3)
+        esperar("Alertas de preço")
         tocar("Criar alerta de preço")
         esperar("Avisar quando chegar a")
         tocar("Valor justo")
