@@ -1,0 +1,161 @@
+{
+ "codigo": 57,
+ "versao": "1.44.0",
+ "ficheiro": "carteira-1.44.0.apk",
+ "tamanho": 13707517,
+ "sha256": "a57373e9e1b4411bc202298b753d8f898a833982028e2b6eac69828b3aac98ad",
+ "novidades": [
+  {
+   "versao": "1.44.0",
+   "notas": [
+    "Widget «Fazer agora»: respeita a escolha «Só o ETF global» e deixa de sugerir ações quando a tens ligada.",
+    "Objetivos: «100 investidos» volta a mostrar a taxa sem risco, mesmo antes de a folha ter a do ano novo.",
+    "Watchlist: nos bancos, a app mostra a camada da folha, que tem critérios próprios para eles.",
+    "Com a bolsa fechada, as páginas das posições e os maiores movimentos também dizem «na última sessão», e o widget diz «no fecho».",
+    "Ponte 13 (opcional): só é precisa para fixar o preço do ETF mundial em cada compra. Com a 12, a app funciona na mesma."
+   ]
+  },
+  {
+   "versao": "1.43.0",
+   "notas": [
+    "Watchlist: saiu o «teste de troca». Era texto a mais: para saber se uma empresa está barata, conta o valor justo e o «Comprar quando». As oportunidades aparecem agora pela distância ao valor justo.",
+    "Vendas: «⚪ Quase igual» quando o preço de hoje está a menos de 2% do que recebeste, em vez de dizer que vendeste bem ou mal."
+   ]
+  },
+  {
+   "versao": "1.42.0",
+   "notas": [
+    "Rendimentos no futuro: o dinheiro novo conta como indo todo para o ETF global, que não paga dividendos (cresce em valor). Em «Mudar» podes voltar a dividi-lo pelas tuas metas de ações.",
+    "«Quanto rende hoje» mostra primeiro o que te fica depois do IRS, como em «Rendimentos no futuro», e o bruto por baixo.",
+    "Reforço e «Fazer agora»: por omissão, o dinheiro novo vai todo para o ETF global. Liga ou desliga em «Só o ETF global», no ecrã Reforço.",
+    "As horas dos dados passam a ser as do teu telemóvel, e a app pede dados novos quando voltas a ela passados 15 minutos.",
+    "Nos feriados e fins de semana, a variação do dia diz «na última sessão», e o mesmo movimento já não avisa duas vezes.",
+    "Corrigido: o preço das empresas avaliadas por ADR (e os seus alertas de preço), a média dos teus reforços depois de fechar o mês e a comparação dos dividendos em janeiro."
+   ]
+  },
+  {
+   "versao": "1.41.0",
+   "notas": [
+    "Alertas de preço também na Watchlist: na página de cada empresa, escolhe um preço (ou o valor justo) e a app avisa-te quando lá chegar. Aparecem no sino com os das tuas posições."
+   ]
+  },
+  {
+   "versao": "1.40.0",
+   "notas": [
+    "Alertas de preço: na página de cada posição ou ETF, escolhe um preço e a app avisa-te no telemóvel quando lá chegar. Há atalhos para ±5%, ±10% e para os preços de comprar, reduzir e vender da folha.",
+    "O sino mostra todos os alertas de preço, quanto falta para cada um e deixa apagar ou repetir. Funcionam mesmo com os outros alertas desligados."
+   ]
+  },
+  {
+   "versao": "1.39.0",
+   "notas": [
+    "Hoje: «Só pelo preço» mostra as ações em preço de compra forte ou de venda em que as tuas regras não mandam agir, e diz porquê. Também aparece na Carteira, nos detalhes e num aviso que podes desligar.",
+    "Alertas mais limpos: um aviso por empresa em cada verificação, vários juntos numa só notificação, e as variações da Watchlist só nas favoritas.",
+    "Hoje: «Fazer agora» junta numa linha as regras com aviso e, noutra, as ações a reduzir."
+   ]
+  },
+  {
+   "versao": "1.38.4",
+   "notas": [
+    "Dividendos por ano: o ano novo começa com «até hoje», ao lado da previsão da folha, em vez de aparecer como uma queda de 100%."
+   ]
+  },
+  {
+   "versao": "1.38.3",
+   "notas": [
+    "Saldos: «Taxa» passa a «Rende/ano» e diz, em cada linha, quantos euros são por ano e se são dividendos ou juros."
+   ]
+  },
+  {
+   "versao": "1.38.2",
+   "notas": [
+    "Fecho do mês: um mês que já está fechado deixa de se poder fechar outra vez com os saldos de hoje."
+   ]
+  },
+  {
+   "versao": "1.38.1",
+   "notas": [
+    "Ganhos e perdas: em «Por origem», cada linha diz quanto vem das ações e quanto vem dos ETFs."
+   ]
+  },
+  {
+   "versao": "1.38.0",
+   "notas": [
+    "Património > Rendimento: «Ganhos e perdas até agora», com todo o dinheiro ganho e perdido por ativo (ações, ETFs, certificados, P2P, cripto) e por origem (dividendos, vendas, juros, valorização). Toca num ativo para ver um a um.",
+    "Património: com a ponte 12, sai a linha «Registo na folha», agora repetida; no fim do mês aparece «Fechar o mês»."
+   ]
+  },
+  {
+   "versao": "1.37.0",
+   "notas": [
+    "Saldos e fecho do mês: edita na app os saldos da tab Investimentos (contas, certificados, PPR) e fecha o mês com eles, numa só vez. Está no \"+\" e no Património.",
+    "Património: «O que mudou» mostra quanto subiu ou desceu cada tipo de ativo desde o último fecho. Começa a contar no primeiro mês que fechares na app.",
+    "Antes de gravar, uma revisão mostra cada valor como está na folha e como fica.",
+    "Precisa da versão 12 da ponte."
+   ]
+  },
+  {
+   "versao": "1.36.0",
+   "notas": [
+    "A comparação com o S&P 500 usa só as ações em toda a app: também no Mais, no Desempenho, nos objetivos e no widget. Em Objetivos podes voltar à carteira toda.",
+    "Dividendos do mês: os que já estão na folha saem da lista por registar.",
+    "Registar dividendo: avisa se essa empresa já tem um valor nesse mês."
+   ]
+  },
+  {
+   "versao": "1.35.0",
+   "notas": [
+    "Objetivos: a diferença para o S&P 500 também em dinheiro, com as mesmas compras nas mesmas datas.",
+    "Só ações: se faltar algum valor na folha, a app diz qual é."
+   ]
+  },
+  {
+   "versao": "1.34.0",
+   "notas": [
+    "Compara só as ações com o S&P 500, sem ETFs nem obrigações: em Objetivos e em Património, na rentabilidade por ano.",
+    "Rentabilidade por ano: mostra também quanto rendeu o S&P 500 em cada ano.",
+    "Mês a mês, só ações: cada compra conta pelos dias em que o dinheiro esteve investido."
+   ]
+  },
+  {
+   "versao": "1.33.0",
+   "notas": [
+    "Património em quatro vistas: Evolução, Plano, Ativos e Rendimento, com o total sempre no topo.",
+    "Património: um cartão de segurança, com os meses de despesas que a reserva paga e quanto cairia num crash.",
+    "O registo do mês só pede atenção quando é altura de gravar."
+   ]
+  },
+  {
+   "versao": "1.32.0",
+   "notas": [
+    "Rendimentos no futuro: primeiro quanto podes receber por mês; toca num ano para ver os cenários e de onde vem o dinheiro.",
+    "Rendimentos no futuro: em que ano chegas a 100 €, 250 € e outros valores por mês.",
+    "Património, mês a mês: quanto mudou cada mês, quanto veio de compras e vendas e quanto do resto, e o melhor e o pior mês.",
+    "Carteira: o topo ocupa menos espaço, cada posição mostra o ganho em euros e as camadas e os setores aparecem juntos.",
+    "Hoje: as empresas que segues na Watchlist, com o preço da folha face ao valor justo.",
+    "Favoritos: a app junta as empresas com ★ na coluna «Seguir» da folha (precisa da ponte 11)."
+   ]
+  },
+  {
+   "versao": "1.31.0",
+   "notas": [
+    "Aspeto novo: as cores são todas da mesma família, em claro e em escuro.",
+    "Hoje: o que há a fazer vem logo a seguir às ações, sem texto repetido.",
+    "Carteira: cartões mais baixos e as vistas numa só barra, para veres mais posições de cada vez.",
+    "Mais: tudo em três grupos."
+   ]
+  },
+  {
+   "versao": "1.30.0",
+   "notas": [
+    "Checklist das camadas: uma empresa que falha duas revisões desce uma camada de cada vez."
+   ]
+  },
+  {
+   "versao": "1.29.0",
+   "notas": [
+    "Hoje: o cartão das ações mostra quanto mexeu o S&P 500 no dia."
+   ]
+  }
+ ]
+}
